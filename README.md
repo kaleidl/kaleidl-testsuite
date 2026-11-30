@@ -1,0 +1,147 @@
+# kaleidl-testsuite
+
+Cross-runtime conformance vectors for MN 112 labeling engines.
+
+Implementations: [kaleidl](https://github.com/kaleidl/kaleidl) (Ruby, reference),
+[kaleidl-rs](https://github.com/kaleidl/kaleidl-rs) (Rust),
+[kaleidl-ts](https://github.com/kaleidl/kaleidl-ts) (TypeScript),
+[kaleidl-py](https://github.com/kaleidl/kaleidl-py) (Python).
+
+## Contract
+
+Every implementation, given the same inputs, must produce the same
+outputs:
+
+- **LML is the single source of truth.** Every profile ships as an LML
+  realization (`vectors/profiles/*.lml`); the YAML realizations
+  (`*.yaml`) exist for the runtimes' loaders and are machine-verified
+  equivalent to their LML counterpart — the Ruby reference derives the
+  identical instance data from both. Run the guarantee over all pairs
+  with the reference gem:
+  `bundle exec ruby tools/check_realization.rb <profile.lml> <profile.yaml>`.
+- `vectors/documents/golden-tree.json` — the MN 112 worked golden
+  document: an element tree with `type`, `id`, optional `context`
+  (label-context name) and `children`.
+- `vectors/expected/golden-tree-labels.json` — the expected labels keyed
+  by element id: `assignment` (the location number as assigned on the
+  element, e.g. `1`, `1.1`, `Annex A`) and `reference` (the reference
+  form, where the ISO rule puts the term word on first-level references
+  only: `Clause 1`, but bare `1.1`; `Clause A.1`, but bare `A.1.1`).
+
+A conforming engine loads the profile, labels the document tree, and
+reproduces the expected map exactly.
+
+## Consumers
+
+Every runtime vendors the vectors at a pinned tag of this repository
+and its CI clones the tag and diffs the vendored copy against it.
+
+| Runtime | Repository | Consumption |
+| --- | --- | --- |
+| Ruby (reference) | [kaleidl/kaleidl](https://github.com/kaleidl/kaleidl) | the generating reference; syncs its fixtures into this repo via `tools/sync_testsuite.sh` |
+| Python | [kaleidl/kaleidl-py](https://github.com/kaleidl/kaleidl-py) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
+| Rust | [kaleidl/kaleidl-rs](https://github.com/kaleidl/kaleidl-rs) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
+| TypeScript | [kaleidl/kaleidl-ts](https://github.com/kaleidl/kaleidl-ts) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
+
+## Vector sets
+
+All document vectors run against the named profile; the expected maps
+are generated from the Ruby reference over the LML SSOT. Expected maps
+key by element id with `assignment` and `reference` forms.
+
+- `golden-tree` (`iso_iec_label_style`) — the MN 112 worked golden
+  document: clauses with subclauses, figures, tables, formulas, list
+  items, notes, examples, annexes with children; ISO reference rule
+  (term word on first-level references only).
+- `multi-annex-tree` (`iso_iec_label_style`) — per-carrier counter
+  restart across annexes (A.1, B.1); conditional plural templates for
+  two notes / two examples under one clause (`NOTE 1`, `NOTE 2`); a
+  note inside an annex clause binds the annex note labeller and
+  restarts per annex clause; annex subfigures resolve `%pn`
+  through the element-type fallback.
+- `list-levels-tree` (`iso_iec_label_style`) — four ordered list item
+  levels (`a)`, `1)`, `i)`, `a)`), restart per parent item and per
+  list; em-dash bullets for unordered items.
+- `directives-rules-tree` (`iso_iec_label_style`) — the ISO/IEC
+  Directives, Part 2 labeling categories on the aligned style: notes
+  restart per subclause (24.3); notes and examples inside annex
+  clauses restart per annex clause; notes to figures and tables
+  number independently and restart per figure and table (28.5.4,
+  29.5.1); notes to terminological entries are always numbered, even
+  a single one, and restart per entry (16.5.9); footnotes run
+  sequentially through the document (26.3); bibliography entries are
+  numbered `[n]` (21.4); the unnumbered Introduction numbers its
+  subclauses `0.1`, `0.2` (13.4).
+- `vocab-tree` (`vocab-label-style`) — term words are `{key}` tokens
+  resolved through the host labels dictionary with the English default
+  vocabulary fallback. Two runs: `vocab-tree-labels.json` (no labels)
+  and `vocab-tree-labels-fr.json` (labels from
+  `documents/labels-fr.json`: the ISO/IEC Directives, Part 2 Table 1
+  French division terms — Article, Paragraphe, Annexe — plus the
+  French publishing terms Figure, Tableau, Formule, EXEMPLE).
+- **Label catalogs are Fluent messages.** Catalog values are Fluent
+  patterns resolved by the rhoella semantics: `{ $n }`, `{ $pn }`,
+  `{ $parent }` and `{ $self }` placeables bind from the labeller
+  bindings, `{ message }` references resolve within the catalog,
+  depth is bounded, missing variables render as their own literal.
+  Language selection is catalog selection — the French run passes
+  `labels-fr.json` carrying the French messages.
+- `mn112a-tree` (`mn112a-label-style`, the MN 112-A worked profile —
+  ISA-syntax LML fixture) — vocabulary term words throughout; notes
+  inside subclauses bind the subclause note labeller and restart per
+  subclause; annex subclauses label A.1.1 through the annex subclause
+  labeller; notes and examples inside annex clauses bind the annex
+  labellers and restart per annex clause; two annexes restart
+  independently; notes to figures and tables restart per figure and
+  table; notes to terminological entries are always numbered; notes to
+  entry notes render through the `note_to_entry` catalog message
+  (`Note { $n } to entry` in the English default catalog, `Note
+  { $n } à l'article` in French, the reference form embedding the
+  parent); footnotes run sequentially; bibliography entries are
+  numbered;
+  Introduction subclauses number `0.1`, `0.2`. Two runs (defaults +
+  `labels-fr.json`).
+- `sequences-tree` (`mn112-sequences`) — profile-declared
+  NumericSequence instances (`initial_value`/`increment` three-count
+  notes, `cycle_length` bijective two-digit tables) and builtin
+  registry sequences: arabic-indic clause digits, Japanese numeral
+  subclauses over the arabic-indic hierarchical path, Cyrillic upper
+  character sequence list items; and the four profile-declared
+  CharacterSequence expansion rules past their two-character base
+  lists — `repeat_label` (F, E, F, E), `double_character` (A, B, AA,
+  BB, AAA), `prepend_prefix` with prefix cycle (C, D, XC, XD, YC,
+  YD) and `append_suffix` with suffix cycle (G, H, GP, HP, GQ).
+
+## Tools
+
+Run under the reference gem's bundle (`bundle exec ruby`, from a
+kaleidl gem checkout):
+
+- `tools/gen_vectors.rb <profile.lml> <document.json> <out.json>
+  [labels.json]` — regenerates an expected map from the reference over
+  the LML SSOT.
+- `tools/check_realization.rb <profile.lml> <profile.yaml>` — the
+  realization-equivalence guarantee (the Ruby reference must derive
+  identical instance data from both).
+- `tools/coverage.rb <profile.yaml> <documents-dir>` — reports declared
+  labellers never exercised by the vector documents.
+
+## Sync
+
+Vectors are generated from the reference implementation's conformance
+runs (`tools/gen_vectors.rb` against the kaleidl reference on
+`origin/main`). `mn112a-label-style.lml` is the kaleidl reference's
+`spec/fixtures/iso_iec_label_style.lml` verbatim — the SSOT fixture;
+re-sync it whenever the fixture changes upstream. The reference
+monorepo carries `tools/sync_testsuite.sh` for exactly this: it copies
+the canonical fixtures into a checkout of this repository and
+regenerates the expected maps, aborting on any drift. Runtime repos
+snapshot this repository (vendored `vectors/` copy) and their CI
+asserts full parity at the pinned tag.
+
+The monorepo stays the generating reference; this repository is the
+consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
+this snapshot is `v0.1.0`, engine-verified against kaleidl/kaleidl at
+commit `a4a60d77445a5bc13e7552ff0123e3702c7354ad` (2026-11-29). The
+full contract (layout, mn112/1 profile schema, vector formats,
+consumption rules) is specified in `RUNTIME-CONTRACT.md`.
