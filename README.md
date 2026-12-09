@@ -167,7 +167,8 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.0`, engine-verified against kaleidl/kaleidl at
-commit `a4a60d77445a5bc13e7552ff0123e3702c7354ad` (2026-11-29). The
+this snapshot is `v0.1.1`, engine-verified against kaleidl/kaleidl at
+commit `49bfcd4` (2026-12-09); it adds the `sequence_zoo`, `gb_2020`
+and `jis_2019` profile pairs with the zoo/gb/jis vector sets. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
