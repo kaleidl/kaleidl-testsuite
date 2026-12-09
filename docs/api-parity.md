@@ -14,7 +14,10 @@ Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts>`.
 
 Port revisions audited: kaleidl 0.1.7, kaleidl-py 0.1.2,
-kaleidl-rs 0.1.2, kaleidl-ts 0.1.3 (December 2026).
+kaleidl-rs 0.1.2, kaleidl-ts 0.1.3 (December 2026). Updated after the
+parity-closure wave (py/rs/ts#8): raise-on-unknown-condition, the
+`element_count` family, extension-dispatching loaders, common error
+bases, and the Rust engine surface made public.
 
 ## The reference surface (kaleidl, lib/)
 
@@ -37,7 +40,7 @@ kaleidl-rs 0.1.2, kaleidl-ts 0.1.3 (December 2026).
 
 | Area | Status | Delta |
 | --- | --- | --- |
-| `load_profile` | PARTIAL | `load_profile(path)` exists but `ProfileLoader.load_file` always routes to `load_yaml` — an `.lml` path raises `ParseError`; LML needs the separate `load_lml` / `load_lml_file`. |
+| `load_profile` | HAVE | `load_profile` / `ProfileLoader.load_file` dispatch on the extension (`.yaml`/`.yml` case-insensitive → YAML, anything else → LML), matching the gem's `load_file`; `load_lml` / `load_lml_file` remain for explicit use. |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `LmlError`, `LML_ARTIFACT_CHECKSUM` through the sealed parsanol `lml` artifact — same role as `Lml::Parser`. |
 | Profile | PARTIAL | `Profile(instances: dict)` + `Instance(name, type, properties)` dataclasses; only `profile.instance(name)` — no style, no typed tables, no `*_names`. |
 | Core models | MISSING | No typed model classes; attributes are read from raw property dicts inside the engine. |
@@ -48,34 +51,34 @@ kaleidl-rs 0.1.2, kaleidl-ts 0.1.3 (December 2026).
 | Resolver | PARTIAL | `labeller_for_context`, `instance_name_of`, `ancestor_chain` only. |
 | Renderer + vocabulary | HAVE | Module functions `render`, `resolve_message`, `message_table`; exported `LABEL_VOCABULARY`, `FLUENT_MAX_DEPTH` — equivalent rhoella semantics. |
 | Sequences | PARTIAL | Exported `Formatters` class and `BUILTIN_SEQUENCE_SPECS`; no public `value_for` / registry (evaluation is private engine methods). |
-| Errors | PARTIAL | `ParseError` / `ResolutionError` / `SequenceExhaustedError` exist but subclass `ValueError`; no common LADL base. |
+| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError` under it; unknown condition types raise with the gem's message shape. |
 
-**Counts:** HAVE 3, PARTIAL 7, MISSING 2.
+**Counts:** HAVE 5, PARTIAL 5, MISSING 2.
 
 ## kaleidl-rs — `src/lib.rs` + `src/lml.rs`
 
 | Area | Status | Delta |
 | --- | --- | --- |
-| `load_profile` | MISSING | No path/extension-dispatching loader; YAML parsing is the consumer's job (`serde_yaml::from_str` into `Profile`, as `tests/golden_parity.rs` does). |
+| `load_profile` | HAVE | `load_profile(path)` dispatches `.yaml`/`.yml` (case-insensitive) via serde_yaml, everything else through the LML path; `load_yaml(source)` also public — the gem's `load_profile` shape. |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM`, `LmlError` (`src/lml.rs`). |
-| Profile | PARTIAL | `pub struct Profile` with a **private** `instances` field — no public lookup; constructible only via `serde::Deserialize` or the LML loaders. |
+| Profile | PARTIAL | `pub struct Profile` with the instance table now public (`Profile.instances`); still untyped property access, no named lookups/tables. |
 | Core models | MISSING | No typed model classes; `Instance.properties` is a raw `serde_json::Value`. |
 | ContentElement | PARTIAL | `pub struct Element { etype, id, context, children }` — field named `etype` (not `type`), `id` a plain `String` (no absent-id case). |
 | Label | PARTIAL | `pub struct Label { value, reference }` only. |
 | Engine | HAVE | `Engine::new(profile, labels) -> Result<Self>`, `label(&tree) -> Result<&mut Self>`; public `labels: HashMap<String, Label>`. |
 | Result | MISSING | No `Result` type — the `labels` map is all a consumer gets. |
-| Resolver | MISSING | The `Resolver` struct is private. |
-| Renderer + vocabulary | MISSING | `render`, `resolve_message`, `LABEL_VOCABULARY` are private. |
-| Sequences | MISSING | `format_number`, `builtin_sequence` private; no public sequences module. |
-| Errors | PARTIAL | `ResolutionError` + `LmlError` exist; no distinct `ParseError`, no `SequenceExhaustedError` (exhaustion collapses into `ResolutionError`). |
+| Resolver | PARTIAL | `Resolver` is public with a `profile()` accessor; the gem's full accessor set (`labeller_for_context`, `contexts_named`, …) not yet mirrored. |
+| Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `FLUENT_MAX_DEPTH` public — equivalent rhoella semantics. |
+| Sequences | HAVE | `sequence_value` (= `Sequences.value_for`), `builtin_sequence` (= `Registry.lookup`), `format_number`, `digits` public. |
+| Errors | HAVE | `Error` enum as the common LADL base (`Parse` / `Resolution` / `SequenceExhausted` / `Other`); exhaustion is its own variant. |
 
-**Counts:** HAVE 1, PARTIAL 4, MISSING 7.
+**Counts:** HAVE 6, PARTIAL 4, MISSING 2.
 
 ## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`)
 
 | Area | Status | Delta |
 | --- | --- | --- |
-| `load_profile` | PARTIAL | Core `loadProfile(text)` parses YAML **text** only (no path, no extension dispatch); the file loader `loadProfileFile` exists only in the Node entry (`src/node.ts`). |
+| `load_profile` | HAVE | Node-entry `loadProfile(path)` dispatches on the lowercased extension — `.yaml`/`.yml` → the YAML loader, anything else → LML via the sealed artifact (matches `ProfileLoader.load_file`); the core keeps text-level parsing. `loadProfileFile` (YAML-only) retained for compatibility. |
 | LML loading | HAVE | `profileFromLmlTree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM` (`src/lml.ts`); `loadLml` / `loadLmlFile` (async, wasm) via `src/node-loaders.ts`. |
 | Profile | PARTIAL | `Profile` / `Instance` interfaces with untyped `properties: Record<string, any>`; plain-object instance access; no typed tables. |
 | Core models | MISSING | No typed model classes. |
@@ -86,9 +89,9 @@ kaleidl-rs 0.1.2, kaleidl-ts 0.1.3 (December 2026).
 | Resolver | PARTIAL | `labellerForContext`, `instanceNameOf`, `ancestorChain` only. |
 | Renderer + vocabulary | HAVE | Exported `render`, `resolveMessage`, `messageTable`, `ref` / `refs`, `LABEL_VOCABULARY`, `FLUENT_MAX_DEPTH`. |
 | Sequences | PARTIAL | Exported `Formatters` and `BUILTIN_SEQUENCE_SPECS`; no public `value_for` / registry lookup. |
-| Errors | PARTIAL | `ResolutionError` / `SequenceExhaustedError` extend `Error`; `loadProfile` throws a plain `Error` for profile-shape failures (no `ParseError`); no shared LADL base. |
+| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` under it; profile-shape failures throw `ParseError`; unknown condition types raise with the gem's message shape. |
 
-**Counts:** HAVE 3, PARTIAL 8, MISSING 1.
+**Counts:** HAVE 5, PARTIAL 6, MISSING 1.
 
 ## Contract deltas — what a consumer would hit
 
