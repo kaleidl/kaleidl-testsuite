@@ -111,6 +111,32 @@ key by element id with `assignment` and `reference` forms.
   lists — `repeat_label` (F, E, F, E), `double_character` (A, B, AA,
   BB, AAA), `prepend_prefix` with prefix cycle (C, D, XC, XD, YC,
   YD) and `append_suffix` with suffix cycle (G, H, GP, HP, GQ).
+- `zoo-tree` (`sequence_zoo_label_style`) — the sequence-zoo coverage
+  set: the eight builtin registry sequences no other vector exercises —
+  Roman upper annexes (I, II), LTR arabic-indic figures (١, ٢),
+  Chinese tables (一, 二), Korean formulas (일, 이), lower Cyrillic
+  notes (а, б), upper Greek examples (Α, Β), lower Greek footnotes
+  (α, β), Hebrew bibliography entries (א, ב) — plus the
+  `base_sequence` knob (a profile-declared NumericSequence built on
+  the decimal base: clauses number 2, 4). One document context, bare
+  `%n` templates, positions 1 and 2 asserted per labeller.
+- `gb-tree` + `gb-terms-tree` (`gb_2020_label_style`) — the GB/T
+  1.1—2020 walks: examples and notes continue across subclauses within
+  one clause and restart in the next (9.10.2, 9.11.2); figures and
+  tables run continuously across the body and re-prefix with the annex
+  letter (图A.1, 表A.1); subfigures and figure/table footnotes restart
+  per figure and table (9.7.6.2, 9.12.2); formulas (1), (2), (A.1)
+  (9.9.2); footnotes run continuously from the foreword (9.12.1); and
+  the terms walk numbers terminological entries along the clause
+  hierarchy, restarting per clause (3.1, 3.1.1 — 8.7.3.1:
+  条目编号不是条编号).
+- `jis-tree` (`jis_2019_label_style`) — the JIS Z 8301:2019 walk: two
+  body clauses with 図 and 表 continuous across the body, 注記
+  restarting per clause, footnotes continuous from the first clause,
+  and 附属書A with its clause and figure (A.1, 図A.1); mirrors the
+  gem's spec walk byte-exactly and adds a body subclause and example
+  plus an annex-clause subclause, table and formula (A.1.1, 表A.1,
+  (A.1)) so every declared labeller is exercised.
 
 ## Tools
 
