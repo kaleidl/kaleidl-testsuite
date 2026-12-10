@@ -140,8 +140,14 @@ key by element id with `assignment` and `reference` forms.
 
 ## Tools
 
-Run under the reference gem's bundle (`bundle exec ruby`, from a
-kaleidl gem checkout):
+The conformance implementation is
+[kaleidl/kaleidl-rs](https://github.com/kaleidl/kaleidl-rs): its bins
+are the generation authority for the expected maps — `gen_vectors`
+regenerates a map from the core engine, `check_realization` enforces
+the LML/YAML equivalence guarantee, `coverage` reports declared
+labellers never exercised (owner directive, 2026-12-10; CLI examples
+in the kaleidl-rs README). `tools/*.rb` here are legacy, kept for the
+Ruby reference gem (run under its bundle, `bundle exec ruby`):
 
 - `tools/gen_vectors.rb <profile.lml> <document.json> <out.json>
   [labels.json]` — regenerates an expected map from the reference over
