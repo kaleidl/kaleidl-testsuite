@@ -9,6 +9,9 @@ Implementations: [kaleidl-rs](https://github.com/kaleidl/kaleidl-rs)
 [kaleidl](https://github.com/kaleidl/kaleidl) (the original pure-Ruby
 implementation).
 
+The fleet's cross-repo guide — repos, commands, the vector sync flow, the
+architecture and the binding conventions — lives in [FLEET.md](FLEET.md).
+
 ## Contract
 
 Every implementation, given the same inputs, must produce the same
