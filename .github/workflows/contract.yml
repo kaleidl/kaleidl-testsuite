@@ -1,15 +1,15 @@
 name: contract
 
 # The testsuite IS the cross-runtime conformance contract. This job
-# re-proves the contract server-side against the pinned kaleidl
-# reference: every LML/YAML profile pair derives identical instance
-# data, every committed expected map regenerates byte-identically from
-# the reference engine, and every declared labeller is exercised by the
-# vectors.
+# re-proves the contract server-side against the pinned conformance
+# reference (the kaleidl-rs core): every LML/YAML profile pair derives
+# identical instance data, every committed expected map regenerates
+# byte-identically from the reference engine's bins, and every declared
+# labeller is exercised by the vectors.
 #
-# Bump KALEIDL_REF deliberately with each reference tranche.
+# Bump KALEIDL_RS_REF deliberately with each reference tranche.
 env:
-  KALEIDL_REF: "a4a60d77445a5bc13e7552ff0123e3702c7354ad"
+  KALEIDL_RS_REF: "5de0c23739e6e96b9b339e4a9b2b9ff83abab56d"
 
 on:
   push:
@@ -21,50 +21,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "4.0"
-      - name: Clone the reference (kaleidl/kaleidl) at $KALEIDL_REF
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
         run: |
-          git clone https://github.com/kaleidl/kaleidl.git ../kaleidl
-          git -C ../kaleidl checkout --detach "$KALEIDL_REF"
-      - name: Bundle the reference
-        working-directory: ../kaleidl
-        run: bundle install
+          git clone https://github.com/kaleidl/kaleidl-rs.git ../kaleidl-rs
+          git -C ../kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
+      - name: Build the reference bins
+        working-directory: ../kaleidl-rs
+        run: cargo build --release --bins
       - name: Realization equivalence over all profile pairs
         run: |
           set -e
           for f in vectors/profiles/*.lml; do
             base="${f%.lml}"
             echo "== check_realization $base"
-            (cd ../kaleidl && bundle exec ruby "$GITHUB_WORKSPACE/tools/check_realization.rb" "$GITHUB_WORKSPACE/$f" "$GITHUB_WORKSPACE/$base.yaml")
+            ../kaleidl-rs/target/release/check_realization "$f" "$base.yaml"
           done
       - name: Coverage — every declared labeller exercised
         run: |
           set -e
           for y in vectors/profiles/*.yaml; do
             echo "== coverage $y"
-            (cd ../kaleidl && bundle exec ruby "$GITHUB_WORKSPACE/tools/coverage.rb" "$GITHUB_WORKSPACE/$y" "$GITHUB_WORKSPACE/vectors/documents") > /tmp/cov.txt
+            ../kaleidl-rs/target/release/coverage "$y" vectors/documents > /tmp/cov.txt
             if grep -qi unused /tmp/cov.txt; then
               cat /tmp/cov.txt
               echo "profile $y has unused labellers"
               exit 1
             fi
           done
-      - name: Golden vector runs — expected maps regenerate identically
+      - name: Golden vector runs — every expected map regenerates identically
         run: |
           set -e
           mkdir -p /tmp/regen
           regen() {
-            (cd ../kaleidl && bundle exec ruby "$GITHUB_WORKSPACE/tools/gen_vectors.rb" "$1" "$2" "/tmp/regen/$3" "$4")
+            ../kaleidl-rs/target/release/gen_vectors "$1" "$2" "/tmp/regen/$3" "$4"
           }
-          regen "$GITHUB_WORKSPACE/vectors/profiles/iso_iec_label_style.lml" "$GITHUB_WORKSPACE/vectors/documents/golden-tree.json" golden-tree-labels.json ""
-          regen "$GITHUB_WORKSPACE/vectors/profiles/iso_iec_label_style.lml" "$GITHUB_WORKSPACE/vectors/documents/multi-annex-tree.json" multi-annex-tree-labels.json ""
-          regen "$GITHUB_WORKSPACE/vectors/profiles/iso_iec_label_style.lml" "$GITHUB_WORKSPACE/vectors/documents/list-levels-tree.json" list-levels-tree-labels.json ""
-          regen "$GITHUB_WORKSPACE/vectors/profiles/iso_iec_label_style.lml" "$GITHUB_WORKSPACE/vectors/documents/directives-rules-tree.json" directives-rules-tree-labels.json ""
-          regen "$GITHUB_WORKSPACE/vectors/profiles/vocab-label-style.lml" "$GITHUB_WORKSPACE/vectors/documents/vocab-tree.json" vocab-tree-labels.json ""
-          regen "$GITHUB_WORKSPACE/vectors/profiles/vocab-label-style.lml" "$GITHUB_WORKSPACE/vectors/documents/vocab-tree.json" vocab-tree-labels-fr.json "$GITHUB_WORKSPACE/vectors/documents/labels-fr.json"
-          regen "$GITHUB_WORKSPACE/vectors/profiles/mn112a-label-style.lml" "$GITHUB_WORKSPACE/vectors/documents/mn112a-tree.json" mn112a-tree-labels.json ""
-          regen "$GITHUB_WORKSPACE/vectors/profiles/mn112a-label-style.lml" "$GITHUB_WORKSPACE/vectors/documents/mn112a-tree.json" mn112a-tree-labels-fr.json "$GITHUB_WORKSPACE/vectors/documents/labels-fr.json"
-          regen "$GITHUB_WORKSPACE/vectors/profiles/mn112-sequences.lml" "$GITHUB_WORKSPACE/vectors/documents/sequences-tree.json" sequences-tree-labels.json ""
+          W="$GITHUB_WORKSPACE"
+          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/golden-tree.json" golden-tree-labels.json ""
+          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/multi-annex-tree.json" multi-annex-tree-labels.json ""
+          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/list-levels-tree.json" list-levels-tree-labels.json ""
+          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/directives-rules-tree.json" directives-rules-tree-labels.json ""
+          regen "$W/vectors/profiles/vocab-label-style.lml" "$W/vectors/documents/vocab-tree.json" vocab-tree-labels.json ""
+          regen "$W/vectors/profiles/vocab-label-style.lml" "$W/vectors/documents/vocab-tree.json" vocab-tree-labels-fr.json "$W/vectors/documents/labels-fr.json"
+          regen "$W/vectors/profiles/mn112a-label-style.lml" "$W/vectors/documents/mn112a-tree.json" mn112a-tree-labels.json ""
+          regen "$W/vectors/profiles/mn112a-label-style.lml" "$W/vectors/documents/mn112a-tree.json" mn112a-tree-labels-fr.json "$W/vectors/documents/labels-fr.json"
+          regen "$W/vectors/profiles/mn112-sequences.lml" "$W/vectors/documents/sequences-tree.json" sequences-tree-labels.json ""
+          regen "$W/vectors/profiles/sequence_zoo_label_style.lml" "$W/vectors/documents/zoo-tree.json" zoo-tree-labels.json ""
+          regen "$W/vectors/profiles/gb_2020_label_style.lml" "$W/vectors/documents/gb-tree.json" gb-tree-labels.json ""
+          regen "$W/vectors/profiles/gb_2020_label_style.lml" "$W/vectors/documents/gb-terms-tree.json" gb-terms-tree-labels.json ""
+          regen "$W/vectors/profiles/jis_2019_label_style.lml" "$W/vectors/documents/jis-tree.json" jis-tree-labels.json ""
+          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/explicit-number-tree.json" explicit-number-tree-labels.json ""
           diff -r /tmp/regen vectors/expected
