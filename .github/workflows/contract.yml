@@ -9,7 +9,7 @@ name: contract
 #
 # Bump KALEIDL_RS_REF deliberately with each reference tranche.
 env:
-  KALEIDL_RS_REF: "5de0c23739e6e96b9b339e4a9b2b9ff83abab56d"
+  KALEIDL_RS_REF: "c8bd5b8152e154f6c50ef28de9f0d3c892b29b6e"
 
 on:
   push:
@@ -71,4 +71,5 @@ jobs:
           regen "$W/vectors/profiles/gb_2020_label_style.lml" "$W/vectors/documents/gb-terms-tree.json" gb-terms-tree-labels.json ""
           regen "$W/vectors/profiles/jis_2019_label_style.lml" "$W/vectors/documents/jis-tree.json" jis-tree-labels.json ""
           regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/explicit-number-tree.json" explicit-number-tree-labels.json ""
+          regen "$W/vectors/profiles/numerals_2_label_style.lml" "$W/vectors/documents/numerals-2-tree.json" numerals-2-tree-labels.json ""
           diff -r /tmp/regen vectors/expected
