@@ -189,8 +189,9 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.1`, engine-verified against kaleidl/kaleidl at
-commit `49bfcd4` (2026-12-09); it adds the `sequence_zoo`, `gb_2020`
-and `jis_2019` profile pairs with the zoo/gb/jis vector sets. The
+this snapshot is `v0.1.2`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs at commit `b1fb5d8` (2026-12-11); it adds
+the `explicit-number-tree` set (explicit element numbers, generated from
+the Rust core) to the v0.1.1 zoo/gb/jis tranche. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
