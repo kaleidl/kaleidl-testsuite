@@ -145,6 +145,13 @@ key by element id with `assignment` and `reference` forms.
   plus an annex-clause subclause, table and formula (A.1.1, 表A.1,
   (A.1)) so every declared labeller is exercised.
 
+- `explicit-number-tree` (`iso_iec_label_style`) — an element's explicit
+  number: a clause numbered `3bis` labels `3bis` with its subclause
+  `3bis.1` (the explicit value chains into the descendants' hierarchical
+  paths); all-digit numbers move the element's own counter, so `0` is
+  followed by `1` and `10` by `11`; `Label.position` is unset for
+  explicit-numbered elements.
+
 ## Tools
 
 The conformance implementation is
