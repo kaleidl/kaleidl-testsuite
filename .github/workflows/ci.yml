@@ -1,0 +1,27 @@
+name: ci
+
+# The profile, document and expected-map schemas are the suite's
+# compatibility surface: a change in a profile's shape is a change in the
+# contract every runtime loader depends on. This job validates every
+# vector file against schemas/, so a shape drift fails before it can be
+# published in a snapshot.
+#
+# The contract re-proof (LML/YAML realization equivalence, expected-map
+# regeneration, labeller coverage) runs in contract.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  schemas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+      - name: Install the schema validator (json_schemer)
+        run: bundle install --jobs 4 --retry 3
+      - name: Validate every profile, document and expected map against schemas/
+        run: bundle exec ruby tools/validate_schemas.rb

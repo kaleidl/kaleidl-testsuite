@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MN 112 label style profile — the mn112/1 YAML realization",
+  "description": "The profile contract of this suite: a label style as an mn112/1 instance document, in the YAML realization (`vectors/profiles/*.yaml`). The document is a mapping with exactly `schema` and `instances`; each instance carries exactly `name`, `type` and `properties`, and the per-type property constraints below are the compatibility surface every runtime loader depends on. The LML realization (`*.lml`) is the single source of truth for the same instance data and is out of this schema's scope (it is prose syntax, not JSON). The schema is versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
+  "type": "object",
+  "required": ["schema", "instances"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mn112/1",
+      "description": "The schema identifier. The loaders reject any other value."
+    },
+    "instances": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/instance" }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reference": {
+      "description": "A reference to a declared profile instance (or a built-in registry sequence): a mapping carrying only `ref`, whose value is the referenced instance name. A `ref` mapping with any other key is refused by the loaders.",
+      "type": "object",
+      "required": ["ref"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "referenceList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/reference" }
+    },
+    "referenceOrList": {
+      "description": "A single reference or a non-empty list of references.",
+      "oneOf": [
+        { "$ref": "#/$defs/reference" },
+        { "$ref": "#/$defs/referenceList" }
+      ]
+    },
+    "nameOrReference": {
+      "description": "An instance name written bare, or the same name as a `ref` mapping.",
+      "oneOf": [
+        { "$ref": "#/$defs/nonEmptyString" },
+        { "$ref": "#/$defs/reference" }
+      ]
+    },
+    "nameOrReferenceList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/nameOrReference" }
+    },
+    "condition": {
+      "description": "The inline label-context condition of a LabelTemplate (MN 112 LabelContextCondition): evaluated against the count of like-labeled elements in the same context instance, over `threshold`.",
+      "type": "object",
+      "required": ["type", "threshold"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["element_count_gt", "element_count_eq", "element_count_lt"]
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "labelStyle": {
+      "description": "MN 112 LabelStyle — the full set of label models of one coherent labeling system, and the collections of the instances bound to it.",
+      "type": "object",
+      "required": ["name", "definition", "labellers", "contexts", "sequences", "templates"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "definition": { "$ref": "#/$defs/nonEmptyString" },
+        "labellers": {
+          "description": "The labellers of the style, referenced by labeller id as written in the profile (e.g. `id:clause_labeller`).",
+          "$ref": "#/$defs/nameOrReferenceList"
+        },
+        "contexts": { "$ref": "#/$defs/referenceList" },
+        "sequences": { "$ref": "#/$defs/referenceList" },
+        "templates": { "$ref": "#/$defs/referenceList" }
+      }
+    },
+    "labelContext": {
+      "description": "MN 112 LabelContext — the scope of labeling within an information container. Context instances form the context tree through `parent`; a content element names one through its `context` key.",
+      "type": "object",
+      "required": ["name", "definition"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "definition": { "$ref": "#/$defs/nonEmptyString" },
+        "parent": {
+          "description": "The parent context instance — the context tree link.",
+          "$ref": "#/$defs/reference"
+        },
+        "element": {
+          "description": "The content element the context labels (MN 112). No vector profile declares it.",
+          "$ref": "#/$defs/nameOrReference"
+        },
+        "labellers": {
+          "description": "Labellers bound to the context by instance name (MN 112). No vector profile declares it.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/nameOrReference" }
+        }
+      }
+    },
+    "labeller": {
+      "description": "MN 112 Labeller — assigns labels to the content elements of one element type within one context, and renders them through label templates. Labellers form the labeller tree through `parent`.",
+      "type": "object",
+      "required": ["id", "type", "context", "sequence", "template"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "The labeller id the style's `labellers` collection references (e.g. `clause_labeller`).",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "type": {
+          "description": "The content element type this labeller labels — the key the resolver matches a content element's `type` against (e.g. `clause`, `note`, `list_item_ordered_level1`).",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "context": {
+          "description": "The context instance scoping this labeller's counter.",
+          "$ref": "#/$defs/reference"
+        },
+        "parent": {
+          "description": "The parent labeller instance — the labeller tree link (per-parent counter scoping).",
+          "$ref": "#/$defs/reference"
+        },
+        "sequence": {
+          "description": "The sequence instance the labeller draws values from (profile-declared or built-in registry).",
+          "$ref": "#/$defs/reference"
+        },
+        "template": {
+          "description": "The local label templates: the first is the fallback, the rest apply when their condition matches.",
+          "$ref": "#/$defs/referenceOrList"
+        },
+        "global_template": {
+          "description": "The global (reference-form) label templates, the same way.",
+          "$ref": "#/$defs/referenceOrList"
+        },
+        "definition": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "labelTemplate": {
+      "description": "MN 112 LabelTemplate — how a label string is built from labeller values and fixed text.",
+      "type": "object",
+      "required": ["pattern"],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "description": "The label pattern: `%n`, `%pn`, `%parent` and `%self` placeholders, plus `{key}` term-word tokens resolved through the Fluent message catalogs.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "direction": {
+          "description": "The rendering direction; `ltr` unless declared.",
+          "enum": ["ltr", "rtl"],
+          "default": "ltr"
+        },
+        "condition": { "$ref": "#/$defs/condition" },
+        "definition": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "numericSequence": {
+      "description": "MN 112 NumericSequence — a monotonic sequence of numeric values rendered through a numbering format.",
+      "type": "object",
+      "required": ["definition", "initial_value", "increment"],
+      "additionalProperties": false,
+      "properties": {
+        "char_direction": {
+          "enum": ["ltr", "rtl"],
+          "default": "ltr"
+        },
+        "initial_value": {
+          "description": "The value at position 1. Values below 1 are clamped by the engine, so they are refused here.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "increment": {
+          "description": "The step between positions; may be negative (a descending sequence).",
+          "type": "integer",
+          "default": 1
+        },
+        "cycle_length": {
+          "description": "Renders each digit of the value separately over this many digits (the bijective two-digit tables).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "base_sequence": {
+          "description": "A base sequence instance this sequence builds upon: the computed value is fed to the base as a position.",
+          "$ref": "#/$defs/reference"
+        },
+        "format": {
+          "description": "The engine's numbering format used to render a position; `decimal` unless declared.",
+          "enum": [
+            "decimal",
+            "roman_upper",
+            "roman_lower",
+            "alpha_upper",
+            "alpha_lower",
+            "arabic_indic",
+            "chinese",
+            "japanese",
+            "korean"
+          ],
+          "default": "decimal"
+        },
+        "definition": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "characterSequence": {
+      "description": "MN 112 CharacterSequence — a fixed list of characters, with an expansion rule for positions past the list end.",
+      "type": "object",
+      "required": ["characters", "definition", "expansion_rule"],
+      "additionalProperties": false,
+      "properties": {
+        "char_direction": {
+          "enum": ["ltr", "rtl"],
+          "default": "ltr"
+        },
+        "characters": {
+          "description": "The character list; a position inside it renders that character verbatim.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/nonEmptyString" }
+        },
+        "expansion_rule": {
+          "description": "How positions past the character list are labeled. `none` (the engine default when the key is absent) exhausts instead of expanding.",
+          "enum": ["repeat_label", "prepend_prefix", "double_character", "append_suffix", "none"]
+        },
+        "expansion_prefix": {
+          "description": "The prefix (or, for `append_suffix`, suffix) characters cycled over on each pass past the list; defaults to the character list itself.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/nonEmptyString" }
+        },
+        "direction": {
+          "description": "MN 112 declares this on CharacterSequence besides `char_direction`; it takes precedence when both are set.",
+          "enum": ["ltr", "rtl"],
+          "default": "ltr"
+        },
+        "definition": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "instance": {
+      "description": "One instance declaration: exactly `name`, `type` and `properties`. Instance names are unique within the document (a constraint JSON Schema cannot express; `tools/validate_schemas.rb` checks it).",
+      "type": "object",
+      "required": ["name", "type", "properties"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "type": {
+          "description": "The MN 112 model the instance realizes. A profile carries label-style models only; the content-tree and label models (`ContentElement`, `Label`) are not part of the profile surface.",
+          "enum": [
+            "LabelStyle",
+            "LabelContext",
+            "Labeller",
+            "LabelTemplate",
+            "NumericSequence",
+            "CharacterSequence"
+          ]
+        },
+        "properties": {
+          "description": "The instance's attributes, constrained by the instance `type` below.",
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "LabelStyle" } } },
+          "then": { "properties": { "properties": { "$ref": "#/$defs/labelStyle" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "LabelContext" } } },
+          "then": { "properties": { "properties": { "$ref": "#/$defs/labelContext" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Labeller" } } },
+          "then": { "properties": { "properties": { "$ref": "#/$defs/labeller" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "LabelTemplate" } } },
+          "then": { "properties": { "properties": { "$ref": "#/$defs/labelTemplate" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "NumericSequence" } } },
+          "then": { "properties": { "properties": { "$ref": "#/$defs/numericSequence" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "CharacterSequence" } } },
+          "then": { "properties": { "properties": { "$ref": "#/$defs/characterSequence" } } }
+        }
+      ]
+    }
+  }
+}

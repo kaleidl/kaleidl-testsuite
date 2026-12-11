@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Content tree document — the vector document format",
+  "description": "The content-tree documents the engine labels (`vectors/documents/*-tree.json`): a named, described document carrying one root content element. This is the host-provided content tree of MN 112 — the element tree the profile's labellers label. Expected labels are keyed by element id, so ids are unique within a document (a constraint JSON Schema cannot express; `tools/validate_schemas.rb` checks it). Versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
+  "type": "object",
+  "required": ["name", "description", "root"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "description": "The document name; the vector set is named after it (`golden-tree`).",
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "description": {
+      "description": "The walk the document pins, in prose.",
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "labels": {
+      "description": "An inline host i18n vocabulary (Fluent messages by key). Unused by the vector runs — the French runs pass `documents/labels-fr.json` separately — and `null` in the vectors that carry the key.",
+      "type": ["null", "object"],
+      "additionalProperties": { "$ref": "#/$defs/nonEmptyString" }
+    },
+    "root": { "$ref": "#/$defs/element" }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "element": {
+      "description": "One content element. `type` and `id` are required; the rest is optional.",
+      "type": "object",
+      "required": ["type", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "The element type, matched against the labellers' declared `type` within the element's nearest declared context.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "id": {
+          "description": "The element id — the key of its entry in the expected labels map.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "context": {
+          "description": "The name of the element's declared label context. It scopes the element's subtree: descendants inherit the nearest declaration up the tree.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "number": {
+          "description": "An explicit number set by the author (`3bis`, `0`, `10`): the engine uses it verbatim as the element's sequence value instead of the next value of its sequence and chains it into the descendants' hierarchical paths. An all-digit number also moves the element's own counter. A string, never a number.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "definition": {
+          "description": "The element's prose definition, when the host supplies one.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "children": {
+          "description": "The element's children, in document order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/element" }
+        }
+      }
+    },
+    "vocabulary": {
+      "description": "The host i18n vocabulary (`vectors/documents/labels-*.json`): term-word and message keys mapped to Fluent message patterns. Language selection is catalog selection — a run passes one vocabulary, or none for the engine's default catalog.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/nonEmptyString" },
+      "examples": [{ "clause": "Article", "annex": "Annexe", "note_to_entry": "Note { $n } à l'article" }]
+    }
+  }
+}

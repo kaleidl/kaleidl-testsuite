@@ -1,0 +1,4 @@
+# The tooling bundle (the schema gate) is resolved at install time: its
+# lock file pins the installing platform, so it is not part of the
+# snapshot.
+/Gemfile.lock

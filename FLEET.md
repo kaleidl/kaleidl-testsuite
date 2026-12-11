@@ -71,6 +71,13 @@ bundle exec ruby tools/check_realization.rb <profile.lml> <profile.yaml>
 bundle exec ruby tools/coverage.rb <profile.yaml> <documents-dir>
 ```
 
+The schema gate is the suite's own — it validates every vector file
+against the published profile/document/expected-map schemas
+(`schemas/`), under the testsuite's minimal `Gemfile`:
+```
+bundle install && bundle exec ruby tools/validate_schemas.rb
+```
+
 ## Vector sync flow (do not break this direction)
 
 The Ruby gem is the **generating reference**: its `spec/fixtures/iso_iec_label_style.lml` is the SSOT of the testsuite's `mn112a-label-style` profile.
