@@ -2,10 +2,12 @@
 
 Cross-runtime conformance vectors for MN 112 labeling engines.
 
-Implementations: [kaleidl](https://github.com/kaleidl/kaleidl) (Ruby, reference),
-[kaleidl-rs](https://github.com/kaleidl/kaleidl-rs) (Rust),
-[kaleidl-ts](https://github.com/kaleidl/kaleidl-ts) (TypeScript),
-[kaleidl-py](https://github.com/kaleidl/kaleidl-py) (Python).
+Implementations: [kaleidl-rs](https://github.com/kaleidl/kaleidl-rs)
+(Rust — the conformance reference), [kaleidl-ruby](https://github.com/kaleidl/kaleidl-ruby)
+(Ruby), [kaleidl-py](https://github.com/kaleidl/kaleidl-py) (Python),
+[kaleidl-ts](https://github.com/kaleidl/kaleidl-ts) (TypeScript), and
+[kaleidl](https://github.com/kaleidl/kaleidl) (the original pure-Ruby
+implementation).
 
 ## Contract
 
@@ -15,10 +17,11 @@ outputs:
 - **LML is the single source of truth.** Every profile ships as an LML
   realization (`vectors/profiles/*.lml`); the YAML realizations
   (`*.yaml`) exist for the runtimes' loaders and are machine-verified
-  equivalent to their LML counterpart — the Ruby reference derives the
+  equivalent to their LML counterpart — the Rust core derives the
   identical instance data from both. Run the guarantee over all pairs
-  with the reference gem:
-  `bundle exec ruby tools/check_realization.rb <profile.lml> <profile.yaml>`.
+  with the conformance reference:
+  `cargo run --bin check_realization -- <profile.lml> <profile.yaml>`
+  (the Ruby `tools/check_realization.rb` remains as a legacy cross-check).
 - `vectors/documents/golden-tree.json` — the MN 112 worked golden
   document: an element tree with `type`, `id`, optional `context`
   (label-context name) and `children`.
@@ -38,15 +41,16 @@ and its CI clones the tag and diffs the vendored copy against it.
 
 | Runtime | Repository | Consumption |
 | --- | --- | --- |
-| Ruby (reference) | [kaleidl/kaleidl](https://github.com/kaleidl/kaleidl) | the generating reference; syncs its fixtures into this repo via `tools/sync_testsuite.sh` |
+| Rust (conformance reference) | [kaleidl/kaleidl-rs](https://github.com/kaleidl/kaleidl-rs) | generates and verifies the expected maps via its `gen_vectors` / `check_realization` / `coverage` bins; vendored at `vectors/`, CI diffs against this repo at the pinned tag |
+| Ruby | [kaleidl/kaleidl-ruby](https://github.com/kaleidl/kaleidl-ruby) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
 | Python | [kaleidl/kaleidl-py](https://github.com/kaleidl/kaleidl-py) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
-| Rust | [kaleidl/kaleidl-rs](https://github.com/kaleidl/kaleidl-rs) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
 | TypeScript | [kaleidl/kaleidl-ts](https://github.com/kaleidl/kaleidl-ts) | vendored at `vectors/`, CI diffs against this repo at the pinned tag |
+| Original implementation | [kaleidl/kaleidl](https://github.com/kaleidl/kaleidl) | the pure-Ruby engine; the `.lml` fixture home — syncs its fixtures into this repo via `tools/sync_testsuite.sh` |
 
 ## Vector sets
 
 All document vectors run against the named profile; the expected maps
-are generated from the Ruby reference over the LML SSOT. Expected maps
+are generated from the Rust core over the LML source. Expected maps
 key by element id with `assignment` and `reference` forms.
 
 - `golden-tree` (`iso_iec_label_style`) — the MN 112 worked golden
@@ -147,23 +151,25 @@ regenerates a map from the core engine, `check_realization` enforces
 the LML/YAML equivalence guarantee, `coverage` reports declared
 labellers never exercised (owner directive, 2026-12-10; CLI examples
 in the kaleidl-rs README). `tools/*.rb` here are legacy, kept for the
-Ruby reference gem (run under its bundle, `bundle exec ruby`):
+pure-Ruby implementation (run under its bundle, `bundle exec ruby`):
 
 - `tools/gen_vectors.rb <profile.lml> <document.json> <out.json>
-  [labels.json]` — regenerates an expected map from the reference over
-  the LML SSOT.
+  [labels.json]` — regenerates an expected map over the LML source
+  (the original flow; the Rust `gen_vectors` bin reproduces it
+  byte-identically).
 - `tools/check_realization.rb <profile.lml> <profile.yaml>` — the
-  realization-equivalence guarantee (the Ruby reference must derive
-  identical instance data from both).
+  realization-equivalence guarantee (identical instance data from both
+  forms).
 - `tools/coverage.rb <profile.yaml> <documents-dir>` — reports declared
   labellers never exercised by the vector documents.
 
 ## Sync
 
-Vectors are generated from the reference implementation's conformance
-runs (`tools/gen_vectors.rb` against the kaleidl reference on
-`origin/main`). `mn112a-label-style.lml` is the kaleidl reference's
-`spec/fixtures/iso_iec_label_style.lml` verbatim — the SSOT fixture;
+Vectors are generated from the conformance reference — the kaleidl-rs
+`gen_vectors` bin (the Ruby `tools/gen_vectors.rb` flow predates it and
+reproduces the same maps). `mn112a-label-style.lml` is the pure-Ruby
+implementation's `spec/fixtures/iso_iec_label_style.lml` verbatim — the
+fixture source;
 re-sync it whenever the fixture changes upstream. The reference
 monorepo carries `tools/sync_testsuite.sh` for exactly this: it copies
 the canonical fixtures into a checkout of this repository and
