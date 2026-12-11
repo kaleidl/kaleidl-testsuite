@@ -9,7 +9,7 @@ name: contract
 #
 # Bump KALEIDL_RS_REF deliberately with each reference tranche.
 env:
-  KALEIDL_RS_REF: "c8bd5b8152e154f6c50ef28de9f0d3c892b29b6e"
+  KALEIDL_RS_REF: "a9d4444dc2b13252b6e805f5bf1c961801013538"
 
 on:
   push:
