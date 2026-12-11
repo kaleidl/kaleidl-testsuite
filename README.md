@@ -37,6 +37,51 @@ outputs:
 A conforming engine loads the profile, labels the document tree, and
 reproduces the expected map exactly.
 
+## Profile contract
+
+A profile is a compatibility surface: every runtime's loader, resolver
+and template renderer depends on its shape. That shape is published as
+versioned JSON Schema (draft 2020-12) artifacts, with a validation gate
+over the whole vector tree:
+
+| Schema | The format it pins |
+| --- | --- |
+| [`schemas/profile.schema.json`](schemas/profile.schema.json) | the `mn112/1` profile, YAML realization — `schema` + `instances`, each instance exactly `{ name, type, properties }`, with per-type property constraints for `LabelStyle`, `LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence` and `CharacterSequence` |
+| [`schemas/document.schema.json`](schemas/document.schema.json) | the content-tree document — `{ name, description, root, labels? }`, an element being `{ type, id, context?, number?, definition?, children? }`; also carries the host i18n vocabulary definition (`documents/labels-*.json`) |
+| [`schemas/expected.schema.json`](schemas/expected.schema.json) | the expected labels map — `{ "<element-id>": { assignment, reference } }`: the two label forms, and no others |
+
+The constraints are derived from the vector corpus, so every existing
+profile, document and expected map validates: required keys and value
+shapes per instance type (a reference is a `{ ref: Name }` mapping and
+nothing else; a labeller's `template`/`global_template` is a reference
+or a list of them; a template `condition` is `element_count_gt`,
+`element_count_eq` or `element_count_lt` over an integer `threshold`;
+`expansion_rule` and the numbering `format` are the engine's closed
+sets). The schemas also refuse what the loaders refuse — an instance
+mapping with a fourth key, an unknown instance type, an explicit
+`number` that is not a string — plus, where JSON Schema cannot express
+it, duplicate profile instance names and duplicate element ids.
+
+Validate:
+
+    bundle install                              # json_schemer, from the Gemfile
+    bundle exec ruby tools/validate_schemas.rb  # every file: per-file PASS/FAIL
+    ruby tools/validate_schemas.rb vectors/profiles/mn112-sequences.yaml   # one file
+
+The gate runs in CI as the `schemas` job (`.github/workflows/ci.yml`).
+The contract re-proof — realization equivalence, expected-map
+regeneration, labeller coverage — stays in `contract.yml`.
+
+### Schema versioning
+
+The schemas version with the snapshot: they carry no independent version
+number and are published as part of the `v`-prefixed tag. An additive
+change (a new optional property, a wider enum, a new instance type)
+lands in any snapshot release; a breaking one (a new required property,
+a removed or renamed property, a narrowed enum) requires a major
+snapshot version, because every published profile and every runtime
+loader depends on the shape.
+
 ## Consumers
 
 Every runtime vendors the vectors at a pinned tag of this repository

@@ -3,6 +3,20 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [Unreleased]
+
+### Added
+
+- `schemas/` — the profile, document and expected-map contract as
+  versioned JSON Schema (draft 2020-12) artifacts: the `mn112/1` profile
+  shape with per-instance-type property constraints, the content-tree
+  document format, and the expected labels map format.
+- `tools/validate_schemas.rb` — the schema gate: validates every
+  profile, document and expected map under `vectors/` against its
+  schema, plus the structural rules JSON Schema cannot express (unique
+  instance names, unique element ids). Runs in CI as the `schemas` job
+  (`.github/workflows/ci.yml`).
+
 ## [0.1.1] - 2026-12-10
 
 ### Added

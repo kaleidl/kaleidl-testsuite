@@ -10,14 +10,21 @@ How a runtime consumes this suite, and what every file in it means.
       documents/*.json                # content trees: { "root": { type, id, ... } }
       documents/labels-fr.json        # the host i18n vocabulary for the French runs
       expected/*-labels.json          # expected labels maps (engine-generated)
+    schemas/
+      profile.schema.json             # the mn112/1 profile shape (YAML realization)
+      document.schema.json            # the content-tree document and vocabulary shapes
+      expected.schema.json            # the expected labels map shape
     tools/
+      validate_schemas.rb             # the schema gate: validates every vector file
       gen_vectors.rb                  # (legacy) regenerate an expected map from the reference
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
+      parity.sh                       # the cross-runtime mutual-parity runner
     docs/
       directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
+    .github/workflows/ci.yml          # the schema gate (validate_schemas.rb)
     .github/workflows/contract.yml    # server-side re-proof of the contract
-    README.md, RUNTIME-CONTRACT.md, VERSION
+    README.md, RUNTIME-CONTRACT.md, CHANGELOG.md, VERSION
 
 Runtime repos vendor the `vectors/` directory verbatim, as the
 `vectors/` directory at the runtime repository root — tests read the
@@ -46,6 +53,29 @@ The engine consumes either realization through
 label identically under both — the `golden-tree` vector set exists to
 pin that guarantee.
 
+### The profile shape, as a schema
+
+A profile is a compatibility surface, so the YAML realization's shape is
+published as a versioned artifact:
+[`schemas/profile.schema.json`](schemas/profile.schema.json) (JSON
+Schema, draft 2020-12). It pins the document as a mapping with exactly
+`schema` (`mn112/1`) and `instances`; each instance as exactly `name`,
+`type` and `properties`, `type` being one of `LabelStyle`,
+`LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence`,
+`CharacterSequence`; and the per-type property constraints — the
+required keys and the value shapes (a reference is a `{ ref: Name }`
+mapping and nothing else; a labeller's `template`/`global_template` is a
+reference or a list of them; a template `condition` is `element_count_gt`,
+`element_count_eq` or `element_count_lt` over an integer `threshold`).
+
+The schema is enforced over the corpus: `tools/validate_schemas.rb`
+validates every profile, document and expected map under `vectors/`
+against its schema (and the two structural rules JSON Schema cannot
+express — unique instance names, unique element ids), and the CI
+`schemas` job runs it. See the README's "Profile contract" for the
+versioning policy: additive changes land in any snapshot release, a
+breaking profile-shape change requires a major snapshot version.
+
 ## Content tree documents (`vectors/documents/*.json`)
 
 ```json
@@ -63,10 +93,16 @@ pin that guarantee.
 ```
 
 `type` and `id` are required; `context` names the element's declared
-label context (optional); `children` nests recursively. The special
-document `labels-fr.json` is not a tree but the host i18n vocabulary
-handed to the engine for the `-fr` vector runs (language selection is
-catalog selection).
+label context (optional); `number` is an explicit number the author sets
+on the element (optional, always a string: `3bis`, `0`, `10` — the
+engine uses it verbatim as the element's sequence value and chains it
+into the descendants' hierarchical paths); `children` nests recursively.
+The shape is published as
+[`schemas/document.schema.json`](schemas/document.schema.json), which
+also carries the host i18n vocabulary definition. The special document
+`labels-fr.json` is not a tree but the host i18n vocabulary handed to
+the engine for the `-fr` vector runs (language selection is catalog
+selection).
 
 ## Expected labels maps (`vectors/expected/*-labels.json`)
 
@@ -90,6 +126,10 @@ vector run, keyed by element id:
   model), where the ISO rule puts the term word on first-level
   references only: `Clause 1` but bare `1.1`; `Clause A.1` but bare
   `A.1.1`; `Clause 2, NOTE` for a note referenced from its clause.
+
+Those two forms are the whole entry — no vector set carries any other.
+The shape is published as
+[`schemas/expected.schema.json`](schemas/expected.schema.json).
 
 A conforming runtime loads the profile, labels the document tree, and
 reproduces the map exactly. The nine vector runs are enumerated in the
