@@ -2,3 +2,7 @@
 # lock file pins the installing platform, so it is not part of the
 # snapshot.
 /Gemfile.lock
+
+# Saved fuzz failures (tools/fuzz.sh): local evidence of a divergence,
+# reproducible from its seed, never part of the snapshot.
+/fuzz-failures/

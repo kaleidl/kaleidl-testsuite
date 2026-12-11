@@ -1,0 +1,617 @@
+#!/usr/bin/env python3
+"""One seeded differential fuzz case for the kaleidl fleet.
+
+    python3 tools/gen_fuzz_case.py SEED OUTDIR [--explicit-numbers]
+
+Writes `OUTDIR/profile.yaml` (an mn112/1 label style, YAML realization)
+and `OUTDIR/tree.json` (a content tree document) — ONE case, derived
+from SEED alone. Both files are schema-valid against `schemas/` and
+shaped to be stressful: a context tree whose labellers bind at more
+than one level, counter-restarting carriers, `%pn` chains, a
+conditional note template pair, and — one labeller in three — a custom
+sequence instance with a non-default `initial_value`/`increment`
+(sometimes a `cycle_length`). The element-type to labeller bindings,
+the template shapes and the tree grammar all vary per seed, so the case
+space is far wider than the hand-written vector corpus.
+
+Determinism is the contract: stdlib only, randomness exclusively
+through `random.Random(SEED)`, no clock, no environment, no
+hash-order dependence. The same seed writes byte-identical files on
+every platform and Python version, which is what makes a failure
+reproducible from its seed alone (`tools/fuzz.sh` saves the case under
+`fuzz-failures/<seed>/` for exactly that).
+
+`--explicit-numbers` adds the explicit `number` stress (~15% of
+clauses carry one). It is opt-in because the pure-Ruby reference gem
+(0.1.8, the frozen original implementation) does not implement
+explicit element numbers — see `tools/fuzz.sh` for how that gap is
+reported rather than hidden.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+from pathlib import Path
+
+# ---- the fixed scaffolding of every case -----------------------------------
+
+# The context tree: instance name -> parent instance name (None for the
+# root). The labeller bindings below pick from these, so every case has
+# the same context tree and a different wiring into it.
+CONTEXT_PARENT = {
+    "DocumentContext": None,
+    "ClauseContext": "DocumentContext",
+    "SubclauseContext": "ClauseContext",
+    "AnnexContext": "DocumentContext",
+    "AnnexClauseContext": "AnnexContext",
+    "FigureContext": "DocumentContext",
+    "TableContext": "DocumentContext",
+}
+CONTEXT_DEFINITION = {
+    "DocumentContext": "Top-level document context (fuzz)",
+    "ClauseContext": "Context for clauses within the main document (fuzz)",
+    "SubclauseContext": "Context for subclauses within clauses (fuzz)",
+    "AnnexContext": "Context for annexes within the document (fuzz)",
+    "AnnexClauseContext": "Context for clauses within annexes (fuzz)",
+    "FigureContext": "Context for figures (fuzz)",
+    "TableContext": "Context for tables (fuzz)",
+}
+
+# The element types the tree grammar draws from.
+ELEMENT_TYPES = (
+    "clause",
+    "subclause",
+    "annex",
+    "figure",
+    "table",
+    "note",
+    "example",
+    "list_item_ordered_level1",
+)
+
+# The tree grammar: the element types a parent of the given type may
+# carry, weighted by repetition. `annex_clause` is a pseudo-type: it
+# emits a `clause` element and tends to declare AnnexClauseContext, so
+# the same element type labels differently in an annex (the MN 112 point
+# of contexts). Empty tuples are leaves.
+CHILD_GRAMMAR = {
+    "document": ("clause", "clause", "clause", "annex", "annex"),
+    "clause": ("subclause", "subclause", "figure", "table", "note", "note",
+               "example", "list_item_ordered_level1", "clause"),
+    "subclause": ("subclause", "figure", "table", "note", "example",
+                  "list_item_ordered_level1"),
+    "annex": ("annex_clause", "annex_clause", "annex_clause", "figure",
+              "table", "note", "example"),
+    "annex_clause": ("subclause", "subclause", "figure", "table", "note",
+                     "example"),
+    "figure": ("note", "example"),
+    "table": ("note", "example"),
+    "note": (),
+    "example": (),
+    "list_item_ordered_level1": ("note", "example",
+                                 "list_item_ordered_level1"),
+}
+
+# Which element type declares which context, and how often. The three
+# optional declarations are raised for a seed whose labellers bind them
+# (see `declaration_rates`), so a binding is always exercised.
+DECLARED_CONTEXT = {
+    "document": "DocumentContext",
+    "clause": "ClauseContext",
+    "subclause": "SubclauseContext",
+    "annex": "AnnexContext",
+    "annex_clause": "AnnexClauseContext",
+    "figure": "FigureContext",
+    "table": "TableContext",
+}
+DECLARATION_RATE = {
+    "document": 1.0,
+    "clause": 0.6,
+    "subclause": 0.15,
+    "annex": 0.85,
+    "annex_clause": 0.15,
+    "figure": 0.15,
+    "table": 0.15,
+}
+# Raised to this when a labeller of that element type binds the context.
+BOUND_DECLARATION_RATE = 0.8
+
+# Explicit numbers, and the custom-sequence knobs. `initial_value` 0 is
+# refused by schemas/profile.schema.json (minimum 1: the engine clamps
+# values below 1), so the smallest stress value is 1 — the default.
+EXPLICIT_NUMBERS = ("0", "5", "3bis", "12", "2a")
+INITIAL_VALUES = (1, 2, 5, 10)
+INCREMENTS = (1, 2, 3)
+CYCLE_LENGTHS = (2, 3)
+
+# The contexts a labeller of each role may bind. A binding decides which
+# carrier element restarts that role's counter, so the choice is the
+# stress: a note counter restarts per clause, per subclause, or runs
+# through the whole document.
+ROLE_CONTEXTS = {
+    "clause": ("DocumentContext", "ClauseContext"),
+    "figure": ("DocumentContext", "ClauseContext", "FigureContext",
+               "SubclauseContext", "AnnexContext"),
+    "table": ("DocumentContext", "ClauseContext", "TableContext",
+              "SubclauseContext", "AnnexContext"),
+    "example": ("DocumentContext", "ClauseContext", "SubclauseContext",
+                "AnnexContext", "AnnexClauseContext"),
+    "list_item_ordered_level1": ("ClauseContext", "SubclauseContext",
+                                 "DocumentContext"),
+}
+
+# Template shapes a labeller may draw from. `{key}` tokens go through
+# the Fluent message catalogs — a second rendering path, separately
+# implemented per runtime, so it is fuzzed too.
+LOCAL_PATTERNS = {
+    "clause": ("%n", "{clause} %n"),
+    "subclause": ("%pn.%n",),
+    "annex": ("Annex %n", "{annex} %n"),
+    "annex_clause": ("%pn.%n",),
+    "figure": ("Figure %n", "{figure} %n"),
+    "table": ("Table %n", "{table} %n"),
+    "note": ("NOTE", "NOTE %n"),
+    "example": ("EXAMPLE", "EXAMPLE %n"),
+    "list_item_ordered_level1": ("%n)", "%n"),
+}
+GLOBAL_PATTERNS = {
+    "clause": ("Clause %n", "{clause} %n"),
+    "subclause": ("%pn.%n", "Clause %pn.%n"),
+    "annex": ("Annex %n", "{annex} %n"),
+    "annex_clause": ("%pn.%n", "Clause %pn.%n"),
+    "figure": ("Figure %n", "{figure} %n"),
+    "table": ("Table %n", "{table} %n"),
+    "note": ("NOTE", "%parent, NOTE"),
+    "example": ("EXAMPLE", "%parent, EXAMPLE"),
+    "list_item_ordered_level1": ("%n)", "Item %n"),
+}
+
+# The registry sequences a labeller may use instead of a custom
+# instance (the built-in MN 112 default sequences).
+REGISTRY_SEQUENCES = {
+    "decimal": "DecimalNumericSequence",
+    "alpha_upper": "AlphaUpperNumericSequence",
+    "alpha_lower": "AlphaLowerNumericSequence",
+    "roman_lower": "RomanLowerNumericSequence",
+}
+
+MAX_ELEMENTS = 96
+# The branching draw: 0 to 4 children, weighted toward a full tree.
+BRANCHING = (0, 1, 2, 2, 3, 3, 4, 4)
+# The depth draw: 1 to 5, weighted deep — a two-element case compares
+# almost nothing, and the interesting counters only appear in a tree.
+DEPTHS = (1, 2, 3, 3, 4, 4, 5, 5)
+
+
+# ---- deterministic YAML realization ----------------------------------------
+
+def scalar(value):
+    """A YAML scalar, quoted whenever it is a string: patterns carry `%`
+    and explicit numbers carry leading zeros, so nothing may be left to
+    the parser's implicit typing."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    text = str(value)
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def emit_dict(out, indent, data, item=False):
+    base = indent + 2 if item else indent
+    first = True
+    for key, value in data.items():
+        lead = (" " * indent + "- ") if item and first else " " * base
+        first = False
+        if isinstance(value, dict):
+            out.append(f"{lead}{key}:")
+            emit_dict(out, base + 2, value)
+        elif isinstance(value, list):
+            out.append(f"{lead}{key}:")
+            emit_list(out, base, value)
+        else:
+            out.append(f"{lead}{key}: {scalar(value)}")
+
+
+def emit_list(out, indent, items):
+    for item in items:
+        if isinstance(item, dict):
+            emit_dict(out, indent, item, item=True)
+        else:
+            out.append(" " * indent + "- " + scalar(item))
+
+
+def to_yaml(data):
+    out: list[str] = []
+    emit_dict(out, 0, data)
+    return "\n".join(out) + "\n"
+
+
+# ---- the profile -----------------------------------------------------------
+
+class Case:
+    """One fuzz case, built from a single seeded generator."""
+
+    def __init__(self, seed: int, explicit_numbers: bool = False):
+        self.rng = random.Random(seed)
+        self.seed = seed
+        self.explicit_numbers = explicit_numbers
+        self.instances: list[dict] = []
+        self.declared: set[str] = set()
+        # (context, element type) -> labeller instance name: the resolver
+        # indexes labellers by that pair, so a duplicate would silently
+        # shadow. Never generated.
+        self.claimed: set[tuple[str, str]] = set()
+
+    # -- instance helpers ----------------------------------------------------
+
+    def add(self, name, instance_type, properties):
+        if name in self.declared:
+            raise AssertionError(f"duplicate instance name {name}")
+        self.declared.add(name)
+        self.instances.append(
+            {"name": name, "type": instance_type, "properties": properties})
+
+    def ref(self, name):
+        return {"ref": name}
+
+    # -- contexts ------------------------------------------------------------
+
+    def build_contexts(self):
+        for name, parent in CONTEXT_PARENT.items():
+            properties = {"name": name, "definition": CONTEXT_DEFINITION[name]}
+            if parent:
+                properties["parent"] = self.ref(parent)
+            self.add(name, "LabelContext", properties)
+
+    # -- templates -----------------------------------------------------------
+
+    def add_template(self, name, pattern, condition=None):
+        properties = {"pattern": pattern,
+                      "definition": f"Template {name} (fuzz)"}
+        if condition:
+            properties["condition"] = condition
+        self.add(name, "LabelTemplate", properties)
+
+    # -- sequences -----------------------------------------------------------
+
+    def sequence_for(self, role, format_name):
+        """The labeller's sequence: one case in three declares a custom
+        NumericSequence instance with non-default knobs, the rest use the
+        built-in registry sequence."""
+        if self.rng.random() < 1 / 3:
+            name = f"FuzzSequence_{role}"
+            properties = {
+                "definition": f"Custom {format_name} sequence (fuzz)",
+                "initial_value": self.rng.choice(INITIAL_VALUES),
+                "increment": self.rng.choice(INCREMENTS),
+                "format": format_name,
+            }
+            # `cycle_length` renders each digit of the value separately;
+            # the alphabetic formats have no digit 0, so it is only
+            # combined with the decimal format.
+            if format_name == "decimal" and self.rng.random() < 0.4:
+                properties["cycle_length"] = self.rng.choice(CYCLE_LENGTHS)
+            self.add(name, "NumericSequence", properties)
+            return self.ref(name)
+        return self.ref(REGISTRY_SEQUENCES[format_name])
+
+    # -- labellers -----------------------------------------------------------
+
+    def add_labeller(self, role, element_type, context, sequence_format,
+                     parent=None, conditional=False):
+        """One labeller, with its local and global template pair. The
+        element type and the context it binds vary per seed: the same
+        type labels differently under different contexts, and the
+        context a labeller binds decides which carrier element restarts
+        its counter."""
+        if (context, element_type) in self.claimed:
+            return None
+        self.claimed.add((context, element_type))
+
+        local_patterns = LOCAL_PATTERNS[role]
+        global_patterns = GLOBAL_PATTERNS[role]
+        local = self.rng.choice(local_patterns)
+        glob = self.rng.choice(global_patterns)
+
+        name = f"FuzzLabeller_{role}"
+        instance = f"{role}_labeller"
+        local_name = f"FuzzTemplate_{role}_local"
+        global_name = f"FuzzTemplate_{role}_global"
+        properties = {
+            "id": instance,
+            "type": element_type,
+            "context": self.ref(context),
+            "sequence": self.sequence_for(role, sequence_format),
+            "definition": f"Labeller for {element_type} in {context} (fuzz)",
+        }
+        if parent:
+            properties["parent"] = self.ref(parent)
+
+        if conditional:
+            # The conditional pair: an unnumbered label when the context
+            # holds a lone element, a numbered one once it holds more
+            # than the threshold (1, the ISO note shape; 2 in one case in
+            # four, so the count the condition sees is probed too). Which
+            # of the two templates comes first varies: selection is "the
+            # first condition that holds, else the first unconditional",
+            # so the order is part of the probe.
+            threshold = 1 if self.rng.random() < 0.75 else 2
+            numbered = f"{local} %n" if "%" not in local else local
+            single_name = f"FuzzTemplate_{role}_single"
+            multi_name = f"FuzzTemplate_{role}_multiple"
+            single_global = f"FuzzTemplate_{role}_single_global"
+            multi_global = f"FuzzTemplate_{role}_multiple_global"
+            self.add_template(single_name, local)
+            self.add_template(multi_name, numbered,
+                              {"type": "element_count_gt", "threshold": threshold})
+            self.add_template(single_global, glob)
+            self.add_template(multi_global,
+                              numbered if "%" not in glob else glob,
+                              {"type": "element_count_gt", "threshold": threshold})
+            if self.rng.random() < 0.5:
+                properties["template"] = [self.ref(multi_name),
+                                           self.ref(single_name)]
+                properties["global_template"] = [self.ref(multi_global),
+                                                 self.ref(single_global)]
+            else:
+                properties["template"] = [self.ref(single_name),
+                                           self.ref(multi_name)]
+                properties["global_template"] = [self.ref(single_global),
+                                                 self.ref(multi_global)]
+        else:
+            self.add_template(local_name, local)
+            self.add_template(global_name, glob)
+            properties["template"] = self.ref(local_name)
+            properties["global_template"] = self.ref(global_name)
+
+        self.add(name, "Labeller", properties)
+        return name
+
+    def build_labellers(self):
+        """The labellers of the case, with per-seed bindings.
+
+        The clause / subclause / annex / annex-clause four form the
+        labeller tree (`%pn` chains through `parent`); note, example,
+        figure, table and the list item bind a context that decides
+        which carrier restarts them. Two labellers of one element type
+        must bind different contexts, so an annex's clauses and the
+        document's clauses never collide.
+        """
+        rng = self.rng
+        self.claimed = set()
+
+        # clause: labeled from the document or from its own clause scope.
+        clause_context = rng.choice(["DocumentContext", "ClauseContext"])
+        self.add_labeller("clause", "clause", clause_context, "decimal")
+
+        # subclause: `%pn` chains to the clause labeller.
+        subclause_context = "SubclauseContext" if rng.random() < 0.4 \
+            else "ClauseContext"
+        self.add_labeller("subclause", "subclause", subclause_context,
+                          "decimal", parent="FuzzLabeller_clause")
+
+        # annex, and the clauses inside it (a different context, so the
+        # same element type labels differently under an annex).
+        annex_format = "alpha_upper" if rng.random() < 0.7 else "decimal"
+        self.add_labeller("annex", "annex", "DocumentContext", annex_format)
+        annex_clause_context = rng.choice(["AnnexContext", "AnnexClauseContext"])
+        self.add_labeller("annex_clause", "clause", annex_clause_context,
+                          "decimal", parent="FuzzLabeller_annex")
+
+        # The note: always the conditional pair, and always a decimal
+        # counter. Its context is the interesting part — a note counter
+        # restarts per clause, per subclause, or runs through the whole
+        # document.
+        note_context = rng.choice(ROLE_CONTEXTS["example"])
+        self.add_labeller("note", "note", note_context, "decimal",
+                          conditional=True)
+
+        # figure / table / example: their own contexts when the seed says
+        # so, else the clause or document scope.
+        for role in ("figure", "table", "example"):
+            context = rng.choice(ROLE_CONTEXTS[role])
+            self.add_labeller(role, role, context, "decimal",
+                              conditional=(role == "example"
+                                           and rng.random() < 0.5))
+
+        # The ordered list item: bound in most cases, so some cases leave
+        # the type unlabeled (an element with no labeller in scope must
+        # simply carry no label, in every runtime).
+        if rng.random() < 0.75:
+            self.add_labeller(
+                "list_item_ordered_level1", "list_item_ordered_level1",
+                rng.choice(ROLE_CONTEXTS["list_item_ordered_level1"]),
+                rng.choice(["decimal", "alpha_lower"]))
+
+    # -- the label style -----------------------------------------------------
+
+    def build_style(self):
+        # The style's collections: labellers by their `id:` (the schema's
+        # `nameOrReferenceList`), everything else as a `ref` mapping
+        # (`referenceList`), matching the vector corpus.
+        labellers, contexts, sequences, templates = [], [], [], []
+        for instance in self.instances:
+            name = instance["name"]
+            kind = instance["type"]
+            if kind == "Labeller":
+                labellers.append("id:" + instance["properties"]["id"])
+            elif kind == "LabelContext":
+                contexts.append(self.ref(name))
+            elif kind == "NumericSequence":
+                sequences.append(self.ref(name))
+            elif kind == "LabelTemplate":
+                templates.append(self.ref(name))
+        # The style also lists the built-in registry sequences its
+        # labellers draw from, so its collections describe the case.
+        for instance in self.instances:
+            if instance["type"] != "Labeller":
+                continue
+            ref = instance["properties"]["sequence"]["ref"]
+            if ref not in self.declared:
+                sequences.append(self.ref(ref))
+        properties = {
+            "name": f"Fuzz label style {self.seed}",
+            "definition": "A generated label style: one context tree, "
+                          "labellers bound at several levels, conditional "
+                          "note and example templates, and custom "
+                          "sequence instances.",
+            "labellers": labellers,
+            "contexts": contexts,
+            "sequences": sequences,
+            "templates": templates,
+        }
+        self.instances.insert(0, {
+            "name": "FuzzLabelStyle", "type": "LabelStyle",
+            "properties": properties})
+
+    # -- the content tree ----------------------------------------------------
+
+    def declaration_rates(self):
+        """Per-seed declaration probabilities: a context some labeller
+        binds is declared often, so the binding is exercised."""
+        rates = dict(DECLARATION_RATE)
+        bound = {instance["properties"]["context"]["ref"]
+                 for instance in self.instances
+                 if instance["type"] == "Labeller"}
+        for role, context in DECLARED_CONTEXT.items():
+            if context in bound:
+                rates[role] = max(rates[role], BOUND_DECLARATION_RATE)
+        # An annex's clauses reach an AnnexContext-bound clause labeller
+        # through the annex, so that declaration carries the case too.
+        if "AnnexContext" in bound:
+            rates["annex"] = max(rates["annex"], BOUND_DECLARATION_RATE)
+        return rates
+
+    def labelled_roles(self):
+        """The tree roles this case can label: a role with no labeller is
+        still generated (an element with no labeller in scope must carry
+        no label, in every runtime), but rarely — a case of nothing but
+        unlabeled elements compares nothing."""
+        labelled = set()
+        for instance in self.instances:
+            if instance["type"] != "Labeller":
+                continue
+            element_type = instance["properties"]["type"]
+            context = instance["properties"]["context"]["ref"]
+            # A `clause` labeller bound inside an annex labels the annex's
+            # clauses — the grammar's `annex_clause` role.
+            if element_type == "clause" and context in ("AnnexContext",
+                                                        "AnnexClauseContext"):
+                labelled.add("annex_clause")
+            else:
+                labelled.add(element_type)
+        return labelled
+
+    def build_tree(self):
+        rates = self.declaration_rates()
+        labelled = self.labelled_roles()
+        budget = [MAX_ELEMENTS]
+        counter = [0]
+        max_depth = self.rng.choice(DEPTHS)
+
+        def element(role, depth, fan_out=None):
+            counter[0] += 1
+            node = {"type": "clause" if role == "annex_clause" else role,
+                    "id": f"e{counter[0]}"}
+            context = DECLARED_CONTEXT.get(role)
+            if context and self.rng.random() < rates.get(role, 0.0):
+                node["context"] = context
+            if (self.explicit_numbers and role == "clause"
+                    and self.rng.random() < 0.15):
+                node["number"] = self.rng.choice(EXPLICIT_NUMBERS)
+            node["children"] = children(role, depth + 1, fan_out)
+            return node
+
+        def pick_role(grammar):
+            # One child in twelve breaks the grammar entirely — any type,
+            # anywhere. Of the rest, a role no labeller of this case
+            # labels is redrawn 85% of the time, so unlabeled elements
+            # appear without eating the case.
+            if self.rng.random() < 0.08:
+                return self.rng.choice(ELEMENT_TYPES)
+            role = self.rng.choice(grammar)
+            if role not in labelled and self.rng.random() < 0.85:
+                return self.rng.choice(grammar)
+            return role
+
+        def children(role, depth, fan_out=None):
+            out = []
+            if depth > max_depth:
+                return out
+            grammar = CHILD_GRAMMAR[role]
+            if not grammar:
+                return out
+            count = self.rng.choice(BRANCHING) if fan_out is None else fan_out
+            for _ in range(count):
+                if budget[0] <= 0:
+                    break
+                budget[0] -= 1
+                out.append(element(pick_role(grammar), depth))
+            return out
+
+        budget[0] -= 1
+        # The spine: the document root always carries 2 to 4 children, so
+        # even a depth-1 draw is a document with something to label.
+        root = element("document", 0, fan_out=self.rng.choice((2, 3, 4)))
+        return root
+    # -- the case ------------------------------------------------------------
+
+    def build(self):
+        self.build_contexts()
+        self.build_labellers()
+        self.build_style()
+        self.root = self.build_tree()
+        return self
+
+    def profile_document(self):
+        return {"schema": "mn112/1", "instances": self.instances}
+
+    def tree_document(self):
+        return {
+            "name": f"fuzz-tree-{self.seed}",
+            "description": f"The seeded fuzz case {self.seed}: a random "
+                           "content tree over a generated label style.",
+            "root": self.root,
+        }
+
+
+def write_case(seed, outdir, explicit_numbers=False):
+    case = Case(seed, explicit_numbers).build()
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    (outdir / "profile.yaml").write_text(to_yaml(case.profile_document()),
+                                         encoding="utf-8")
+    (outdir / "tree.json").write_text(
+        json.dumps(case.tree_document(), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    return case
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate one seeded differential fuzz case.")
+    parser.add_argument("seed", type=int, help="the case seed")
+    parser.add_argument("outdir", help="where to write profile.yaml, tree.json")
+    parser.add_argument("--explicit-numbers", action="store_true",
+                        help="add explicit element numbers (the reference "
+                             "gem 0.1.8 does not implement them)")
+    args = parser.parse_args(argv)
+    case = write_case(args.seed, args.outdir, args.explicit_numbers)
+    root = case.tree_document()["root"]
+    total = 0
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        total += 1
+        stack.extend(node.get("children", []))
+    print(f"seed {args.seed}: {len(case.instances)} instances, "
+          f"{total} elements")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

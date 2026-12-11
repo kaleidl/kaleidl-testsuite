@@ -1,0 +1,357 @@
+#!/usr/bin/env bash
+# tools/fuzz.sh — the seeded differential fuzzer across the kaleidl fleet.
+#
+#   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
+#     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
+#
+# Four independent implementations of one language, differentially
+# tested on generated inputs. For every seed 1..N the generator
+# (tools/gen_fuzz_case.py) derives ONE case — an mn112/1 profile plus a
+# content tree — and each runtime labels it through its own runner
+# (tools/runners/). The label maps (element id -> {assignment,
+# reference}) are normalized identically and diffed pairwise: the same
+# input must produce the same labels everywhere.
+#
+# On a divergence the case and every runtime's output are saved under
+# fuzz-failures/<seed>/ and the run FAILs, naming the seed and the
+# differing pair. Reproduce it with:
+#
+#   python3 tools/gen_fuzz_case.py <seed> /tmp/case     # same bytes, always
+#   tools/fuzz.sh --seed <seed> <kaleidl> <kaleidl-py> <kaleidl-rs> \
+#     <kaleidl-ts> <kaleidl-ruby>
+#
+# A case every runtime refuses (an unresolvable profile, a `%pn` with no
+# parent in scope) is agreement, not a divergence: the seed is reported
+# as REFUSED and counts as identical. A case only some runtimes refuse,
+# or label differently, is a divergence.
+#
+# The Python port is fuzzed twice: its PyO3 extension (the Rust core)
+# and, with KALEIDL_PURE=1, its pure-Python engine — two implementations
+# of the same contract in one repository.
+#
+# A missing toolchain reports SKIP with the reason and never affects the
+# verdict (parity.sh's discovery posture): bundle for the reference gem,
+# a python that imports kaleidl for the port, cargo for the core, node
+# with tsx for the TypeScript port, and — for the native Ruby runtime —
+# an ALREADY compiled extension (this fuzzer builds the core's bins and
+# never a gem's extension).
+#
+# --explicit-numbers adds explicit element numbers to the trees. The
+# 0.1.8 pure-Ruby reference does not model them, so per case the gem row
+# is skipped when — and only when — that case carries a number; every
+# other runtime is held to the same labels, so a binding that drops the
+# field shows up as the divergence it is.
+set -u
+
+CASES=25
+SEED=""
+EXPLICIT=0
+while [ "$#" -gt 0 ]; do
+  case "${1:-}" in
+    --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
+    --seed) SEED=${2:?--seed needs a value}; shift 2 ;;
+    --explicit-numbers) EXPLICIT=1; shift ;;
+    -*) echo "unknown option: $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+if [ "$#" -ne 5 ]; then
+  echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
+       "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
+  exit 2
+fi
+GEM_DIR=$1
+PY_DIR=$2
+RS_DIR=$3
+TS_DIR=$4
+RUBY_DIR=$5
+
+SUITE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+FAILURES_DIR="$SUITE_DIR/fuzz-failures"
+WORKDIR=$(mktemp -d) || exit 2
+trap 'rm -rf "$WORKDIR"' EXIT HUP INT TERM
+have() { command -v "$1" >/dev/null 2>&1; }
+PY=""
+
+# ---- toolchain discovery ----------------------------------------------------
+# Each probe leaves SKIP_<name> empty when the runtime can run, or sets
+# it to the reason it cannot.
+SKIP_GEM=""; SKIP_PY=""; SKIP_PY_PURE=""; SKIP_RS=""; SKIP_TS=""; SKIP_RUBY=""
+PYCMD=""
+
+[ -d "$GEM_DIR" ] || SKIP_GEM="checkout not found: $GEM_DIR"
+[ -n "$SKIP_GEM" ] || have bundle || SKIP_GEM="bundle not on PATH"
+[ -n "$SKIP_GEM" ] || [ -f "$GEM_DIR/Gemfile" ] || SKIP_GEM="no Gemfile in $GEM_DIR"
+
+[ -d "$PY_DIR" ] || SKIP_PY="checkout not found: $PY_DIR"
+if [ -z "$SKIP_PY" ]; then
+  if [ -x "$PY_DIR/.venv/bin/python" ] && \
+    "$PY_DIR/.venv/bin/python" -c "import kaleidl" >/dev/null 2>&1; then
+    PYCMD="$PY_DIR/.venv/bin/python"
+  elif have python3 && python3 -c "import kaleidl" >/dev/null 2>&1; then
+    PYCMD=python3
+  fi
+  [ -n "$PYCMD" ] || SKIP_PY="no python imports kaleidl (no .venv, or not installed)"
+fi
+SKIP_PY_PURE=$SKIP_PY
+
+[ -d "$RS_DIR" ] || SKIP_RS="checkout not found: $RS_DIR"
+[ -n "$SKIP_RS" ] || have cargo || SKIP_RS="cargo not on PATH"
+
+[ -d "$TS_DIR" ] || SKIP_TS="checkout not found: $TS_DIR"
+[ -n "$SKIP_TS" ] || have node || SKIP_TS="node not on PATH"
+[ -n "$SKIP_TS" ] || [ -d "$TS_DIR/node_modules/tsx" ] || \
+  SKIP_TS="node_modules missing (run npm install in $TS_DIR)"
+
+[ -d "$RUBY_DIR" ] || SKIP_RUBY="checkout not found: $RUBY_DIR"
+[ -n "$SKIP_RUBY" ] || have ruby || SKIP_RUBY="ruby not on PATH"
+if [ -z "$SKIP_RUBY" ]; then
+  # The native runtime IS the compiled extension — no pure fallback — and
+  # this fuzzer never builds it. The file is looked for in the CHECKOUT:
+  # an installed kaleidl gem would satisfy `require "kaleidl"` through the
+  # fallback require, and a run against a published gem is not a run
+  # against the checkout (its lib and the gem's extension are two
+  # versions stitched together).
+  abi=$(ruby -e 'print RUBY_VERSION.split(".").take(2).join(".")')
+  if ! ls "$RUBY_DIR"/lib/kaleidl/"$abi"/kaleidl_ruby.* \
+           "$RUBY_DIR"/lib/kaleidl/kaleidl_ruby.* >/dev/null 2>&1; then
+    SKIP_RUBY="extension not built in $RUBY_DIR (lib/kaleidl/kaleidl_ruby)"
+  elif ! (RUBYLIB="$RUBY_DIR/lib" ruby -e 'require "kaleidl"' >/dev/null 2>&1); then
+    SKIP_RUBY="the extension in $RUBY_DIR does not load (Ruby $abi)"
+  fi
+fi
+
+# The generator: a python3 with nothing but the stdlib (it is
+# stdlib-only by contract).
+if [ -n "$PYCMD" ]; then PY=$PYCMD
+elif have python3; then PY=python3
+else echo "no python3 on PATH: the case generator needs it" >&2; exit 2
+fi
+
+# The core's bins: built once, used per case. Everything else is taken
+# as found.
+if [ -z "$SKIP_RS" ]; then
+  if ! (cd "$RS_DIR" && cargo build --release --bins) >"$WORKDIR/rs-build.log" 2>&1; then
+    SKIP_RS="cargo build --release --bins failed"
+    tail -n 20 "$WORKDIR/rs-build.log" >&2
+  elif [ ! -x "$RS_DIR/target/release/gen_vectors" ]; then
+    SKIP_RS="no gen_vectors binary after the build"
+  fi
+fi
+
+# skip_reason <name> — why a runtime cannot run, or nothing.
+skip_reason() {
+  case "$1" in
+    gem) printf '%s' "$SKIP_GEM" ;;
+    py) printf '%s' "$SKIP_PY" ;;
+    py-pure) printf '%s' "$SKIP_PY_PURE" ;;
+    rs) printf '%s' "$SKIP_RS" ;;
+    ts) printf '%s' "$SKIP_TS" ;;
+    ruby) printf '%s' "$SKIP_RUBY" ;;
+  esac
+}
+
+# active_for <case-dir> — the runtimes of THIS case, printed
+# space-separated. A case carrying an explicit number drops the 0.1.8
+# reference, which does not model them (the caller re-derives that note:
+# this runs in a command substitution, so it cannot set a variable).
+active_for() {
+  for name in $ACTIVE; do
+    if [ "$name" = gem ] && [ "$EXPLICIT" -eq 1 ] && \
+       grep -q '"number"' "$1/tree.json"; then
+      continue
+    fi
+    printf '%s ' "$name"
+  done
+}
+
+# run_runtime <name> <profile> <tree> <outfile> — one runtime's label
+# map into <outfile>: the runners write it to stdout, the core's bin
+# writes the file it is given.
+run_runtime() {
+  case "$1" in
+    gem)
+      (cd "$GEM_DIR" && bundle exec ruby "$SUITE_DIR/tools/runners/runner_gem.rb" \
+        "$2" "$3") >"$4" ;;
+    py)
+      (cd "$PY_DIR" && "$PYCMD" "$SUITE_DIR/tools/runners/runner_py.py" \
+        "$2" "$3") >"$4" ;;
+    py-pure)
+      (cd "$PY_DIR" && KALEIDL_PURE=1 "$PYCMD" \
+        "$SUITE_DIR/tools/runners/runner_py.py" "$2" "$3") >"$4" ;;
+    rs)
+      "$RS_DIR/target/release/gen_vectors" "$2" "$3" "$4" >/dev/null ;;
+    ts)
+      (cd "$TS_DIR" && KALEIDL_TS_DIR="$TS_DIR" node --experimental-strip-types \
+        --import tsx "$SUITE_DIR/tools/runners/runner_ts.mts" "$2" "$3") >"$4" ;;
+    ruby)
+      (cd "$RUBY_DIR" && RUBYLIB="$RUBY_DIR/lib" ruby \
+        "$SUITE_DIR/tools/runners/runner_ruby.rb" "$2" "$3") >"$4" ;;
+  esac
+}
+
+# normalize <infile> <outfile> — the one comparison shape: parsed JSON,
+# keys sorted, so the labels decide and not a runtime's layout.
+normalize() {
+  "$PY" -c '
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as handle:
+    data = json.load(handle)
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    json.dump(data, out, sort_keys=True, indent=1, ensure_ascii=False)
+    out.write("\n")
+' "$1" "$2"
+}
+
+report_matrix() {
+  for name in gem py py-pure rs ts ruby; do
+    reason=$(skip_reason "$name")
+    if [ -n "$reason" ]; then printf '%-9s SKIP  %s\n' "$name" "$reason"
+    else printf '%-9s RUN\n' "$name"; fi
+  done
+}
+
+# refusal <log> — the line that says why a runtime refused a case.
+refusal() {
+  grep -m1 -iE "error|failed|refus" "$1" 2>/dev/null || tail -n 1 "$1"
+}
+
+ACTIVE=""
+for name in gem py py-pure rs ts ruby; do
+  reason=$(skip_reason "$name")
+  [ -n "$reason" ] && continue
+  ACTIVE="$ACTIVE $name"
+done
+
+if [ -z "$ACTIVE" ]; then
+  echo "no runtime can run:" >&2
+  report_matrix >&2
+  exit 2
+fi
+
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)) ==="
+report_matrix
+echo
+
+# ---- the run ---------------------------------------------------------------
+IDENTICAL=0
+REFUSED=0
+DIVERGENT=0
+FIRST_SEED=${SEED:-1}
+LAST_SEED=${SEED:-$CASES}
+GEN_ARGS=""
+[ "$EXPLICIT" -eq 1 ] && GEN_ARGS="--explicit-numbers"
+
+seed=$FIRST_SEED
+while [ "$seed" -le "$LAST_SEED" ]; do
+  CASE_DIR="$WORKDIR/case-$seed"
+  if ! "$PY" "$SUITE_DIR/tools/gen_fuzz_case.py" "$seed" "$CASE_DIR" \
+      $GEN_ARGS >"$WORKDIR/gen.log" 2>&1; then
+    echo "seed $seed: GENERATOR FAILED"
+    tail -n 20 "$WORKDIR/gen.log"
+    mkdir -p "$FAILURES_DIR/$seed"
+    cp "$WORKDIR/gen.log" "$FAILURES_DIR/$seed/generator.log"
+    DIVERGENT=$((DIVERGENT + 1))
+    seed=$((seed + 1))
+    continue
+  fi
+  summary=$(sed 's/^seed [0-9]*: //; s/ -> .*//' "$WORKDIR/gen.log")
+
+  GEM_SKIPPED=""
+  ACTIVE_CASE=$(active_for "$CASE_DIR")
+  # active_for runs in a command substitution, so its note is re-derived
+  # here: a case that dropped the reference gem says why.
+  case " $ACTIVE  " in
+    *" gem "*)
+      case " $ACTIVE_CASE " in
+        *" gem "*) ;;
+        *) GEM_SKIPPED="explicit number in case — the 0.1.8 reference does not model them" ;;
+      esac ;;
+  esac
+  OKAY=0; FAILED_NAMES=""
+  for name in $ACTIVE_CASE; do
+    if run_runtime "$name" "$CASE_DIR/profile.yaml" "$CASE_DIR/tree.json" \
+        "$WORKDIR/$name.json" >"$WORKDIR/$name.log" 2>&1; then
+      normalize "$WORKDIR/$name.json" "$WORKDIR/$name.norm" ||
+        { FAILED_NAMES="$FAILED_NAMES $name"; continue; }
+      OKAY=$((OKAY + 1))
+    else
+      FAILED_NAMES="$FAILED_NAMES $name"
+    fi
+  done
+
+  if [ "$OKAY" -eq 0 ]; then
+    # Every runtime refused the case: agreement, and no labels to diff.
+    echo "seed $seed: REFUSED by all — $summary"
+    for name in $FAILED_NAMES; do
+      [ -f "$WORKDIR/$name.log" ] && echo "  $name: $(refusal "$WORKDIR/$name.log")"
+    done
+    REFUSED=$((REFUSED + 1))
+    seed=$((seed + 1))
+    continue
+  fi
+
+  DIVERGED=""
+  for left in $ACTIVE_CASE; do
+    [ -f "$WORKDIR/$left.norm" ] || continue
+    for right in $ACTIVE_CASE; do
+      [ "$left" = "$right" ] && continue
+      [ -f "$WORKDIR/$right.norm" ] || continue
+      case " $DIVERGED " in *" $left:$right "*|*" $right:$left "*) continue ;; esac
+      if ! diff -u "$WORKDIR/$left.norm" "$WORKDIR/$right.norm" \
+          >"$WORKDIR/$left-vs-$right.diff"; then
+        DIVERGED="$DIVERGED $left:$right"
+      fi
+    done
+  done
+
+  if [ -n "$DIVERGED" ] || [ -n "$FAILED_NAMES" ]; then
+    echo "seed $seed: DIVERGENCE$DIVERGED${FAILED_NAMES:+  refused:$FAILED_NAMES} — $summary"
+    mkdir -p "$FAILURES_DIR/$seed"
+    cp "$CASE_DIR/profile.yaml" "$CASE_DIR/tree.json" "$FAILURES_DIR/$seed/"
+    {
+      echo "seed $seed — $summary"
+      echo "explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)"
+      echo "divergent pairs:$DIVERGED"
+      [ -n "$FAILED_NAMES" ] && echo "refused by:$FAILED_NAMES"
+      echo
+      echo "reproduce:"
+      echo "  python3 tools/gen_fuzz_case.py $seed /tmp/case $GEN_ARGS"
+      echo "  tools/fuzz.sh --seed $seed ${GEN_ARGS:-<none>} <the five checkouts>"
+    } >"$FAILURES_DIR/$seed/DIVERGENCE.txt"
+    for name in $ACTIVE_CASE; do
+      [ -f "$WORKDIR/$name.json" ] && cp "$WORKDIR/$name.json" "$FAILURES_DIR/$seed/"
+      [ -f "$WORKDIR/$name.norm" ] && cp "$WORKDIR/$name.norm" "$FAILURES_DIR/$seed/"
+      [ -f "$WORKDIR/$name.log" ] && cp "$WORKDIR/$name.log" "$FAILURES_DIR/$seed/"
+    done
+    for pair in $DIVERGED; do
+      left=${pair%%:*}; right=${pair##*:}
+      cp "$WORKDIR/$left-vs-$right.diff" "$FAILURES_DIR/$seed/"
+      echo "--- $left vs $right (first 20 diff lines) ---"
+      head -n 20 "$WORKDIR/$left-vs-$right.diff"
+    done
+    for name in $FAILED_NAMES; do
+      echo "--- $name output (last 5 lines) ---"
+      tail -n 5 "$WORKDIR/$name.log"
+    done
+    DIVERGENT=$((DIVERGENT + 1))
+  else
+    first=$(echo $ACTIVE_CASE | cut -d' ' -f1)
+    LABELED=$(grep -c '"assignment"' "$WORKDIR/$first.norm")
+    echo "seed $seed: identical ($LABELED labels, $OKAY runtimes) — $summary"
+    IDENTICAL=$((IDENTICAL + 1))
+  fi
+  [ -n "$GEM_SKIPPED" ] && echo "  gem skipped: $GEM_SKIPPED"
+  seed=$((seed + 1))
+done
+
+# ---- verdict ----------------------------------------------------------------
+echo
+echo "=== fuzz matrix ==="
+report_matrix
+echo "$IDENTICAL identical, $REFUSED refused by all, $DIVERGENT divergent"
+if [ "$DIVERGENT" -gt 0 ]; then
+  echo "overall: FAIL (divergence saved under fuzz-failures/<seed>/)"
+  exit 1
+fi
+echo "overall: OK"

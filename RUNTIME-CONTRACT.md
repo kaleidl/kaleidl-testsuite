@@ -20,6 +20,9 @@ How a runtime consumes this suite, and what every file in it means.
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
       parity.sh                       # the cross-runtime mutual-parity runner
+      fuzz.sh                         # the seeded differential fuzzer (manual, not in CI)
+      gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
+      runners/                        # the per-runtime label-map runners the fuzzer drives
     docs/
       directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
     .github/workflows/ci.yml          # the schema gate (validate_schemas.rb)

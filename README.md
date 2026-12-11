@@ -218,6 +218,70 @@ pure-Ruby implementation (run under its bundle, `bundle exec ruby`):
 - `tools/coverage.rb <profile.yaml> <documents-dir>` — reports declared
   labellers never exercised by the vector documents.
 
+## Differential fuzzing
+
+The vector corpus pins the contract on hand-written documents; the
+fuzzer hunts for disagreements everywhere else. `tools/fuzz.sh`
+generates seeded cases and labels each one with every runtime it can
+find in the five checkouts, then diffs the label maps pairwise — four
+independent implementations of one language (the Rust core, the
+pure-Ruby reference, the pure-Python port and the TypeScript port),
+differentially tested on generated inputs. The Python port is run
+twice, once on its PyO3 extension and once on `KALEIDL_PURE=1`: that
+row re-tests the core through its binding, which is how a binding that
+drops a field would surface.
+
+    tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
+      ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
+
+For every seed 1..N (`--cases`, default 25) `tools/gen_fuzz_case.py`
+derives ONE case: `profile.yaml`, an mn112/1 label style with a context
+tree, labellers bound at several levels, a conditional note template
+pair and — one labeller in three — a custom sequence instance, plus
+`tree.json`, a random content tree over it. The element-type to
+labeller bindings, the template shapes and the tree grammar all vary per
+seed. Both files are schema-valid against `schemas/`:
+
+    python3 tools/gen_fuzz_case.py 7 /tmp/case
+    bundle exec ruby tools/validate_schemas.rb /tmp/case/profile.yaml \
+      /tmp/case/tree.json
+
+Each runtime labels the case through its own runner in `tools/runners/`;
+the maps are normalized identically (element id → assignment/reference,
+keys sorted) and diffed pairwise. The verdict per seed:
+
+- **identical** — every runtime produced the same map.
+- **REFUSED by all** — every runtime refused the case (a `%pn` with no
+  parent labeller in scope). That is agreement, and it counts as
+  identical; a case only some runtimes refuse is a divergence.
+- **DIVERGENCE** — the case, every runtime's output and the pairwise
+  diffs are saved under `fuzz-failures/<seed>/` with a `DIVERGENCE.txt`
+  naming the differing pair, and the run fails.
+
+A missing toolchain is SKIP with the reason and never affects the
+verdict — the discovery posture of `tools/parity.sh`. The native Ruby
+runtime needs an ALREADY compiled extension: the fuzzer builds the
+core's bins (`cargo build --release --bins`) and never a gem's.
+
+### Reproducing a failure
+
+A case is a pure function of its seed — stdlib only, no clock, no
+environment, no hash-order dependence — so the same seed writes
+byte-identical files on any platform and Python version:
+
+    python3 tools/gen_fuzz_case.py <seed> /tmp/case    # the failing case
+    tools/fuzz.sh --seed <seed> <the five checkouts>    # the failing run
+
+Pass `--explicit-numbers` again if the failed run used it. A divergence
+is a contract finding, not a fuzzer bug: minimize it by hand, then pin
+it as a vector set — never weaken the generator to hide one.
+
+`--explicit-numbers` puts an explicit `number` on roughly one clause in
+seven. The 0.1.8 pure-Ruby reference does not model explicit element
+numbers (`Kaleidl::ContentElement` has no such attribute), so a case
+that carries one skips that row for that case and says so; every other
+runtime is still held to identical labels.
+
 ## Sync
 
 Vectors are generated from the conformance reference — the kaleidl-rs

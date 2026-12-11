@@ -31,6 +31,22 @@ gen_vectors|check_realization|coverage`), which supersede them. CI
 reference gem: realization equivalence over every profile pair, coverage
 over every profile, and byte-identical regeneration of every expected map.
 
+## Fuzzing
+
+The corpus pins the contract; the fuzzer looks for disagreements off it.
+`tools/fuzz.sh` generates seeded cases and diffs the label maps of every
+runtime it can find in the five checkouts — run it before a release
+gate, and after any change to a counter, a template or a loader:
+
+```sh
+tools/fuzz.sh ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
+```
+
+A divergence is saved under `fuzz-failures/<seed>/` and is reproducible
+from its seed alone. Minimize it, fix the runtime that is wrong against
+the core, then pin the case as a vector set — never weaken the generator
+to hide one. Details in the [README](README.md#differential-fuzzing).
+
 ## Publishing a snapshot
 
 Add or change vectors, regenerate the expected maps from the core, update
