@@ -112,12 +112,39 @@ def describe(error)
 end
 
 # Every file matched by a class glob, or — with paths on the command
-# line — the named vector files only.
+# line — the named files only. A named path outside vectors/ (a fuzz
+# case, for instance: `tools/gen_fuzz_case.py 7 /tmp/case` then
+# `tools/validate_schemas.rb /tmp/case/profile.yaml /tmp/case/tree.json`)
+# is classified by its file name, so generated cases are held to the
+# same schemas as the corpus.
 def targets(paths)
+  unless paths.empty?
+    return paths.filter_map do |path|
+      expanded = File.expand_path(path)
+      in_corpus = CLASSES.find do |_name, spec|
+        Dir[spec[:glob]].include?(expanded)
+      end
+      [expanded, in_corpus ? in_corpus.first : classify(expanded)]
+    end.sort_by(&:first)
+  end
+
   CLASSES.flat_map do |class_name, spec|
-    Dir[spec[:glob]].sort.map { |path| [path, class_name] }
-  end.select { |path, _| paths.empty? || paths.include?(File.expand_path(path)) }
-   .sort_by(&:first)
+    Dir[spec[:glob]].sort.map { |path| [File.expand_path(path), class_name] }
+  end.sort_by(&:first)
+end
+
+# The file class of a path outside vectors/: a profile by extension, a
+# content tree otherwise (the `labels-*.json` vocabulary is the one
+# document-shaped exception).
+def classify(path)
+  case File.basename(path)
+    when /\.ya?ml\z/ then "profile"
+    when /\Alabels-.*\.json\z/ then "vocabulary"
+    when /\.json\z/ then "document"
+    else
+      warn "cannot classify #{path}: not a profile, document or expected map"
+      nil
+  end
 end
 
 def relative(path)
@@ -170,6 +197,6 @@ files.each do |path, class_name|
   end
 end
 
-puts "#{files.size - failures}/#{files.size} vector files PASS against schemas/ " \
+puts "#{files.size - failures}/#{files.size} file(s) PASS against schemas/ " \
      "(profiles, documents, expected)"
 exit(failures.zero? && schema_failures.zero? ? 0 : 1)

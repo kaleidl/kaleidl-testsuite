@@ -16,6 +16,13 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   schema, plus the structural rules JSON Schema cannot express (unique
   instance names, unique element ids). Runs in CI as the `schemas` job
   (`.github/workflows/ci.yml`).
+- `tools/fuzz.sh` and `tools/gen_fuzz_case.py` — the seeded
+  differential fuzzer: one schema-valid case per seed (an mn112/1
+  profile plus a content tree), labeled by every runtime through
+  `tools/runners/` and diffed pairwise across the four independent
+  implementations. Manual (`tools/fuzz.sh`, N default 25) — deliberately
+  not a CI job. `tools/validate_schemas.rb` now also accepts files
+  outside `vectors/`, so a generated case is held to the same schemas.
 
 ## [0.1.1] - 2026-12-10
 
