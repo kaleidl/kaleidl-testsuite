@@ -298,9 +298,12 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.2`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs at commit `b1fb5d8` (2026-12-11); it adds
-the `explicit-number-tree` set (explicit element numbers, generated from
-the Rust core) to the v0.1.1 zoo/gb/jis tranche. The
+this snapshot is `v0.1.3`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (the amended-sequences tranche); it adds the
+`numerals-2-tree` set — the fourteen sequences amended into MN 112
+(metanorma/docs#16, #17): enclosed (circled, parenthesized, CJK
+circled), the positional systems (Thai, Devanagari, Bengali, Khmer, Lao,
+Myanmar, Extended Arabic-Indic), the letter-numeral traditions (Armenian,
+Georgian, Ethiopic) and the Chinese ledger numerals. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
