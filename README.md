@@ -196,6 +196,15 @@ key by element id with `assignment` and `reference` forms.
   paths); all-digit numbers move the element's own counter, so `0` is
   followed by `1` and `10` by `11`; `Label.position` is unset for
   explicit-numbered elements.
+- `ledger-financial-tree` (`chinese_ledger_financial_label_style`) — the
+  financial-instrument form of the Chinese ledger numerals (MN 112
+  "Ledger numerals"): the built-in counted through its first twenty
+  positions, so the unit the counter form drops before the tens marker is
+  asserted on both sides of it (9 玖, 10 壹拾, 11 壹拾壹, 20 贰拾), plus
+  three `base_sequence` labellers over the composed values — the 零 that
+  marks an empty position (105 壹佰零伍, 1001 壹仟零壹), the in-group
+  markers past the tens (110 壹佰壹拾, 1010 壹仟零壹拾) and the 10^4
+  group marker (10000 壹万). Bare `%n` templates, 35 positions asserted.
 
 ## Tools
 
