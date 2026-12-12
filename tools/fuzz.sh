@@ -2,6 +2,7 @@
 # tools/fuzz.sh — the seeded differential fuzzer across the kaleidl fleet.
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
+#     [--amended-sequences] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
 # Four independent implementations of one language, differentially
@@ -41,22 +42,33 @@
 # is skipped when — and only when — that case carries a number; every
 # other runtime is held to the same labels, so a binding that drops the
 # field shows up as the divergence it is.
+#
+# --amended-sequences draws the labellers' sequences from all thirty MN
+# 112 built-ins — the published fifteen plus the sequences amendment's
+# fifteen (the enclosed, positional, letter-numeral and ledger families).
+# The reference carries the published fifteen alone and cannot resolve
+# the other half, so its row is skipped for the WHOLE run rather than
+# per case: the five current runtimes (py, py-pure, rs, ts, ruby) are
+# still diffed against each other on every one of the thirty.
 set -u
 
 CASES=25
 SEED=""
 EXPLICIT=0
+AMENDED=0
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
     --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
     --seed) SEED=${2:?--seed needs a value}; shift 2 ;;
     --explicit-numbers) EXPLICIT=1; shift ;;
+    --amended-sequences) AMENDED=1; shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
   esac
 done
 if [ "$#" -ne 5 ]; then
   echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
+       "[--amended-sequences]" \
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
@@ -82,6 +94,11 @@ PYCMD=""
 [ -d "$GEM_DIR" ] || SKIP_GEM="checkout not found: $GEM_DIR"
 [ -n "$SKIP_GEM" ] || have bundle || SKIP_GEM="bundle not on PATH"
 [ -n "$SKIP_GEM" ] || [ -f "$GEM_DIR/Gemfile" ] || SKIP_GEM="no Gemfile in $GEM_DIR"
+# The frozen reference resolves the fifteen published built-ins alone: it
+# has no enclosed, positional, letter-numeral or ledger family, so an
+# amended case is unresolvable there rather than differently labeled.
+[ -n "$SKIP_GEM" ] || [ "$AMENDED" -eq 0 ] || \
+  SKIP_GEM="the 0.1.8 reference carries the fifteen published sequences alone (--amended-sequences needs all thirty)"
 
 [ -d "$PY_DIR" ] || SKIP_PY="checkout not found: $PY_DIR"
 if [ -z "$SKIP_PY" ]; then
@@ -229,7 +246,7 @@ if [ -z "$ACTIVE" ]; then
   exit 2
 fi
 
-echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)) ==="
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off)) ==="
 report_matrix
 echo
 
@@ -241,6 +258,7 @@ FIRST_SEED=${SEED:-1}
 LAST_SEED=${SEED:-$CASES}
 GEN_ARGS=""
 [ "$EXPLICIT" -eq 1 ] && GEN_ARGS="--explicit-numbers"
+[ "$AMENDED" -eq 1 ] && GEN_ARGS="$GEN_ARGS --amended-sequences"
 
 seed=$FIRST_SEED
 while [ "$seed" -le "$LAST_SEED" ]; do
@@ -312,6 +330,7 @@ while [ "$seed" -le "$LAST_SEED" ]; do
     {
       echo "seed $seed — $summary"
       echo "explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)"
+      echo "amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off)"
       echo "divergent pairs:$DIVERGED"
       [ -n "$FAILED_NAMES" ] && echo "refused by:$FAILED_NAMES"
       echo
