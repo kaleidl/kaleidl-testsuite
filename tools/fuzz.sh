@@ -2,7 +2,7 @@
 # tools/fuzz.sh — the seeded differential fuzzer across the kaleidl fleet.
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
-#     [--amended-sequences] \
+#     [--amended-sequences] [--catalog-messages] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
 # Four independent implementations of one language, differentially
@@ -50,25 +50,36 @@
 # the other half, so its row is skipped for the WHOLE run rather than
 # per case: the five current runtimes (py, py-pure, rs, ts, ruby) are
 # still diffed against each other on every one of the thirty.
+#
+# --catalog-messages adds a host label catalog to every case
+# (labels.json, MN 112 "Label catalog messages"): Fluent message
+# patterns with `{ $n }`, `{ $pn }`, `{ $parent }` and `{ $self }`
+# placeables and `{ message }` references, which the labeller templates
+# reach through `{key}` tokens. Every runtime takes the catalog as an
+# extra argument, so the designation structure a language chooses is
+# diffed like the numbering scheme: all six runtimes implement the
+# clause, the reference included.
 set -u
 
 CASES=25
 SEED=""
 EXPLICIT=0
 AMENDED=0
+CATALOG=0
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
     --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
     --seed) SEED=${2:?--seed needs a value}; shift 2 ;;
     --explicit-numbers) EXPLICIT=1; shift ;;
     --amended-sequences) AMENDED=1; shift ;;
+    --catalog-messages) CATALOG=1; shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
   esac
 done
 if [ "$#" -ne 5 ]; then
   echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
-       "[--amended-sequences]" \
+       "[--amended-sequences] [--catalog-messages]" \
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
@@ -182,28 +193,39 @@ active_for() {
   done
 }
 
-# run_runtime <name> <profile> <tree> <outfile> — one runtime's label
-# map into <outfile>: the runners write it to stdout, the core's bin
-# writes the file it is given.
+# run_runtime <name> <case-dir> <outfile> — one runtime's label map into
+# <outfile>, from the case's profile.yaml and tree.json plus its
+# labels.json host catalog when it carries one (--catalog-messages): the
+# runners write it to stdout, the core's bin writes the file it is given.
+# The catalog path expands to nothing when the case has none, so every
+# runtime is invoked with the same argument list either way.
 run_runtime() {
+  local profile="$2/profile.yaml"
+  local tree="$2/tree.json"
+  local labels=""
+  [ -f "$2/labels.json" ] && labels="$2/labels.json"
   case "$1" in
     gem)
       (cd "$GEM_DIR" && bundle exec ruby "$SUITE_DIR/tools/runners/runner_gem.rb" \
-        "$2" "$3") >"$4" ;;
+        "$profile" "$tree" $labels) >"$3" ;;
     py)
       (cd "$PY_DIR" && "$PYCMD" "$SUITE_DIR/tools/runners/runner_py.py" \
-        "$2" "$3") >"$4" ;;
+        "$profile" "$tree" $labels) >"$3" ;;
     py-pure)
       (cd "$PY_DIR" && KALEIDL_PURE=1 "$PYCMD" \
-        "$SUITE_DIR/tools/runners/runner_py.py" "$2" "$3") >"$4" ;;
+        "$SUITE_DIR/tools/runners/runner_py.py" "$profile" "$tree" \
+        $labels) >"$3" ;;
     rs)
-      "$RS_DIR/target/release/gen_vectors" "$2" "$3" "$4" >/dev/null ;;
+      "$RS_DIR/target/release/gen_vectors" "$profile" "$tree" "$3" $labels \
+        >/dev/null ;;
     ts)
       (cd "$TS_DIR" && KALEIDL_TS_DIR="$TS_DIR" node --experimental-strip-types \
-        --import tsx "$SUITE_DIR/tools/runners/runner_ts.mts" "$2" "$3") >"$4" ;;
+        --import tsx "$SUITE_DIR/tools/runners/runner_ts.mts" \
+        "$profile" "$tree" $labels) >"$3" ;;
     ruby)
       (cd "$RUBY_DIR" && RUBYLIB="$RUBY_DIR/lib" ruby \
-        "$SUITE_DIR/tools/runners/runner_ruby.rb" "$2" "$3") >"$4" ;;
+        "$SUITE_DIR/tools/runners/runner_ruby.rb" "$profile" "$tree" \
+        $labels) >"$3" ;;
   esac
 }
 
@@ -246,7 +268,7 @@ if [ -z "$ACTIVE" ]; then
   exit 2
 fi
 
-echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off)) ==="
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off)) ==="
 report_matrix
 echo
 
@@ -259,6 +281,7 @@ LAST_SEED=${SEED:-$CASES}
 GEN_ARGS=""
 [ "$EXPLICIT" -eq 1 ] && GEN_ARGS="--explicit-numbers"
 [ "$AMENDED" -eq 1 ] && GEN_ARGS="$GEN_ARGS --amended-sequences"
+[ "$CATALOG" -eq 1 ] && GEN_ARGS="$GEN_ARGS --catalog-messages"
 
 seed=$FIRST_SEED
 while [ "$seed" -le "$LAST_SEED" ]; do
@@ -288,7 +311,7 @@ while [ "$seed" -le "$LAST_SEED" ]; do
   esac
   OKAY=0; FAILED_NAMES=""
   for name in $ACTIVE_CASE; do
-    if run_runtime "$name" "$CASE_DIR/profile.yaml" "$CASE_DIR/tree.json" \
+    if run_runtime "$name" "$CASE_DIR" \
         "$WORKDIR/$name.json" >"$WORKDIR/$name.log" 2>&1; then
       normalize "$WORKDIR/$name.json" "$WORKDIR/$name.norm" ||
         { FAILED_NAMES="$FAILED_NAMES $name"; continue; }
@@ -327,10 +350,15 @@ while [ "$seed" -le "$LAST_SEED" ]; do
     echo "seed $seed: DIVERGENCE$DIVERGED${FAILED_NAMES:+  refused:$FAILED_NAMES} — $summary"
     mkdir -p "$FAILURES_DIR/$seed"
     cp "$CASE_DIR/profile.yaml" "$CASE_DIR/tree.json" "$FAILURES_DIR/$seed/"
+    # The host catalog of a --catalog-messages case travels with the case:
+    # the designations under test are language data in labels.json.
+    [ -f "$CASE_DIR/labels.json" ] && \
+      cp "$CASE_DIR/labels.json" "$FAILURES_DIR/$seed/"
     {
       echo "seed $seed — $summary"
       echo "explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)"
       echo "amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off)"
+      echo "catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off)"
       echo "divergent pairs:$DIVERGED"
       [ -n "$FAILED_NAMES" ] && echo "refused by:$FAILED_NAMES"
       echo
