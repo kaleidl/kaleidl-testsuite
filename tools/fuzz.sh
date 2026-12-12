@@ -113,8 +113,8 @@ if [ -z "$SKIP_RUBY" ]; then
   # against the checkout (its lib and the gem's extension are two
   # versions stitched together).
   abi=$(ruby -e 'print RUBY_VERSION.split(".").take(2).join(".")')
-  if ! ls "$RUBY_DIR"/lib/kaleidl/"$abi"/kaleidl_ruby.* \
-           "$RUBY_DIR"/lib/kaleidl/kaleidl_ruby.* >/dev/null 2>&1; then
+  if ! { ls "$RUBY_DIR"/lib/kaleidl/"$abi"/kaleidl_ruby.* >/dev/null 2>&1 || \
+         ls "$RUBY_DIR"/lib/kaleidl/kaleidl_ruby.* >/dev/null 2>&1; }; then
     SKIP_RUBY="extension not built in $RUBY_DIR (lib/kaleidl/kaleidl_ruby)"
   elif ! (RUBYLIB="$RUBY_DIR/lib" ruby -e 'require "kaleidl"' >/dev/null 2>&1); then
     SKIP_RUBY="the extension in $RUBY_DIR does not load (Ruby $abi)"
