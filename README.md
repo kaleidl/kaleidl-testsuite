@@ -307,12 +307,10 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.3`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (the amended-sequences tranche); it adds the
-`numerals-2-tree` set — the fourteen sequences amended into MN 112
-(metanorma/docs#16, #17): enclosed (circled, parenthesized, CJK
-circled), the positional systems (Thai, Devanagari, Bengali, Khmer, Lao,
-Myanmar, Extended Arabic-Indic), the letter-numeral traditions (Armenian,
-Georgian, Ethiopic) and the Chinese ledger numerals. The
+this snapshot is `v0.1.4`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`bdcf7b4`, the financial-ledger tranche);
+it adds the `ledger-financial-tree` set — the financial-instrument form
+of the Chinese ledger numerals (metanorma/docs#23,
+`ChineseLedgerFinancialNumericSequence`, the thirtieth built-in). The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
