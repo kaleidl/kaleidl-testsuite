@@ -63,8 +63,8 @@
           "enum": ["element_count_gt", "element_count_eq", "element_count_lt"]
         },
         "threshold": {
-          "type": "integer",
-          "minimum": 0
+          "description": "The count the condition compares against. Any integer, with no lower bound: a negative threshold is meaningless but not invalid.",
+          "type": "integer"
         }
       }
     },
@@ -165,9 +165,9 @@
       }
     },
     "numericSequence": {
-      "description": "MN 112 NumericSequence — a monotonic sequence of numeric values rendered through a numbering format.",
+      "description": "MN 112 NumericSequence — a monotonic sequence of numeric values rendered through a numbering format. `initial_value` and `increment` are optional: both carry the declared default of 1.",
       "type": "object",
-      "required": ["definition", "initial_value", "increment"],
+      "required": ["definition"],
       "additionalProperties": false,
       "properties": {
         "char_direction": {
@@ -213,9 +213,9 @@
       }
     },
     "characterSequence": {
-      "description": "MN 112 CharacterSequence — a fixed list of characters, with an expansion rule for positions past the list end.",
+      "description": "MN 112 CharacterSequence — a fixed list of characters, with an expansion rule for positions past the list end. `expansion_rule` is optional: absent means `none`, the engine default.",
       "type": "object",
-      "required": ["characters", "definition", "expansion_rule"],
+      "required": ["characters", "definition"],
       "additionalProperties": false,
       "properties": {
         "char_direction": {
