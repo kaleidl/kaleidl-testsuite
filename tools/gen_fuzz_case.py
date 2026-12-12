@@ -53,10 +53,11 @@ lone-element form are separate messages, and which shape a seed draws
 varies per seed: the designation STRUCTURE is language data, which is
 the clause's whole point. Every message a catalog value references
 exists in the catalog and every chain stays under the engine's nesting
-bound, so a case is a VALID catalog: it probes the clause's resolution,
-not its error paths (an unresolvable reference, a cycle, an unknown
-variable — corners where the runtimes do not yet agree, and which this
-generator deliberately does not reach).
+bound. The generator does reach two deliberate edge cases: an unknown
+variable (`{ $fuzz_missing }`, bound by no engine — every runtime must
+render the literal `{$fuzz_missing}`) and, on every seventh seed, a
+cyclic reference pair reached through the clause designation (every
+runtime must refuse the case alike).
 """
 
 from __future__ import annotations
@@ -395,6 +396,10 @@ class Case:
                  amended_sequences: bool = False,
                  catalog_messages: bool = False):
         self.rng = random.Random(seed)
+        # The catalog-edge draws (unknown variables, reference cycles)
+        # ride their own stream so the main draw sequence — and every
+        # pre-existing seed's byte output — stays unchanged.
+        self.edge_rng = random.Random(seed * 7919 + 13)
         self.seed = seed
         self.explicit_numbers = explicit_numbers
         self.amended_sequences = amended_sequences
@@ -466,7 +471,14 @@ class Case:
         """The host label catalog, one message per designation the case's
         templates reference. Built before the labellers, and for every
         role: a message no labeller of this seed draws is still a message
-        a host catalog may carry."""
+        a host catalog may carry. The edge draws ride their own RNG so
+        the main draw sequence (and every pre-existing seed's bytes)
+        stays untouched: one term in eight becomes an unknown-variable
+        reference — the catalog carries `{ $fuzz_missing }`, a variable
+        no engine binds, so every runtime must render the literal
+        `{$fuzz_missing}` (the spec's Fluent soft fallback) — and one
+        seed in seven reaches a cyclic reference pair through the clause
+        designation, which every runtime must refuse."""
         for role in CATALOG_LOCAL_SHAPES:
             self.catalog[f"fuzz_term_{role}"] = self.term_message(role)
             self.catalog[f"fuzz_{role}"] = self.rng.choice(
@@ -478,6 +490,15 @@ class Case:
                     CATALOG_LONE_SHAPES[role])
                 self.catalog[f"fuzz_{role}_lone_xref"] = self.rng.choice(
                     CATALOG_LONE_XREF_SHAPES[role])
+            if self.edge_rng.random() < 1 / 8:
+                self.catalog[f"fuzz_term_{role}"] = "{fuzz_unknown_var}"
+                self.catalog_depth[f"fuzz_term_{role}"] = 1
+        self.catalog["fuzz_unknown_var"] = "Term { $fuzz_missing }"
+        if self.edge_rng.random() < 1 / 7:
+            self.catalog["fuzz_cycle_a"] = "{fuzz_cycle_b}"
+            self.catalog["fuzz_cycle_b"] = "{fuzz_cycle_a}"
+            self.catalog["fuzz_clause"] = "{fuzz_cycle_a}"
+            self.catalog_depth["fuzz_clause"] = 1
         self.check_catalog()
 
     def check_catalog(self):
@@ -493,7 +514,7 @@ class Case:
                 reference = inner.strip()
                 if reference.startswith("$"):
                     assert reference[1:].strip() in ("n", "pn", "parent",
-                                                     "self"), (
+                                                     "self", "fuzz_missing"), (
                         f"seed {self.seed}: catalog message {key} carries "
                         f"the placeable {reference}, which MN 112 does not "
                         "bind")
