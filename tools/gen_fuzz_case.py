@@ -2,7 +2,7 @@
 """One seeded differential fuzz case for the kaleidl fleet.
 
     python3 tools/gen_fuzz_case.py SEED OUTDIR \
-      [--explicit-numbers] [--amended-sequences]
+      [--explicit-numbers] [--amended-sequences] [--catalog-messages]
 
 Writes `OUTDIR/profile.yaml` (an mn112/1 label style, YAML realization)
 and `OUTDIR/tree.json` (a content tree document) — ONE case, derived
@@ -40,6 +40,23 @@ the profile schema's `format` enum names the published formats alone.
 It is opt-in for the same reason as `--explicit-numbers`: the reference
 gem carries the published fifteen alone, and `tools/fuzz.sh` drops that
 runtime for the whole run rather than per case.
+
+`--catalog-messages` writes a third file, `OUTDIR/labels.json` — a host
+label catalog for MN 112 "Label catalog messages" (metanorma/docs#12)
+— and points every labeller template at it with `{message-id}` tokens.
+A catalog value is a Fluent message pattern: `{ $n }`, `{ $pn }`,
+`{ $parent }` and `{ $self }` are placeables the engine binds from the
+labeller bindings, and `{ other-message }` references another message
+of the catalog, so a designation reaches its term word through a chain
+of references. Each role's assignment form, reference form and
+lone-element form are separate messages, and which shape a seed draws
+varies per seed: the designation STRUCTURE is language data, which is
+the clause's whole point. Every message a catalog value references
+exists in the catalog and every chain stays under the engine's nesting
+bound, so a case is a VALID catalog: it probes the clause's resolution,
+not its error paths (an unresolvable reference, a cycle, an unknown
+variable — corners where the runtimes do not yet agree, and which this
+generator deliberately does not reach).
 """
 
 from __future__ import annotations
@@ -47,6 +64,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -183,6 +201,82 @@ GLOBAL_PATTERNS = {
     "list_item_ordered_level1": ("%n)", "Item %n"),
 }
 
+# ---- the label catalog (--catalog-messages) --------------------------------
+# MN 112 "Label catalog messages" (metanorma/docs#12): a catalog value is a
+# Fluent message pattern. `{ $n }`, `{ $pn }`, `{ $parent }` and
+# `{ $self }` are placeables the engine binds from the labeller bindings
+# (the value at this position, the parent labeller value, the rendered
+# reference label of the parent context element, the element's own
+# rendered assignment), and `{ message-id }` references another message
+# of the catalog. Under --catalog-messages the case carries such a host
+# catalog (labels.json) and every template references its messages by
+# `{key}` token, so a designation's structure is language data.
+#
+# A role's messages, keyed `<role>`, `<role>_xref`, `<role>_lone` and
+# `<role>_lone_xref` (the assignment form, the reference form, and the
+# lone-element forms the conditional template pairs select between), plus
+# `<role>_term` — the term word the designations above reach through a
+# `{ message }` reference, as the clause's worked example does.
+CATALOG_LOCAL_SHAPES = {
+    "clause": ("{fuzz_term_clause} { $n }", "{ $n }"),
+    "subclause": ("{ $pn }.{ $n }",),
+    "annex": ("{fuzz_term_annex} { $n }",),
+    "annex_clause": ("{ $pn }.{ $n }",),
+    "figure": ("{fuzz_term_figure} { $n }",),
+    "table": ("{fuzz_term_table} { $n }",),
+    "note": ("{fuzz_term_note} { $n }",),
+    "example": ("{fuzz_term_example} { $n }",),
+    "list_item_ordered_level1": ("{ $n})",),
+}
+# The reference form is where `{ $parent }` and `{ $self }` live: the
+# parent context element's reference label, and the element's own
+# assignment, which does not exist yet when the assignment form renders
+# — so `{ $self }` appears on the reference form alone.
+CATALOG_GLOBAL_SHAPES = {
+    "clause": ("{fuzz_term_clause} { $n }",),
+    "subclause": ("{ $pn }.{ $n }",
+                  "{fuzz_term_subclause} { $pn }.{ $n }"),
+    "annex": ("{fuzz_term_annex} { $n }",),
+    "annex_clause": ("{ $pn }.{ $n }", "{fuzz_term_annex_clause} { $pn }.{ $n }"),
+    "figure": ("{fuzz_term_figure} { $n }", "{fuzz_term_figure} { $self }"),
+    "table": ("{fuzz_term_table} { $n }", "{fuzz_term_table} { $parent } { $n }"),
+    "note": ("{ $parent }, {fuzz_term_note} { $n }", "{fuzz_term_note} { $n }"),
+    "example": ("{ $parent }, {fuzz_term_example} { $n }",
+                "{fuzz_term_example} { $self }"),
+    "list_item_ordered_level1": ("{ $n})", "{fuzz_term_list_item_ordered_level1} { $n }"),
+}
+# The lone-element designations of the conditional roles: the same term
+# word with no number, which is the ISO note shape ("NOTE" alone in a
+# clause holding one note, "NOTE 1" once it holds more).
+CATALOG_LONE_SHAPES = {
+    "note": ("{fuzz_term_note}",),
+    "example": ("{fuzz_term_example}",),
+}
+CATALOG_LONE_XREF_SHAPES = {
+    "note": ("{fuzz_term_note}", "{ $parent }, {fuzz_term_note}"),
+    "example": ("{fuzz_term_example}", "{ $parent }, {fuzz_term_example}"),
+}
+
+# The term words a role's `<role>_term` message may carry. One in three
+# is French or German: language selection is catalog selection, and the
+# non-ASCII words keep the UTF-8 path of every runtime in the sweep.
+CATALOG_TERM_WORDS = {
+    "clause": ("Clause", "Article", "Klausel"),
+    "subclause": ("Clause", "Paragraphe", "Unterabschnitt"),
+    "annex": ("Annex", "Annexe", "Anhang"),
+    "annex_clause": ("Clause", "Article", "Klausel"),
+    "figure": ("Figure", "Illustration", "Abbildung"),
+    "table": ("Table", "Tableau", "Tabelle"),
+    "note": ("NOTE", "Note", "Note à l'entrée"),
+    "example": ("EXAMPLE", "Exemple", "Beispiel"),
+    "list_item_ordered_level1": ("Item", "Article", "Punkt"),
+}
+# How deep a term word may reference another: a designation reaches its
+# word through at most this many `{ message }` links, well under the
+# engine's nesting bound of five, so a chain resolves rather than
+# tripping the bound (which every runtime refuses unanimously).
+TERM_CHAIN_DEPTH = 3
+
 # The registry sequences a labeller may use instead of a custom
 # instance (the built-in MN 112 default sequences).
 REGISTRY_SEQUENCES = {
@@ -298,11 +392,19 @@ class Case:
     """One fuzz case, built from a single seeded generator."""
 
     def __init__(self, seed: int, explicit_numbers: bool = False,
-                 amended_sequences: bool = False):
+                 amended_sequences: bool = False,
+                 catalog_messages: bool = False):
         self.rng = random.Random(seed)
         self.seed = seed
         self.explicit_numbers = explicit_numbers
         self.amended_sequences = amended_sequences
+        self.catalog_messages = catalog_messages
+        # The host label catalog under --catalog-messages: message id ->
+        # Fluent pattern, the labels.json of the case.
+        self.catalog: dict[str, str] = {}
+        # message id -> how many `{ message }` links its value sits above
+        # a plain term word, so a chain stays under TERM_CHAIN_DEPTH.
+        self.catalog_depth: dict[str, int] = {}
         self.instances: list[dict] = []
         self.declared: set[str] = set()
         # How many labellers have drawn a sequence under
@@ -342,6 +444,70 @@ class Case:
         if condition:
             properties["condition"] = condition
         self.add(name, "LabelTemplate", properties)
+
+    # -- the label catalog ---------------------------------------------------
+
+    def term_message(self, role):
+        """The role's term word: a plain word, or — one term in three — a
+        `{ message }` reference to a term already in the catalog, so a
+        designation reaches its word through a chain of references. The
+        chain only ever points at an existing message of known depth, so
+        it cannot close into a cycle and stays under TERM_CHAIN_DEPTH."""
+        shallow = [name for name, depth in sorted(self.catalog_depth.items())
+                   if depth < TERM_CHAIN_DEPTH]
+        if shallow and self.rng.random() < 1 / 3:
+            name = self.rng.choice(shallow)
+            self.catalog_depth[f"fuzz_term_{role}"] = self.catalog_depth[name] + 1
+            return "{" + name + "}"
+        self.catalog_depth[f"fuzz_term_{role}"] = 1
+        return self.rng.choice(CATALOG_TERM_WORDS[role])
+
+    def build_catalog(self):
+        """The host label catalog, one message per designation the case's
+        templates reference. Built before the labellers, and for every
+        role: a message no labeller of this seed draws is still a message
+        a host catalog may carry."""
+        for role in CATALOG_LOCAL_SHAPES:
+            self.catalog[f"fuzz_term_{role}"] = self.term_message(role)
+            self.catalog[f"fuzz_{role}"] = self.rng.choice(
+                CATALOG_LOCAL_SHAPES[role])
+            self.catalog[f"fuzz_{role}_xref"] = self.rng.choice(
+                CATALOG_GLOBAL_SHAPES[role])
+            if role in CATALOG_LONE_SHAPES:
+                self.catalog[f"fuzz_{role}_lone"] = self.rng.choice(
+                    CATALOG_LONE_SHAPES[role])
+                self.catalog[f"fuzz_{role}_lone_xref"] = self.rng.choice(
+                    CATALOG_LONE_XREF_SHAPES[role])
+        self.check_catalog()
+
+    def check_catalog(self):
+        """The generator's own contract: every `{ message }` a catalog
+        value references is a message the catalog carries, so a case is a
+        VALID catalog and what it probes is the clause's resolution, not
+        an unresolvable reference (which the runtimes refuse alike).
+        A reference cycle cannot arise: a term only ever points at a
+        message drawn before it."""
+        for key, value in self.catalog.items():
+            for inner in re.findall(r"\{([^}]*)\}", value):
+                # `{ $n }` and friends are placeables, not references.
+                reference = inner.strip()
+                if reference.startswith("$"):
+                    assert reference[1:].strip() in ("n", "pn", "parent",
+                                                     "self"), (
+                        f"seed {self.seed}: catalog message {key} carries "
+                        f"the placeable {reference}, which MN 112 does not "
+                        "bind")
+                    continue
+                assert reference in self.catalog, (
+                    f"seed {self.seed}: catalog message {key} references "
+                    f"{reference}, which the catalog does not carry")
+
+    def catalog_document(self):
+        """The catalog as the runtimes take it: a flat message id ->
+        Fluent pattern mapping, the shape of the suite's labels-fr.json.
+        Keys are sorted, so the file a seed writes does not depend on the
+        order the messages were drawn in."""
+        return dict(sorted(self.catalog.items()))
 
     # -- sequences -----------------------------------------------------------
 
@@ -402,10 +568,18 @@ class Case:
             return None
         self.claimed.add((context, element_type))
 
-        local_patterns = LOCAL_PATTERNS[role]
-        global_patterns = GLOBAL_PATTERNS[role]
-        local = self.rng.choice(local_patterns)
-        glob = self.rng.choice(global_patterns)
+        if self.catalog_messages:
+            # The designation lives in the catalog: the template carries
+            # the message id, and which placeables the message binds is
+            # the catalog's per-seed draw (see build_catalog).
+            local = f"{{fuzz_{role}}}"
+            glob = f"{{fuzz_{role}_xref}}"
+            lone_local = f"{{fuzz_{role}_lone}}"
+            lone_global = f"{{fuzz_{role}_lone_xref}}"
+        else:
+            local = self.rng.choice(LOCAL_PATTERNS[role])
+            glob = self.rng.choice(GLOBAL_PATTERNS[role])
+            lone_local = lone_global = None
 
         name = f"FuzzLabeller_{role}"
         instance = f"{role}_labeller"
@@ -436,17 +610,26 @@ class Case:
             # first condition that holds, else the first unconditional",
             # so the order is part of the probe.
             threshold = 1 if self.rng.random() < 0.75 else 2
-            numbered = f"{local} %n" if "%" not in local else local
+            if self.catalog_messages:
+                # The lone and numbered designations are two catalog
+                # messages, so the distinction the condition draws is
+                # language data too.
+                single, multi = lone_local, local
+                single_glob, multi_glob = lone_global, glob
+            else:
+                numbered = f"{local} %n" if "%" not in local else local
+                single, multi = local, numbered
+                single_glob = glob
+                multi_glob = numbered if "%" not in glob else glob
             single_name = f"FuzzTemplate_{role}_single"
             multi_name = f"FuzzTemplate_{role}_multiple"
             single_global = f"FuzzTemplate_{role}_single_global"
             multi_global = f"FuzzTemplate_{role}_multiple_global"
-            self.add_template(single_name, local)
-            self.add_template(multi_name, numbered,
+            self.add_template(single_name, single)
+            self.add_template(multi_name, multi,
                               {"type": "element_count_gt", "threshold": threshold})
-            self.add_template(single_global, glob)
-            self.add_template(multi_global,
-                              numbered if "%" not in glob else glob,
+            self.add_template(single_global, single_glob)
+            self.add_template(multi_global, multi_glob,
                               {"type": "element_count_gt", "threshold": threshold})
             if self.rng.random() < 0.5:
                 properties["template"] = [self.ref(multi_name),
@@ -658,6 +841,11 @@ class Case:
 
     def build(self):
         self.build_contexts()
+        # The catalog before the labellers that reference it, so a
+        # template's `{message-id}` token always names a message the case
+        # carries.
+        if self.catalog_messages:
+            self.build_catalog()
         self.build_labellers()
         self.build_style()
         self.root = self.build_tree()
@@ -675,8 +863,10 @@ class Case:
         }
 
 
-def write_case(seed, outdir, explicit_numbers=False, amended_sequences=False):
-    case = Case(seed, explicit_numbers, amended_sequences).build()
+def write_case(seed, outdir, explicit_numbers=False, amended_sequences=False,
+               catalog_messages=False):
+    case = Case(seed, explicit_numbers, amended_sequences,
+                catalog_messages).build()
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / "profile.yaml").write_text(to_yaml(case.profile_document()),
@@ -684,6 +874,11 @@ def write_case(seed, outdir, explicit_numbers=False, amended_sequences=False):
     (outdir / "tree.json").write_text(
         json.dumps(case.tree_document(), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
+    if catalog_messages:
+        (outdir / "labels.json").write_text(
+            json.dumps(case.catalog_document(), indent=2, ensure_ascii=False,
+                       sort_keys=True) + "\n",
+            encoding="utf-8")
     return case
 
 
@@ -691,7 +886,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Generate one seeded differential fuzz case.")
     parser.add_argument("seed", type=int, help="the case seed")
-    parser.add_argument("outdir", help="where to write profile.yaml, tree.json")
+    parser.add_argument("outdir",
+                        help="where to write profile.yaml, tree.json and "
+                             "(under --catalog-messages) labels.json")
     parser.add_argument("--explicit-numbers", action="store_true",
                         help="add explicit element numbers (the reference "
                              "gem 0.1.8 does not implement them)")
@@ -699,9 +896,15 @@ def main(argv=None):
                         help="draw the sequences from all thirty MN 112 "
                              "built-ins (the reference gem carries the "
                              "published fifteen alone)")
+    parser.add_argument("--catalog-messages", action="store_true",
+                        help="add a host label catalog (labels.json) of "
+                             "Fluent message patterns — { $n }, { $pn }, "
+                             "{ $parent } and { $self } placeables, and "
+                             "{ message } references — and reference its "
+                             "messages from every template")
     args = parser.parse_args(argv)
     case = write_case(args.seed, args.outdir, args.explicit_numbers,
-                      args.amended_sequences)
+                      args.amended_sequences, args.catalog_messages)
     root = case.tree_document()["root"]
     total = 0
     stack = [root]
@@ -710,7 +913,9 @@ def main(argv=None):
         total += 1
         stack.extend(node.get("children", []))
     print(f"seed {args.seed}: {len(case.instances)} instances, "
-          f"{total} elements")
+          f"{total} elements"
+          + (f", {len(case.catalog)} catalog messages"
+             if args.catalog_messages else ""))
     return 0
 
 

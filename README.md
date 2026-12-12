@@ -241,7 +241,7 @@ row re-tests the core through its binding, which is how a binding that
 drops a field would surface.
 
     tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
-      [--amended-sequences] \
+      [--amended-sequences] [--catalog-messages] \
       ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
 
 For every seed 1..N (`--cases`, default 25) `tools/gen_fuzz_case.py`
@@ -283,7 +283,7 @@ byte-identical files on any platform and Python version:
     tools/fuzz.sh --seed <seed> <the five checkouts>    # the failing run
 
 Pass the flags of the failed run again (`--explicit-numbers`,
-`--amended-sequences`). A divergence
+`--amended-sequences`, `--catalog-messages`). A divergence
 is a contract finding, not a fuzzer bug: minimize it by hand, then pin
 it as a vector set — never weaken the generator to hide one.
 
@@ -303,6 +303,23 @@ thirty consecutive seeds exercise every one of them. The reference
 resolves the published fifteen alone, so its row is skipped for the
 whole run; the other five rows (py, py-pure, rs, ts, ruby) are still
 diffed against each other on every case.
+
+`--catalog-messages` adds a host label catalog to every case — MN 112
+"Label catalog messages" (metanorma/docs#12). The case carries a third
+file, `labels.json`: message id → Fluent pattern, the shape of the
+suite's `labels-fr.json`. Its values carry the placeables the engine
+binds from the labeller bindings (`{ $n }`, `{ $pn }`, `{ $parent }`,
+`{ $self }`) and `{ message-id }` references to other messages of the
+catalog, and every labeller template references its designation by
+`{key}` token instead of spelling it out. Each role's assignment form,
+reference form and lone-element form are separate messages, so the
+designation structure a language chooses is drawn per seed — the clause's
+own point. Every reference resolves inside the catalog and every chain
+stays under the engine's nesting bound of five, so a case is always a
+valid catalog: it probes the clause's resolution rather than its error
+paths (an unresolvable reference, a cycle, an unknown variable — corners
+where the runtimes do not yet agree). All six rows run — the reference
+implements the clause too.
 
 ## Sync
 

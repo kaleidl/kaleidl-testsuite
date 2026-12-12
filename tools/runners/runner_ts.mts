@@ -2,7 +2,7 @@
  * The fuzz runner of the TypeScript port (kaleidl/kaleidl-ts).
  *
  *   node --experimental-strip-types --import tsx \
- *     tools/runners/runner_ts.mts <profile.yaml> <tree.json>
+ *     tools/runners/runner_ts.mts <profile.yaml> <tree.json> [labels.json]
  *
  * Loads the profile through kaleidl/node's `loadProfileFile` (the
  * file-system loader over the pure core), labels the document tree and
@@ -10,6 +10,10 @@
  * { assignment, reference }, the two forms of the suite's expected maps.
  * Elements the engine labeled not at all are absent, exactly as in the
  * expected maps.
+ *
+ * The optional labels JSON is the host label catalog of MN 112 "Label
+ * catalog messages": message id -> Fluent pattern, the language selection
+ * of the suite's `-fr` vector runs.
  *
  * The port is imported from its checkout rather than through a package
  * name: this runner lives in the testsuite repository, which carries no
@@ -27,9 +31,9 @@ if (!tsDir) {
   console.error("KALEIDL_TS_DIR is not set: the kaleidl-ts checkout to fuzz");
   process.exit(2);
 }
-const [, , profilePath, treePath] = process.argv;
+const [, , profilePath, treePath, labelsPath] = process.argv;
 if (!profilePath || !treePath) {
-  console.error("usage: runner_ts.mts <profile.yaml> <tree.json>");
+  console.error("usage: runner_ts.mts <profile.yaml> <tree.json> [labels.json]");
   process.exit(2);
 }
 
@@ -53,7 +57,10 @@ function build(node: any): Element {
 
 const profile = loadProfileFile(profilePath);
 const document = JSON.parse(fs.readFileSync(treePath, "utf8"));
-const engine = new Engine(profile);
+const catalog: Record<string, string> = labelsPath
+  ? JSON.parse(fs.readFileSync(labelsPath, "utf8"))
+  : {};
+const engine = new Engine(profile, catalog);
 engine.label(build(document.root));
 
 const out: Record<string, { assignment: string; reference: string }> = {};
