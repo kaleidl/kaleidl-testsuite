@@ -241,6 +241,7 @@ row re-tests the core through its binding, which is how a binding that
 drops a field would surface.
 
     tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
+      [--amended-sequences] \
       ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
 
 For every seed 1..N (`--cases`, default 25) `tools/gen_fuzz_case.py`
@@ -281,7 +282,8 @@ byte-identical files on any platform and Python version:
     python3 tools/gen_fuzz_case.py <seed> /tmp/case    # the failing case
     tools/fuzz.sh --seed <seed> <the five checkouts>    # the failing run
 
-Pass `--explicit-numbers` again if the failed run used it. A divergence
+Pass the flags of the failed run again (`--explicit-numbers`,
+`--amended-sequences`). A divergence
 is a contract finding, not a fuzzer bug: minimize it by hand, then pin
 it as a vector set — never weaken the generator to hide one.
 
@@ -290,6 +292,17 @@ seven. The 0.1.8 pure-Ruby reference does not model explicit element
 numbers (`Kaleidl::ContentElement` has no such attribute), so a case
 that carries one skips that row for that case and says so; every other
 runtime is still held to identical labels.
+
+`--amended-sequences` draws the labellers' sequences from all thirty MN
+112 built-ins — the published fifteen plus the fifteen of the sequences
+amendment (`chinese_ledger`, `chinese_ledger_financial`, `circled`,
+`parenthesized`, `cjk_circled`, `thai`, `devanagari`, `bengali`,
+`khmer`, `lao`, `myanmar`, `extended_arabic`, `armenian`, `georgian`,
+`ethiopic`). Case N draws the run of built-ins starting at `N % 30`, so
+thirty consecutive seeds exercise every one of them. The reference
+resolves the published fifteen alone, so its row is skipped for the
+whole run; the other five rows (py, py-pure, rs, ts, ruby) are still
+diffed against each other on every case.
 
 ## Sync
 

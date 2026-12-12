@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """One seeded differential fuzz case for the kaleidl fleet.
 
-    python3 tools/gen_fuzz_case.py SEED OUTDIR [--explicit-numbers]
+    python3 tools/gen_fuzz_case.py SEED OUTDIR \
+      [--explicit-numbers] [--amended-sequences]
 
 Writes `OUTDIR/profile.yaml` (an mn112/1 label style, YAML realization)
 and `OUTDIR/tree.json` (a content tree document) — ONE case, derived
@@ -26,6 +27,19 @@ clauses carry one). It is opt-in because the pure-Ruby reference gem
 (0.1.8, the frozen original implementation) does not implement
 explicit element numbers — see `tools/fuzz.sh` for how that gap is
 reported rather than hidden.
+
+`--amended-sequences` draws the labellers' sequences from all thirty
+MN 112 built-in default sequences — the published spec's fifteen plus
+the fifteen of its sequences amendment (metanorma/docs#16, the enclosed
+numeral sequences, and #17, the extended built-in numeral systems) —
+instead of the four formats the default pool names. Case N draws the
+run of `BUILTIN_SEQUENCES` that starts at index `N % 30`, so a sweep of
+thirty consecutive seeds exercises every built-in; a custom sequence
+instance reaches an amended built-in through `base_sequence`, because
+the profile schema's `format` enum names the published formats alone.
+It is opt-in for the same reason as `--explicit-numbers`: the reference
+gem carries the published fifteen alone, and `tools/fuzz.sh` drops that
+runtime for the whole run rather than per case.
 """
 
 from __future__ import annotations
@@ -178,6 +192,54 @@ REGISTRY_SEQUENCES = {
     "roman_lower": "RomanLowerNumericSequence",
 }
 
+# All thirty MN 112 built-in default sequences by registry instance
+# name, in the registry's own order: the fifteen the published spec
+# enumerates, then the fifteen its sequences amendment adds. The value
+# is the labeling format a custom NumericSequence instance renders
+# through — None wherever `format:` cannot name the sequence: the five
+# character sequences (their positions are a fixed character list, not a
+# number) and the fifteen amended built-ins (schemas/profile.schema.json
+# enumerates the published formats alone). A None entry is reached
+# through `base_sequence`, which composes the same values and stays
+# schema-valid. Drawn from under --amended-sequences only.
+BUILTIN_SEQUENCES = {
+    "DecimalNumericSequence": "decimal",
+    "ArabicNumericSequence": "arabic_indic",
+    "ArabicIndicNumericSequence": "arabic_indic",
+    "RomanUpperNumericSequence": "roman_upper",
+    "RomanLowerNumericSequence": "roman_lower",
+    "AlphaUpperNumericSequence": "alpha_upper",
+    "AlphaLowerNumericSequence": "alpha_lower",
+    "ChineseNumericSequence": "chinese",
+    "JapaneseNumericSequence": "japanese",
+    "KoreanNumericSequence": "korean",
+    "CyrillicUpperCharacterSequence": None,
+    "CyrillicLowerCharacterSequence": None,
+    "GreekUpperCharacterSequence": None,
+    "GreekLowerCharacterSequence": None,
+    "HebrewNumericSequence": None,
+    # The sequences amendment: MN 112 "Enclosed sequences".
+    "CircledNumericSequence": None,
+    "ParenthesizedNumericSequence": None,
+    "CJKCircledNumericSequence": None,
+    # MN 112 "Positional numeral systems (extended)".
+    "ThaiNumericSequence": None,
+    "DevanagariNumericSequence": None,
+    "BengaliNumericSequence": None,
+    "KhmerNumericSequence": None,
+    "LaoNumericSequence": None,
+    "MyanmarNumericSequence": None,
+    "ExtendedArabicNumericSequence": None,
+    # MN 112 "Letter-numeral traditions".
+    "ArmenianNumericSequence": None,
+    "GeorgianNumericSequence": None,
+    "EthiopicNumericSequence": None,
+    # MN 112 "Ledger numerals": the counter form, then the
+    # financial-instrument form of the same numerals.
+    "ChineseLedgerNumericSequence": None,
+    "ChineseLedgerFinancialNumericSequence": None,
+}
+
 MAX_ELEMENTS = 96
 # The branching draw: 0 to 4 children, weighted toward a full tree.
 BRANCHING = (0, 1, 2, 2, 3, 3, 4, 4)
@@ -235,12 +297,17 @@ def to_yaml(data):
 class Case:
     """One fuzz case, built from a single seeded generator."""
 
-    def __init__(self, seed: int, explicit_numbers: bool = False):
+    def __init__(self, seed: int, explicit_numbers: bool = False,
+                 amended_sequences: bool = False):
         self.rng = random.Random(seed)
         self.seed = seed
         self.explicit_numbers = explicit_numbers
+        self.amended_sequences = amended_sequences
         self.instances: list[dict] = []
         self.declared: set[str] = set()
+        # How many labellers have drawn a sequence under
+        # --amended-sequences: the cursor into the built-in run.
+        self.sequence_draws = 0
         # (context, element type) -> labeller instance name: the resolver
         # indexes labellers by that pair, so a duplicate would silently
         # shadow. Never generated.
@@ -278,26 +345,49 @@ class Case:
 
     # -- sequences -----------------------------------------------------------
 
-    def sequence_for(self, role, format_name):
+    def next_builtin(self):
+        """The next built-in of the thirty, under --amended-sequences:
+        case N draws the run of `BUILTIN_SEQUENCES` starting at index
+        `N % 30`, so a sweep of thirty consecutive seeds exercises every
+        built-in, whatever the per-seed labeller count. Consumes no
+        randomness — the sequence under test is the one the seed says,
+        not one the draw happens to pick."""
+        names = list(BUILTIN_SEQUENCES)
+        name = names[(self.seed + self.sequence_draws) % len(names)]
+        self.sequence_draws += 1
+        return name
+
+    def sequence_for(self, role, format_name, builtin=None):
         """The labeller's sequence: one case in three declares a custom
         NumericSequence instance with non-default knobs, the rest use the
-        built-in registry sequence."""
+        built-in registry sequence. `builtin` names that sequence when
+        --amended-sequences draws it; `format_name` is then the format
+        of the role the default pool would have drawn, kept for the
+        custom instance's definition."""
         if self.rng.random() < 1 / 3:
             name = f"FuzzSequence_{role}"
             properties = {
                 "definition": f"Custom {format_name} sequence (fuzz)",
                 "initial_value": self.rng.choice(INITIAL_VALUES),
                 "increment": self.rng.choice(INCREMENTS),
-                "format": format_name,
             }
+            # A published format renders through `format:`; an amended
+            # built-in or a character sequence cannot be named that way —
+            # the schema's `format` enum covers the published formats
+            # alone — so the instance composes through `base_sequence`.
+            fmt = BUILTIN_SEQUENCES.get(builtin, format_name)
+            if fmt is None:
+                properties["base_sequence"] = self.ref(builtin)
+            else:
+                properties["format"] = fmt
             # `cycle_length` renders each digit of the value separately;
             # the alphabetic formats have no digit 0, so it is only
             # combined with the decimal format.
-            if format_name == "decimal" and self.rng.random() < 0.4:
+            if fmt == "decimal" and self.rng.random() < 0.4:
                 properties["cycle_length"] = self.rng.choice(CYCLE_LENGTHS)
             self.add(name, "NumericSequence", properties)
             return self.ref(name)
-        return self.ref(REGISTRY_SEQUENCES[format_name])
+        return self.ref(builtin or REGISTRY_SEQUENCES[format_name])
 
     # -- labellers -----------------------------------------------------------
 
@@ -321,11 +411,17 @@ class Case:
         instance = f"{role}_labeller"
         local_name = f"FuzzTemplate_{role}_local"
         global_name = f"FuzzTemplate_{role}_global"
+        # Under --amended-sequences the sequence comes from the thirty
+        # built-ins, in the seed's run; the role's own format is kept as
+        # the custom instance's definition. The draw is taken here, after
+        # the `claimed` check, so a labeller the case does not build
+        # does not advance the run.
+        builtin = self.next_builtin() if self.amended_sequences else None
         properties = {
             "id": instance,
             "type": element_type,
             "context": self.ref(context),
-            "sequence": self.sequence_for(role, sequence_format),
+            "sequence": self.sequence_for(role, sequence_format, builtin),
             "definition": f"Labeller for {element_type} in {context} (fuzz)",
         }
         if parent:
@@ -579,8 +675,8 @@ class Case:
         }
 
 
-def write_case(seed, outdir, explicit_numbers=False):
-    case = Case(seed, explicit_numbers).build()
+def write_case(seed, outdir, explicit_numbers=False, amended_sequences=False):
+    case = Case(seed, explicit_numbers, amended_sequences).build()
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / "profile.yaml").write_text(to_yaml(case.profile_document()),
@@ -599,8 +695,13 @@ def main(argv=None):
     parser.add_argument("--explicit-numbers", action="store_true",
                         help="add explicit element numbers (the reference "
                              "gem 0.1.8 does not implement them)")
+    parser.add_argument("--amended-sequences", action="store_true",
+                        help="draw the sequences from all thirty MN 112 "
+                             "built-ins (the reference gem carries the "
+                             "published fifteen alone)")
     args = parser.parse_args(argv)
-    case = write_case(args.seed, args.outdir, args.explicit_numbers)
+    case = write_case(args.seed, args.outdir, args.explicit_numbers,
+                      args.amended_sequences)
     root = case.tree_document()["root"]
     total = 0
     stack = [root]
