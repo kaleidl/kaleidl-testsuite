@@ -511,6 +511,22 @@ class Case:
                 self.catalog[f"fuzz_term_{role}"] = "{fuzz_unknown_var}"
                 self.catalog_depth[f"fuzz_term_{role}"] = 1
         self.catalog["fuzz_unknown_var"] = "Term { $fuzz_missing }"
+        # The resolution-depth boundary, locked differentially: a
+        # six-message chain renders in every runtime (the nesting bound
+        # is five); a seven-message chain — drawn on every ninth seed,
+        # reached through the clause designation — is refused by every
+        # runtime alike.
+        for i in range(1, 7):
+            self.catalog[f"fuzz_deep_m{i}"] = (
+                "deep" if i == 6 else f"{{fuzz_deep_m{i + 1}}}")
+        self.catalog_depth["fuzz_deep_m1"] = 6
+        if self.edge_rng.random() < 1 / 12:
+            self.catalog[f"fuzz_term_{self.rng.choice(list(CATALOG_LOCAL_SHAPES))}"] = "{fuzz_deep_m1}"
+        for i in range(1, 8):
+            self.catalog[f"fuzz_over_m{i}"] = (
+                "over" if i == 7 else f"{{fuzz_over_m{i + 1}}}")
+        if self.edge_rng.random() < 1 / 9:
+            self.catalog["fuzz_clause"] = "{fuzz_over_m1}"
         if self.edge_rng.random() < 1 / 7:
             self.catalog["fuzz_cycle_a"] = "{fuzz_cycle_b}"
             self.catalog["fuzz_cycle_b"] = "{fuzz_cycle_a}"
