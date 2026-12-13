@@ -1,0 +1,11 @@
+{
+  "clause": "Article",
+  "ordinal": "{ $n -> [1] 1er *[other] { $n }e }",
+  "article_designation": "{clause} {ordinal}",
+  "note": "Note",
+  "figure": "Illustration",
+  "table": "Tableau",
+  "example": "Exemple",
+  "list": "Liste",
+  "annex": "Annexe"
+}

@@ -1,0 +1,277 @@
+// The i18n/l10n state-of-the-art style — LML realization (the SSOT).
+// Exercises the four national-tradition character sequences of the
+// sequences amendment (MN 112 "Character sequences": the Japanese
+// iroha and gojuon orderings, the Korean Hangul jamo and the Arabic
+// abjad) and the Fluent selector expressions of the host label
+// catalog. The French ordinal selector `{ $n -> [1] 1er *[other]
+// { $n }e }` is reached two ways over the same clause: inline in the
+// assignment pattern (`{clause} {ordinal}`) and through a catalog
+// message reference chain in the reference pattern
+// (`{article_designation}` -> `{clause} {ordinal}`).
+
+LabelStyle "I18nSotaLabelStyle" {
+  name = "i18n/L10n State of the Art"
+  definition "Reference style for the national-tradition character sequences and the Fluent catalog selectors."
+
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:note_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:example_labeller",
+    "id:list_labeller",
+    "id:annex_labeller",
+    "id:ordered_list_item_level1_labeller",
+    "id:ordered_list_item_level2_labeller",
+    "id:ordered_list_item_level3_labeller",
+    "id:ordered_list_item_level4_labeller"
+  ]
+
+  sequences = [
+    ref:(DecimalNumericSequence),
+    ref:(KatakanaIrohaCharacterSequence),
+    ref:(KatakanaCharacterSequence),
+    ref:(HangulCharacterSequence),
+    ref:(ArabicAbjadCharacterSequence)
+  ]
+
+  templates = [
+    ref:(ClauseLabelTemplate),
+    ref:(ClauseGlobalLabelTemplate),
+    ref:(SubclauseLabelTemplate),
+    ref:(SubclauseGlobalLabelTemplate),
+    ref:(NoteLabelTemplate),
+    ref:(NoteGlobalLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(FigureGlobalLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(TableGlobalLabelTemplate),
+    ref:(ExampleLabelTemplate),
+    ref:(ExampleGlobalLabelTemplate),
+    ref:(ListLabelTemplate),
+    ref:(ListGlobalLabelTemplate),
+    ref:(AnnexLabelTemplate),
+    ref:(AnnexGlobalLabelTemplate),
+    ref:(OrderedListItemLabelTemplate)
+  ]
+
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ClauseContext),
+    ref:(ListContext)
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context for clauses within the main document"
+}
+
+LabelContext "ListContext" {
+  name = "list"
+  parent = ref:(ClauseContext)
+  definition "Context for lists within clauses; each list is its own item-counter scope"
+}
+
+// The term-word templates. `{clause} {ordinal}` puts the selector
+// inline in the pattern: the ordinal message is resolved with this
+// labeller's own bindings, so clause 1 carries the `1er` variant and
+// every later clause the default `{ $n }e` one.
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "{clause} {ordinal}"
+}
+
+// The same designation one message deeper: the reference pattern names
+// the catalog message, which carries the term word and the ordinal.
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "{article_designation}"
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "SubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "NoteLabelTemplate" {
+  pattern = "{note} %n"
+}
+
+LabelTemplate "NoteGlobalLabelTemplate" {
+  pattern = "%parent, {note} %n"
+}
+
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "{figure} %n"
+}
+
+LabelTemplate "FigureGlobalLabelTemplate" {
+  pattern = "{figure} %n"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "{table} %n"
+}
+
+LabelTemplate "TableGlobalLabelTemplate" {
+  pattern = "{table} %n"
+}
+
+LabelTemplate "ExampleLabelTemplate" {
+  pattern = "{example} %n"
+}
+
+LabelTemplate "ExampleGlobalLabelTemplate" {
+  pattern = "%parent, {example} %n"
+}
+
+LabelTemplate "ListLabelTemplate" {
+  pattern = "{list} %n"
+}
+
+LabelTemplate "ListGlobalLabelTemplate" {
+  pattern = "{list} %n"
+}
+
+LabelTemplate "AnnexLabelTemplate" {
+  pattern = "{annex} %n"
+}
+
+LabelTemplate "AnnexGlobalLabelTemplate" {
+  pattern = "{annex} %n"
+}
+
+// Bare `%n`: the four list-item levels assert the character tables
+// themselves, so nothing but the sequence value is rendered.
+LabelTemplate "OrderedListItemLabelTemplate" {
+  pattern = "%n"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  definition "Clauses number in decimal with the French ordinal selector, reached inline and through a catalog message reference"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+  definition "Subclauses number in decimal over the parent clause's hierarchical path"
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = ref:(NoteLabelTemplate)
+  global_template = ref:(NoteGlobalLabelTemplate)
+  definition "Notes number in decimal per clause, the reference form embedding the parent clause's designation"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(HangulCharacterSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  global_template = ref:(FigureGlobalLabelTemplate)
+  definition "Figures number in the Korean Hangul character sequence"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(ArabicAbjadCharacterSequence)
+  context = ref:(DocumentContext)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  global_template = ref:(TableGlobalLabelTemplate)
+  definition "Tables number in the Arabic abjad character sequence, a right-to-left sequence"
+}
+
+Labeller "ExampleLabeller" {
+  id = "example_labeller"
+  sequence = ref:(KatakanaCharacterSequence)
+  context = ref:(ClauseContext)
+  type = "example"
+  template = ref:(ExampleLabelTemplate)
+  global_template = ref:(ExampleGlobalLabelTemplate)
+  definition "Examples number in the Katakana (gojuon) character sequence per clause"
+}
+
+Labeller "ListLabeller" {
+  id = "list_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "list"
+  template = ref:(ListLabelTemplate)
+  global_template = ref:(ListGlobalLabelTemplate)
+  definition "Lists number in decimal per clause"
+}
+
+Labeller "AnnexLabeller" {
+  id = "annex_labeller"
+  sequence = ref:(KatakanaIrohaCharacterSequence)
+  context = ref:(DocumentContext)
+  type = "annex"
+  template = ref:(AnnexLabelTemplate)
+  global_template = ref:(AnnexGlobalLabelTemplate)
+  definition "Annexes number in the Katakana iroha character sequence"
+}
+
+// The four national-tradition character sequences, each counted
+// through its whole base list: 47 iroha, 46 gojuon, 14 Hangul jamo and
+// 28 abjad positions. Every position is asserted verbatim.
+Labeller "OrderedListItemLevel1Labeller" {
+  id = "ordered_list_item_level1_labeller"
+  sequence = ref:(KatakanaIrohaCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level1"
+  template = ref:(OrderedListItemLabelTemplate)
+  definition "First level list items number in the Katakana iroha character sequence"
+}
+
+Labeller "OrderedListItemLevel2Labeller" {
+  id = "ordered_list_item_level2_labeller"
+  sequence = ref:(KatakanaCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level2"
+  template = ref:(OrderedListItemLabelTemplate)
+  definition "Second level list items number in the Katakana (gojuon) character sequence"
+}
+
+Labeller "OrderedListItemLevel3Labeller" {
+  id = "ordered_list_item_level3_labeller"
+  sequence = ref:(HangulCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level3"
+  template = ref:(OrderedListItemLabelTemplate)
+  definition "Third level list items number in the Korean Hangul character sequence"
+}
+
+Labeller "OrderedListItemLevel4Labeller" {
+  id = "ordered_list_item_level4_labeller"
+  sequence = ref:(ArabicAbjadCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level4"
+  template = ref:(OrderedListItemLabelTemplate)
+  definition "Fourth level list items number in the Arabic abjad character sequence"
+}

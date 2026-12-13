@@ -30,15 +30,18 @@ clauses carry one). It is opt-in because the pure-Ruby reference gem
 explicit element numbers — see `tools/fuzz.sh` for how that gap is
 reported rather than hidden.
 
-`--amended-sequences` draws the labellers' sequences from all thirty
-MN 112 built-in default sequences — the published spec's fifteen plus
-the fifteen of its sequences amendment (metanorma/docs#16, the enclosed
-numeral sequences, and #17, the extended built-in numeral systems) —
-instead of the four formats the default pool names. Case N draws the
-run of `BUILTIN_SEQUENCES` that starts at index `N % 30`, so a sweep of
-thirty consecutive seeds exercises every built-in; a custom sequence
-instance reaches an amended built-in through `base_sequence`, because
-the profile schema's `format` enum names the published formats alone.
+`--amended-sequences` draws the labellers' sequences from all
+thirty-four MN 112 built-in default sequences — the published spec's
+fifteen, the fifteen of its sequences amendment (metanorma/docs#16, the
+enclosed numeral sequences, and #17, the extended built-in numeral
+systems) and the four national-tradition character sequences (the
+Japanese iroha and gojuon orderings, the Korean Hangul jamo and the
+Arabic abjad) — instead of the four formats the default pool names.
+Case N draws the run of `BUILTIN_SEQUENCES` that starts at index
+`N % 34`, so a sweep of thirty-four consecutive seeds exercises every
+built-in; a custom sequence instance reaches an amended built-in
+through `base_sequence`, because the profile schema's `format` enum
+names the published formats alone.
 It is opt-in for the same reason as `--explicit-numbers`: the reference
 gem carries the published fifteen alone, and `tools/fuzz.sh` drops that
 runtime for the whole run rather than per case.
@@ -350,6 +353,13 @@ BUILTIN_SEQUENCES = {
     # financial-instrument form of the same numerals.
     "ChineseLedgerNumericSequence": None,
     "ChineseLedgerFinancialNumericSequence": None,
+    # MN 112 "Character sequences": the national-tradition orderings —
+    # the Japanese iroha and gojuon syllabaries, the Korean Hangul jamo
+    # and the Arabic abjad (a right-to-left sequence).
+    "KatakanaIrohaCharacterSequence": None,
+    "KatakanaCharacterSequence": None,
+    "HangulCharacterSequence": None,
+    "ArabicAbjadCharacterSequence": None,
 }
 
 MAX_ELEMENTS = 96
@@ -566,10 +576,10 @@ class Case:
     # -- sequences -----------------------------------------------------------
 
     def next_builtin(self):
-        """The next built-in of the thirty, under --amended-sequences:
+        """The next built-in of the thirty-four, under --amended-sequences:
         case N draws the run of `BUILTIN_SEQUENCES` starting at index
-        `N % 30`, so a sweep of thirty consecutive seeds exercises every
-        built-in, whatever the per-seed labeller count. Consumes no
+        `N % 34`, so a sweep of thirty-four consecutive seeds exercises
+        every built-in, whatever the per-seed labeller count. Consumes no
         randomness — the sequence under test is the one the seed says,
         not one the draw happens to pick."""
         names = list(BUILTIN_SEQUENCES)

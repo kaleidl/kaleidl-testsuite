@@ -1,0 +1,626 @@
+{
+  "c1": {
+    "assignment": "Article 1er",
+    "reference": "Article 1er"
+  },
+  "c1_1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "n1": {
+    "assignment": "Note 1",
+    "reference": "Article 1er, Note 1"
+  },
+  "n2": {
+    "assignment": "Note 2",
+    "reference": "Article 1er, Note 2"
+  },
+  "L1": {
+    "assignment": "Liste 1",
+    "reference": "Liste 1"
+  },
+  "iroha01": {
+    "assignment": "イ",
+    "reference": "イ"
+  },
+  "iroha02": {
+    "assignment": "ロ",
+    "reference": "ロ"
+  },
+  "iroha03": {
+    "assignment": "ハ",
+    "reference": "ハ"
+  },
+  "iroha04": {
+    "assignment": "ニ",
+    "reference": "ニ"
+  },
+  "iroha05": {
+    "assignment": "ホ",
+    "reference": "ホ"
+  },
+  "iroha06": {
+    "assignment": "ヘ",
+    "reference": "ヘ"
+  },
+  "iroha07": {
+    "assignment": "ト",
+    "reference": "ト"
+  },
+  "iroha08": {
+    "assignment": "チ",
+    "reference": "チ"
+  },
+  "iroha09": {
+    "assignment": "リ",
+    "reference": "リ"
+  },
+  "iroha10": {
+    "assignment": "ヌ",
+    "reference": "ヌ"
+  },
+  "iroha11": {
+    "assignment": "ル",
+    "reference": "ル"
+  },
+  "iroha12": {
+    "assignment": "ヲ",
+    "reference": "ヲ"
+  },
+  "iroha13": {
+    "assignment": "ワ",
+    "reference": "ワ"
+  },
+  "iroha14": {
+    "assignment": "カ",
+    "reference": "カ"
+  },
+  "iroha15": {
+    "assignment": "ヨ",
+    "reference": "ヨ"
+  },
+  "iroha16": {
+    "assignment": "タ",
+    "reference": "タ"
+  },
+  "iroha17": {
+    "assignment": "レ",
+    "reference": "レ"
+  },
+  "iroha18": {
+    "assignment": "ソ",
+    "reference": "ソ"
+  },
+  "iroha19": {
+    "assignment": "ツ",
+    "reference": "ツ"
+  },
+  "iroha20": {
+    "assignment": "ネ",
+    "reference": "ネ"
+  },
+  "iroha21": {
+    "assignment": "ナ",
+    "reference": "ナ"
+  },
+  "iroha22": {
+    "assignment": "ラ",
+    "reference": "ラ"
+  },
+  "iroha23": {
+    "assignment": "ム",
+    "reference": "ム"
+  },
+  "iroha24": {
+    "assignment": "ウ",
+    "reference": "ウ"
+  },
+  "iroha25": {
+    "assignment": "ヰ",
+    "reference": "ヰ"
+  },
+  "iroha26": {
+    "assignment": "ノ",
+    "reference": "ノ"
+  },
+  "iroha27": {
+    "assignment": "オ",
+    "reference": "オ"
+  },
+  "iroha28": {
+    "assignment": "ク",
+    "reference": "ク"
+  },
+  "iroha29": {
+    "assignment": "ヤ",
+    "reference": "ヤ"
+  },
+  "iroha30": {
+    "assignment": "マ",
+    "reference": "マ"
+  },
+  "iroha31": {
+    "assignment": "ケ",
+    "reference": "ケ"
+  },
+  "iroha32": {
+    "assignment": "フ",
+    "reference": "フ"
+  },
+  "iroha33": {
+    "assignment": "コ",
+    "reference": "コ"
+  },
+  "iroha34": {
+    "assignment": "エ",
+    "reference": "エ"
+  },
+  "iroha35": {
+    "assignment": "テ",
+    "reference": "テ"
+  },
+  "iroha36": {
+    "assignment": "ア",
+    "reference": "ア"
+  },
+  "iroha37": {
+    "assignment": "サ",
+    "reference": "サ"
+  },
+  "iroha38": {
+    "assignment": "キ",
+    "reference": "キ"
+  },
+  "iroha39": {
+    "assignment": "ユ",
+    "reference": "ユ"
+  },
+  "iroha40": {
+    "assignment": "メ",
+    "reference": "メ"
+  },
+  "iroha41": {
+    "assignment": "ミ",
+    "reference": "ミ"
+  },
+  "iroha42": {
+    "assignment": "シ",
+    "reference": "シ"
+  },
+  "iroha43": {
+    "assignment": "ヱ",
+    "reference": "ヱ"
+  },
+  "iroha44": {
+    "assignment": "ヒ",
+    "reference": "ヒ"
+  },
+  "iroha45": {
+    "assignment": "モ",
+    "reference": "モ"
+  },
+  "iroha46": {
+    "assignment": "セ",
+    "reference": "セ"
+  },
+  "iroha47": {
+    "assignment": "ス",
+    "reference": "ス"
+  },
+  "L2": {
+    "assignment": "Liste 2",
+    "reference": "Liste 2"
+  },
+  "gojuon01": {
+    "assignment": "ア",
+    "reference": "ア"
+  },
+  "gojuon02": {
+    "assignment": "イ",
+    "reference": "イ"
+  },
+  "gojuon03": {
+    "assignment": "ウ",
+    "reference": "ウ"
+  },
+  "gojuon04": {
+    "assignment": "エ",
+    "reference": "エ"
+  },
+  "gojuon05": {
+    "assignment": "オ",
+    "reference": "オ"
+  },
+  "gojuon06": {
+    "assignment": "カ",
+    "reference": "カ"
+  },
+  "gojuon07": {
+    "assignment": "キ",
+    "reference": "キ"
+  },
+  "gojuon08": {
+    "assignment": "ク",
+    "reference": "ク"
+  },
+  "gojuon09": {
+    "assignment": "ケ",
+    "reference": "ケ"
+  },
+  "gojuon10": {
+    "assignment": "コ",
+    "reference": "コ"
+  },
+  "gojuon11": {
+    "assignment": "サ",
+    "reference": "サ"
+  },
+  "gojuon12": {
+    "assignment": "シ",
+    "reference": "シ"
+  },
+  "gojuon13": {
+    "assignment": "ス",
+    "reference": "ス"
+  },
+  "gojuon14": {
+    "assignment": "セ",
+    "reference": "セ"
+  },
+  "gojuon15": {
+    "assignment": "ソ",
+    "reference": "ソ"
+  },
+  "gojuon16": {
+    "assignment": "タ",
+    "reference": "タ"
+  },
+  "gojuon17": {
+    "assignment": "チ",
+    "reference": "チ"
+  },
+  "gojuon18": {
+    "assignment": "ツ",
+    "reference": "ツ"
+  },
+  "gojuon19": {
+    "assignment": "テ",
+    "reference": "テ"
+  },
+  "gojuon20": {
+    "assignment": "ト",
+    "reference": "ト"
+  },
+  "gojuon21": {
+    "assignment": "ナ",
+    "reference": "ナ"
+  },
+  "gojuon22": {
+    "assignment": "ニ",
+    "reference": "ニ"
+  },
+  "gojuon23": {
+    "assignment": "ヌ",
+    "reference": "ヌ"
+  },
+  "gojuon24": {
+    "assignment": "ネ",
+    "reference": "ネ"
+  },
+  "gojuon25": {
+    "assignment": "ノ",
+    "reference": "ノ"
+  },
+  "gojuon26": {
+    "assignment": "ハ",
+    "reference": "ハ"
+  },
+  "gojuon27": {
+    "assignment": "ヒ",
+    "reference": "ヒ"
+  },
+  "gojuon28": {
+    "assignment": "フ",
+    "reference": "フ"
+  },
+  "gojuon29": {
+    "assignment": "ヘ",
+    "reference": "ヘ"
+  },
+  "gojuon30": {
+    "assignment": "ホ",
+    "reference": "ホ"
+  },
+  "gojuon31": {
+    "assignment": "マ",
+    "reference": "マ"
+  },
+  "gojuon32": {
+    "assignment": "ミ",
+    "reference": "ミ"
+  },
+  "gojuon33": {
+    "assignment": "ム",
+    "reference": "ム"
+  },
+  "gojuon34": {
+    "assignment": "メ",
+    "reference": "メ"
+  },
+  "gojuon35": {
+    "assignment": "モ",
+    "reference": "モ"
+  },
+  "gojuon36": {
+    "assignment": "ヤ",
+    "reference": "ヤ"
+  },
+  "gojuon37": {
+    "assignment": "ユ",
+    "reference": "ユ"
+  },
+  "gojuon38": {
+    "assignment": "ヨ",
+    "reference": "ヨ"
+  },
+  "gojuon39": {
+    "assignment": "ラ",
+    "reference": "ラ"
+  },
+  "gojuon40": {
+    "assignment": "リ",
+    "reference": "リ"
+  },
+  "gojuon41": {
+    "assignment": "ル",
+    "reference": "ル"
+  },
+  "gojuon42": {
+    "assignment": "レ",
+    "reference": "レ"
+  },
+  "gojuon43": {
+    "assignment": "ロ",
+    "reference": "ロ"
+  },
+  "gojuon44": {
+    "assignment": "ワ",
+    "reference": "ワ"
+  },
+  "gojuon45": {
+    "assignment": "ヲ",
+    "reference": "ヲ"
+  },
+  "gojuon46": {
+    "assignment": "ン",
+    "reference": "ン"
+  },
+  "f1": {
+    "assignment": "Illustration 가",
+    "reference": "Illustration 가"
+  },
+  "c2": {
+    "assignment": "Article 2e",
+    "reference": "Article 2e"
+  },
+  "e1": {
+    "assignment": "Exemple ア",
+    "reference": "Article 2e, Exemple ア"
+  },
+  "e2": {
+    "assignment": "Exemple イ",
+    "reference": "Article 2e, Exemple イ"
+  },
+  "f2": {
+    "assignment": "Illustration 나",
+    "reference": "Illustration 나"
+  },
+  "c3": {
+    "assignment": "Article 3e",
+    "reference": "Article 3e"
+  },
+  "c3_1": {
+    "assignment": "3.1",
+    "reference": "3.1"
+  },
+  "L3": {
+    "assignment": "Liste 1",
+    "reference": "Liste 1"
+  },
+  "hangul01": {
+    "assignment": "가",
+    "reference": "가"
+  },
+  "hangul02": {
+    "assignment": "나",
+    "reference": "나"
+  },
+  "hangul03": {
+    "assignment": "다",
+    "reference": "다"
+  },
+  "hangul04": {
+    "assignment": "라",
+    "reference": "라"
+  },
+  "hangul05": {
+    "assignment": "마",
+    "reference": "마"
+  },
+  "hangul06": {
+    "assignment": "바",
+    "reference": "바"
+  },
+  "hangul07": {
+    "assignment": "사",
+    "reference": "사"
+  },
+  "hangul08": {
+    "assignment": "아",
+    "reference": "아"
+  },
+  "hangul09": {
+    "assignment": "자",
+    "reference": "자"
+  },
+  "hangul10": {
+    "assignment": "차",
+    "reference": "차"
+  },
+  "hangul11": {
+    "assignment": "카",
+    "reference": "카"
+  },
+  "hangul12": {
+    "assignment": "타",
+    "reference": "타"
+  },
+  "hangul13": {
+    "assignment": "파",
+    "reference": "파"
+  },
+  "hangul14": {
+    "assignment": "하",
+    "reference": "하"
+  },
+  "t1": {
+    "assignment": "Tableau أ",
+    "reference": "Tableau أ"
+  },
+  "c4": {
+    "assignment": "Article 4e",
+    "reference": "Article 4e"
+  },
+  "L4": {
+    "assignment": "Liste 1",
+    "reference": "Liste 1"
+  },
+  "abjad01": {
+    "assignment": "أ",
+    "reference": "أ"
+  },
+  "abjad02": {
+    "assignment": "ب",
+    "reference": "ب"
+  },
+  "abjad03": {
+    "assignment": "ج",
+    "reference": "ج"
+  },
+  "abjad04": {
+    "assignment": "د",
+    "reference": "د"
+  },
+  "abjad05": {
+    "assignment": "ه",
+    "reference": "ه"
+  },
+  "abjad06": {
+    "assignment": "و",
+    "reference": "و"
+  },
+  "abjad07": {
+    "assignment": "ز",
+    "reference": "ز"
+  },
+  "abjad08": {
+    "assignment": "ح",
+    "reference": "ح"
+  },
+  "abjad09": {
+    "assignment": "ط",
+    "reference": "ط"
+  },
+  "abjad10": {
+    "assignment": "ي",
+    "reference": "ي"
+  },
+  "abjad11": {
+    "assignment": "ك",
+    "reference": "ك"
+  },
+  "abjad12": {
+    "assignment": "ل",
+    "reference": "ل"
+  },
+  "abjad13": {
+    "assignment": "م",
+    "reference": "م"
+  },
+  "abjad14": {
+    "assignment": "ن",
+    "reference": "ن"
+  },
+  "abjad15": {
+    "assignment": "س",
+    "reference": "س"
+  },
+  "abjad16": {
+    "assignment": "ع",
+    "reference": "ع"
+  },
+  "abjad17": {
+    "assignment": "ف",
+    "reference": "ف"
+  },
+  "abjad18": {
+    "assignment": "ص",
+    "reference": "ص"
+  },
+  "abjad19": {
+    "assignment": "ق",
+    "reference": "ق"
+  },
+  "abjad20": {
+    "assignment": "ر",
+    "reference": "ر"
+  },
+  "abjad21": {
+    "assignment": "ش",
+    "reference": "ش"
+  },
+  "abjad22": {
+    "assignment": "ت",
+    "reference": "ت"
+  },
+  "abjad23": {
+    "assignment": "ث",
+    "reference": "ث"
+  },
+  "abjad24": {
+    "assignment": "خ",
+    "reference": "خ"
+  },
+  "abjad25": {
+    "assignment": "ذ",
+    "reference": "ذ"
+  },
+  "abjad26": {
+    "assignment": "ض",
+    "reference": "ض"
+  },
+  "abjad27": {
+    "assignment": "ظ",
+    "reference": "ظ"
+  },
+  "abjad28": {
+    "assignment": "غ",
+    "reference": "غ"
+  },
+  "t2": {
+    "assignment": "Tableau ب",
+    "reference": "Tableau ب"
+  },
+  "f3": {
+    "assignment": "Illustration 다",
+    "reference": "Illustration 다"
+  },
+  "ax1": {
+    "assignment": "Annexe イ",
+    "reference": "Annexe イ"
+  },
+  "ax2": {
+    "assignment": "Annexe ロ",
+    "reference": "Annexe ロ"
+  }
+}

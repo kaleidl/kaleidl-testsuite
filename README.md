@@ -205,6 +205,21 @@ key by element id with `assignment` and `reference` forms.
   marks an empty position (105 壹佰零伍, 1001 壹仟零壹), the in-group
   markers past the tens (110 壹佰壹拾, 1010 壹仟零壹拾) and the 10^4
   group marker (10000 壹万). Bare `%n` templates, 35 positions asserted.
+- `i18n-sota-tree` (`i18n_sota_label_style`) — the i18n/l10n
+  state-of-the-art set: the four national-tradition character sequences
+  of the sequences amendment counted through their whole base lists —
+  the 47 Katakana iroha positions (イ…ス), the 46 Katakana gojuon
+  positions (ア…ン), the 14 Korean Hangul jamo (가…하) and the 28 Arabic
+  abjad positions (أ…غ, a right-to-left sequence), each also run in a
+  term-word slot (iroha annexes, gojuon examples, Hangul figures, abjad
+  tables) — and the Fluent **selector expressions** of the host catalog
+  (`documents/i18n-sota-labels.json`): the French ordinal
+  `{ $n -> [1] 1er *[other] { $n }e }` gives clause 1 the `1er` variant
+  and every later clause the default `{ $n }e` one, reached inline in
+  the assignment pattern (`{clause} {ordinal}`) and through the
+  `article_designation` message reference in the reference pattern, so
+  both paths are asserted to agree. `%parent` carries the selector's
+  output into the descendants' reference forms (`Article 2e, Exemple ア`).
 
 ## Tools
 
@@ -295,13 +310,15 @@ numbers (`Kaleidl::ContentElement` has no such attribute), so a case
 that carries one skips that row for that case and says so; every other
 runtime is still held to identical labels.
 
-`--amended-sequences` draws the labellers' sequences from all thirty MN
-112 built-ins — the published fifteen plus the fifteen of the sequences
-amendment (`chinese_ledger`, `chinese_ledger_financial`, `circled`,
-`parenthesized`, `cjk_circled`, `thai`, `devanagari`, `bengali`,
-`khmer`, `lao`, `myanmar`, `extended_arabic`, `armenian`, `georgian`,
-`ethiopic`). Case N draws the run of built-ins starting at `N % 30`, so
-thirty consecutive seeds exercise every one of them. The reference
+`--amended-sequences` draws the labellers' sequences from all
+thirty-four MN 112 built-ins — the published fifteen, the fifteen of the
+sequences amendment (`chinese_ledger`, `chinese_ledger_financial`,
+`circled`, `parenthesized`, `cjk_circled`, `thai`, `devanagari`,
+`bengali`, `khmer`, `lao`, `myanmar`, `extended_arabic`, `armenian`,
+`georgian`, `ethiopic`) and the four national-tradition character
+sequences (`KatakanaIroha`, `Katakana`, `Hangul`, `ArabicAbjad`). Case
+N draws the run of built-ins starting at `N % 34`, so thirty-four
+consecutive seeds exercise every one of them. The reference
 resolves the published fifteen alone, so its row is skipped for the
 whole run; the other five rows (py, py-pure, rs, ts, ruby) are still
 diffed against each other on every case.
