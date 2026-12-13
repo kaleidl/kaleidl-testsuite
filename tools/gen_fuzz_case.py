@@ -11,7 +11,9 @@ shaped to be stressful: a context tree whose labellers bind at more
 than one level, counter-restarting carriers, `%pn` chains, a
 conditional note template pair, and — one labeller in three — a custom
 sequence instance with a non-default `initial_value`/`increment`
-(sometimes a `cycle_length`). The element-type to labeller bindings,
+(sometimes a `cycle_length`), two in five of them a
+`CharacterSequence` declaration whose short character list exercises
+one of the four expanding rules. The element-type to labeller bindings,
 the template shapes and the tree grammar all vary per seed, so the case
 space is far wider than the hand-written vector corpus.
 
@@ -159,6 +161,21 @@ EXPLICIT_NUMBERS = ("0", "5", "3bis", "12", "2a")
 INITIAL_VALUES = (1, 2, 5, 10)
 INCREMENTS = (1, 2, 3)
 CYCLE_LENGTHS = (2, 3)
+# The character sequences a custom instance may declare: a short list
+# (so deep trees meet positions past its end) over several scripts, and
+# the four expanding rules (the fifth, `none`, is the refusal the
+# sequence-exhausted error covers). The prefix/suffix rules carry a
+# single-character `expansion_prefix`.
+CHARACTER_LISTS = (
+    ("а", "б", "в", "г"),
+    ("α", "β", "γ"),
+    ("א", "ב", "ג"),
+    ("一", "二", "三", "四"),
+    ("a", "b", "c"),
+)
+CHARACTER_RULES = ("repeat_label", "prepend_prefix", "double_character",
+                   "append_suffix")
+EXPANSION_PREFIXES = ("·", "*", "§")
 
 # The contexts a labeller of each role may bind. A binding decides which
 # carrier element restarts that role's counter, so the choice is the
@@ -546,11 +563,16 @@ class Case:
 
     def sequence_for(self, role, format_name, builtin=None):
         """The labeller's sequence: one case in three declares a custom
-        NumericSequence instance with non-default knobs, the rest use the
+        sequence instance with non-default knobs, the rest use the
         built-in registry sequence. `builtin` names that sequence when
         --amended-sequences draws it; `format_name` is then the format
         of the role the default pool would have drawn, kept for the
-        custom instance's definition."""
+        custom instance's definition. Of the custom instances, some are
+        CharacterSequence declarations — a short fixed character list
+        with one of the four expanding rules — so the expansion behavior
+        is differentially fuzzed, not only covered by the static vectors
+        (a list of three or four characters meets positions well past
+        its end in every deep tree)."""
         if self.rng.random() < 1 / 3:
             name = f"FuzzSequence_{role}"
             properties = {
@@ -573,8 +595,27 @@ class Case:
             if fmt == "decimal" and self.rng.random() < 0.4:
                 properties["cycle_length"] = self.rng.choice(CYCLE_LENGTHS)
             self.add(name, "NumericSequence", properties)
+            if self.rng.random() < 0.4:
+                return self.character_sequence(role)
             return self.ref(name)
         return self.ref(builtin or REGISTRY_SEQUENCES[format_name])
+
+    def character_sequence(self, role):
+        """A profile-declared CharacterSequence: three or four fixed
+        characters and one of the four expanding rules (MN 112
+        "Character sequences"), the prefix- and suffix-composing rules
+        carrying their `expansion_prefix`."""
+        rule = self.rng.choice(CHARACTER_RULES)
+        name = f"FuzzCharacters_{role}"
+        properties = {
+            "characters": list(self.rng.choice(CHARACTER_LISTS)),
+            "expansion_rule": rule,
+            "definition": "Custom character sequence (fuzz)",
+        }
+        if rule in ("prepend_prefix", "append_suffix"):
+            properties["expansion_prefix"] = [self.rng.choice(EXPANSION_PREFIXES)]
+        self.add(name, "CharacterSequence", properties)
+        return self.ref(name)
 
     # -- labellers -----------------------------------------------------------
 
