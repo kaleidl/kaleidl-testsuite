@@ -247,8 +247,10 @@ drops a field would surface.
 For every seed 1..N (`--cases`, default 25) `tools/gen_fuzz_case.py`
 derives ONE case: `profile.yaml`, an mn112/1 label style with a context
 tree, labellers bound at several levels, a conditional note template
-pair and — one labeller in three — a custom sequence instance, plus
-`tree.json`, a random content tree over it. The element-type to
+pair and — one labeller in three — a custom sequence instance (two in
+five of them a `CharacterSequence` declaration whose short character
+list exercises one of the four expanding rules), plus `tree.json`, a
+random content tree over it. The element-type to
 labeller bindings, the template shapes and the tree grammar all vary per
 seed. Both files are schema-valid against `schemas/`:
 
