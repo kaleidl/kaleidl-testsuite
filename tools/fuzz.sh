@@ -43,13 +43,15 @@
 # other runtime is held to the same labels, so a binding that drops the
 # field shows up as the divergence it is.
 #
-# --amended-sequences draws the labellers' sequences from all thirty MN
-# 112 built-ins — the published fifteen plus the sequences amendment's
-# fifteen (the enclosed, positional, letter-numeral and ledger families).
+# --amended-sequences draws the labellers' sequences from all thirty-four
+# MN 112 built-ins — the published fifteen, the sequences amendment's
+# fifteen (the enclosed, positional, letter-numeral and ledger families)
+# and the four national-tradition character sequences (iroha, gojuon,
+# Hangul, abjad).
 # The reference carries the published fifteen alone and cannot resolve
-# the other half, so its row is skipped for the WHOLE run rather than
+# the rest, so its row is skipped for the WHOLE run rather than
 # per case: the five current runtimes (py, py-pure, rs, ts, ruby) are
-# still diffed against each other on every one of the thirty.
+# still diffed against each other on every one of the thirty-four.
 #
 # --catalog-messages adds a host label catalog to every case
 # (labels.json, MN 112 "Label catalog messages"): Fluent message
@@ -106,10 +108,11 @@ PYCMD=""
 [ -n "$SKIP_GEM" ] || have bundle || SKIP_GEM="bundle not on PATH"
 [ -n "$SKIP_GEM" ] || [ -f "$GEM_DIR/Gemfile" ] || SKIP_GEM="no Gemfile in $GEM_DIR"
 # The frozen reference resolves the fifteen published built-ins alone: it
-# has no enclosed, positional, letter-numeral or ledger family, so an
+# has no enclosed, positional, letter-numeral, ledger or
+# national-tradition family, so an
 # amended case is unresolvable there rather than differently labeled.
 [ -n "$SKIP_GEM" ] || [ "$AMENDED" -eq 0 ] || \
-  SKIP_GEM="the 0.1.8 reference carries the fifteen published sequences alone (--amended-sequences needs all thirty)"
+  SKIP_GEM="the 0.1.8 reference carries the fifteen published sequences alone (--amended-sequences needs all thirty-four)"
 
 [ -d "$PY_DIR" ] || SKIP_PY="checkout not found: $PY_DIR"
 if [ -z "$SKIP_PY" ]; then
