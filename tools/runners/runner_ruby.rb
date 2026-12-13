@@ -23,11 +23,23 @@
 require "kaleidl"
 require "json"
 
+# Builds the document JSON into typed Kaleidl::ContentElement
+# instances — the runtime's documented primary API, exercised by every
+# differential fuzz and vector run.
+def build_element(node)
+  element = Kaleidl::ContentElement.new(
+    id: node["id"], type: node["type"], context: node["context"],
+    definition: node["definition"], number: node["number"]
+  )
+  (node["children"] || []).each { |child| element.add_child(build_element(child)) }
+  element
+end
+
 profile_path, tree_path, labels_path = ARGV
 abort "usage: runner_ruby.rb <profile.yaml> <tree.json> [labels.json]" if tree_path.nil?
 
 profile = Kaleidl.load_profile(profile_path)
-tree = JSON.parse(File.read(tree_path))["root"]
+tree = build_element(JSON.parse(File.read(tree_path))["root"])
 catalog = labels_path ? JSON.parse(File.read(labels_path)) : {}
 labels = Kaleidl::Engine.new(profile, catalog).label(tree).labels_by_element_id
 
