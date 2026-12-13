@@ -356,10 +356,12 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.4`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`bdcf7b4`, the financial-ledger tranche);
-it adds the `ledger-financial-tree` set — the financial-instrument form
-of the Chinese ledger numerals (metanorma/docs#23,
-`ChineseLedgerFinancialNumericSequence`, the thirtieth built-in). The
+this snapshot is `v0.1.5`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`b8c837d`, the i18n/l10n SOTA tranche);
+it adds the `i18n-sota-tree` set — the four character sequences of the
+national traditions (metanorma/docs#27: Katakana Iroha, Katakana
+Gojūon, Hangul Ganada, Arabic Abjad — the thirty-fourth built-in) and
+the Fluent catalog selector, asserted on both matched and default
+variants. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
