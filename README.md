@@ -220,6 +220,14 @@ key by element id with `assignment` and `reference` forms.
   `article_designation` message reference in the reference pattern, so
   both paths are asserted to agree. `%parent` carries the selector's
   output into the descendants' reference forms (`Article 2e, Exemple ア`).
+- `cldr-plurals-tree` (`cldr_plurals_label_style`) — the **CLDR cardinal
+  plural categories** of a label catalog: the catalog's reserved
+  `_locale: ru` entry selects the Russian rule table, and the clause
+  noun `{ $n -> [one] … пункт [few] … пункта *[many] … пунктов }`
+  resolves 22 clause positions through the one (…1)/few (…2-4)/many
+  (the rest) split — met again at 21 and 22. Generation and the
+  reference bins read the sealed `rhoella-cldr` data package
+  (`RHOELLA_CLDR_DATA`).
 
 ## Tools
 

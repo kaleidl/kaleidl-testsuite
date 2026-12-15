@@ -7,9 +7,13 @@ name: contract
 # byte-identically from the reference engine's bins, and every declared
 # labeller is exercised by the vectors.
 #
-# Bump KALEIDL_RS_REF deliberately with each reference tranche.
+# Bump KALEIDL_RS_REF deliberately with each reference tranche. The
+# reference bins resolve Fluent selectors through the CLDR cardinal
+# plural categories of the catalog's `_locale`, so the job also checks
+# out the sealed rhoella-cldr data package and points
+# RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "b8c837d0809ac9123dbfe86754faa3a70fee551b"
+  KALEIDL_RS_REF: "8d11f50a7b0f5153046701e28d22cf5b6d48f08e"
 
 on:
   push:
@@ -21,6 +25,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
       - uses: dtolnay/rust-toolchain@stable
       - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
         run: |
@@ -30,6 +39,8 @@ jobs:
         working-directory: ../kaleidl-rs
         run: cargo build --release --bins
       - name: Realization equivalence over all profile pairs
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
           set -e
           for f in vectors/profiles/*.lml; do
@@ -38,6 +49,8 @@ jobs:
             ../kaleidl-rs/target/release/check_realization "$f" "$base.yaml"
           done
       - name: Coverage — every declared labeller exercised
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
           set -e
           for y in vectors/profiles/*.yaml; do
@@ -50,6 +63,8 @@ jobs:
             fi
           done
       - name: Golden vector runs — every expected map regenerates identically
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
           set -e
           mkdir -p /tmp/regen
@@ -73,5 +88,6 @@ jobs:
           regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/explicit-number-tree.json" explicit-number-tree-labels.json ""
           regen "$W/vectors/profiles/numerals_2_label_style.lml" "$W/vectors/documents/numerals-2-tree.json" numerals-2-tree-labels.json ""
           regen "$W/vectors/profiles/chinese_ledger_financial_label_style.lml" "$W/vectors/documents/ledger-financial-tree.json" ledger-financial-tree-labels.json ""
+          regen "$W/vectors/profiles/cldr_plurals_label_style.lml" "$W/vectors/documents/cldr-plurals-tree.json" cldr-plurals-tree-labels.json "$W/vectors/documents/cldr-plurals-labels.json"
           regen "$W/vectors/profiles/i18n_sota_label_style.lml" "$W/vectors/documents/i18n-sota-tree.json" i18n-sota-tree-labels.json "$W/vectors/documents/i18n-sota-labels.json"
           diff -r /tmp/regen vectors/expected

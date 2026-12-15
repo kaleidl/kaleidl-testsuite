@@ -1,0 +1,33 @@
+{
+  "name": "cldr-plurals-tree",
+  "description": "CLDR cardinal plural categories in a label catalog (MN 112 \"Label catalog messages\"): one flat document of 22 clauses whose noun resolves through a Fluent selector under the catalog's `_locale: ru` — the Russian one (…1)/few (…2-4)/many (the rest) split, met again at 21 and 22. The template is the bare catalog reference, so every label is the plural-resolved noun.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      { "type": "clause", "id": "c01" },
+      { "type": "clause", "id": "c02" },
+      { "type": "clause", "id": "c03" },
+      { "type": "clause", "id": "c04" },
+      { "type": "clause", "id": "c05" },
+      { "type": "clause", "id": "c06" },
+      { "type": "clause", "id": "c07" },
+      { "type": "clause", "id": "c08" },
+      { "type": "clause", "id": "c09" },
+      { "type": "clause", "id": "c10" },
+      { "type": "clause", "id": "c11" },
+      { "type": "clause", "id": "c12" },
+      { "type": "clause", "id": "c13" },
+      { "type": "clause", "id": "c14" },
+      { "type": "clause", "id": "c15" },
+      { "type": "clause", "id": "c16" },
+      { "type": "clause", "id": "c17" },
+      { "type": "clause", "id": "c18" },
+      { "type": "clause", "id": "c19" },
+      { "type": "clause", "id": "c20" },
+      { "type": "clause", "id": "c21" },
+      { "type": "clause", "id": "c22" }
+    ]
+  }
+}

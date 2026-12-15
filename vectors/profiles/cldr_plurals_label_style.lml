@@ -1,0 +1,47 @@
+// CLDR cardinal plural categories in a label catalog, in LML (the
+// SSOT; the YAML realization derives the same instance data). The
+// catalog's reserved `_locale` entry selects Russian, and the clause
+// noun resolves through a Fluent selector — exact matches first, then
+// the CLDR cardinal category of $n, then the default arm.
+
+LabelStyle "CldrPluralsLabelStyle" {
+  name = "CLDR Plurals Label Style"
+  definition "The CLDR cardinal plural coverage style: a Russian label catalog whose clause noun resolves one, few and many through a Fluent selector."
+  labellers = [
+    "id:plural_clause_labeller"
+  ]
+  sequences = [
+    DecimalNumericSequence
+  ]
+  templates = [
+    PluralNounTemplate
+  ]
+  contexts = [
+    DocumentContext
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for the plural noun"
+}
+
+NumericSequence "DecimalNumericSequence" {
+  format = "decimal"
+  definition "The clause counter"
+}
+
+LabelTemplate "PluralNounTemplate" {
+  pattern = "{clause_noun}"
+  direction = "ltr"
+  definition "Template rendering the plural-resolved clause noun"
+}
+
+Labeller "PluralClauseLabeller" {
+  id = "plural_clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(PluralNounTemplate)
+  definition "Labeller whose noun resolves through the CLDR plural selector"
+}
