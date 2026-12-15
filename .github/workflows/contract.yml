@@ -88,5 +88,6 @@ jobs:
           regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/explicit-number-tree.json" explicit-number-tree-labels.json ""
           regen "$W/vectors/profiles/numerals_2_label_style.lml" "$W/vectors/documents/numerals-2-tree.json" numerals-2-tree-labels.json ""
           regen "$W/vectors/profiles/chinese_ledger_financial_label_style.lml" "$W/vectors/documents/ledger-financial-tree.json" ledger-financial-tree-labels.json ""
+          regen "$W/vectors/profiles/cldr_plurals_label_style.lml" "$W/vectors/documents/cldr-plurals-tree.json" cldr-plurals-tree-labels.json "$W/vectors/documents/cldr-plurals-labels.json"
           regen "$W/vectors/profiles/i18n_sota_label_style.lml" "$W/vectors/documents/i18n-sota-tree.json" i18n-sota-tree-labels.json "$W/vectors/documents/i18n-sota-labels.json"
           diff -r /tmp/regen vectors/expected
