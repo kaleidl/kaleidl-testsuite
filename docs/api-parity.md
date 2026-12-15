@@ -1,8 +1,8 @@
 # Public-API parity audit (kaleidl/kaleidl#28 item 3)
 
-The Ruby gem is the reference implementation; the three ports must
-expose the same public surface, not just pass the same vectors. This
-audit enumerates the gem's public API from `lib/` and marks each port's
+The Ruby gem is the reference implementation; the ports must expose the
+same public surface, not just pass the same vectors. This audit
+enumerates the gem's public API from `lib/` and marks each port's
 equivalent entry point:
 
 - **HAVE** — the surface exists with equivalent semantics.
@@ -12,12 +12,14 @@ equivalent entry point:
 
 Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts>`.
+Differential fuzzing lives in `tools/fuzz.sh`.
 
-Port revisions audited: kaleidl 0.1.7, kaleidl-py 0.1.2,
-kaleidl-rs 0.1.2, kaleidl-ts 0.1.3 (December 2026). Updated after the
-parity-closure wave (py/rs/ts#8): raise-on-unknown-condition, the
-`element_count` family, extension-dispatching loaders, common error
-bases, and the Rust engine surface made public.
+Port revisions audited: kaleidl 0.1.9 (the reference gem, published line
+through 0.1.8), kaleidl-py 0.1.18, kaleidl-rs 0.1.18, kaleidl-ts 0.1.18,
+testsuite v0.1.6 (December 2026). Re-audited after the parity-closure
+wave and the rhoella/CLDR tranche: the Result/Label surfaces, the
+extension-dispatching loaders, the common error bases, the public
+sequence evaluation and the rhoella catalog renderer are in every port.
 
 ## The reference surface (kaleidl, lib/)
 
@@ -32,93 +34,116 @@ bases, and the Rust engine surface made public.
 | Sequences | `Sequences.value_for(sequence, position, lookup:)`; `Sequences::Registry.defaults` / `.lookup` (15 built-ins); `Sequences::Formatters.format` / `roman` / `alpha` / `arabic_indic` / `east_asian` | `lib/kaleidl/sequences.rb`, `sequences/registry.rb`, `sequences/formatters.rb` |
 | Engine | `Runtime::Engine.new(profile_or_resolver, labels:)`, `#label(root)` (alias `label_document`), `result` / `resolved` readers, `Entry` struct | `lib/kaleidl/runtime/engine.rb` |
 | Result | `Runtime::Result` — `Enumerable`: `add`, `each`, `size`, `empty?`, `label_for(element)`, `local_for(element)`, `global_for(element)`, `labels_by_element_id` | `lib/kaleidl/runtime/result.rb` |
-| Resolver | `Runtime::Resolver` — `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller?`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `profile` | `lib/kaleidl/runtime/resolver.rb` |
-| Renderer | `Runtime::Renderer.render(pattern, bindings)` — `%n` `%pn` `%parent` `%self` + `{key}` Fluent catalog (rhoella semantics); `Runtime::Defaults::LABEL_VOCABULARY` (English default vocabulary) | `lib/kaleidl/runtime/renderer.rb`, `lib/kaleidl/runtime/defaults.rb` |
+| Resolver | `Runtime::Resolver` — `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller?`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`, `profile` | `lib/kaleidl/runtime/resolver.rb` |
+| Renderer | `Runtime::Renderer.render(pattern, bindings)` — `%n` `%pn` `%parent` `%self` + `{key}` Fluent catalog (rhoella semantics: refs, selectors, CLDR plural categories via `_locale`); `Runtime::Defaults::LABEL_VOCABULARY` (English default vocabulary) | `lib/kaleidl/runtime/renderer.rb`, `lib/kaleidl/runtime/defaults.rb` |
 | Errors | `Error` (common base), `ParseError`, `ResolutionError`, `SequenceExhaustedError` | `lib/kaleidl/errors.rb` |
 
-## kaleidl-py — `src/kaleidl/__init__.py` (single module)
+## kaleidl-py — `python/kaleidl/__init__.py` (single module)
 
 | Area | Status | Delta |
 | --- | --- | --- |
-| `load_profile` | HAVE | `load_profile` / `ProfileLoader.load_file` dispatch on the extension (`.yaml`/`.yml` case-insensitive → YAML, anything else → LML), matching the gem's `load_file`; `load_lml` / `load_lml_file` remain for explicit use. |
-| LML loading | HAVE | `load_lml`, `load_lml_file`, `LmlError`, `LML_ARTIFACT_CHECKSUM` through the sealed parsanol `lml` artifact — same role as `Lml::Parser`. |
-| Profile | PARTIAL | `Profile(instances: dict)` + `Instance(name, type, properties)` dataclasses; only `profile.instance(name)` — no style, no typed tables, no `*_names`. |
-| Core models | MISSING | No typed model classes; attributes are read from raw property dicts inside the engine. |
-| ContentElement | PARTIAL | `Element(type, id, context, children)` dataclass — no `definition`, no `add_child` / `each`. |
-| Label | PARTIAL | `Label(value, reference)` only — no `hierarchical`, `sequence_value`, `position`, `labeller_id`, `content_element`. |
-| Engine | HAVE | `Engine(profile, labels=None).label(root) -> self`; accepts a `Profile` only (the gem also accepts a `Resolver`). |
-| Result | MISSING | `engine.labels` is a plain dict id→`Label`; no `label_for` / `local_for` / `global_for` / `labels_by_element_id`. |
-| Resolver | PARTIAL | `labeller_for_context`, `instance_name_of`, `ancestor_chain` only. |
-| Renderer + vocabulary | HAVE | Module functions `render`, `resolve_message`, `message_table`; exported `LABEL_VOCABULARY`, `FLUENT_MAX_DEPTH` — equivalent rhoella semantics. |
-| Sequences | PARTIAL | Exported `Formatters` class and `BUILTIN_SEQUENCE_SPECS`; no public `value_for` / registry (evaluation is private engine methods). |
-| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError` under it; unknown condition types raise with the gem's message shape. |
+| `load_profile` | HAVE | `load_profile` / `ProfileLoader.load_file` dispatch on the extension (`.yaml`/`.yml` case-insensitive → YAML, anything else → LML); `load_lml` / `load_lml_file` remain for explicit use. |
+| LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LmlError`, `LML_ARTIFACT_CHECKSUM` through the sealed parsanol `lml` artifact. |
+| Profile | PARTIAL | `Profile(instances)` over `Instance(name, type, properties)` dataclasses; `style` property and the typed lookups + listings (`labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `labeller_names`, `context_names`, `template_names`, `sequence_names`); no `element` / `label` tables. |
+| Core models | MISSING | No typed model classes; `Instance.properties` with `ref` / `refs` helpers. |
+| ContentElement | HAVE | `Element(type, id, context, children, definition, number)` dataclass — `add_child`, depth-first `each`; field named `context` for the gem's `label_context`; carries the explicit `number`. |
+| Label | HAVE | `Label(value, reference, hierarchical, sequence_value, position, labeller_id, content_element)` + `global_value` alias; no runtime `element` backref (the Result carries the identity association). |
+| Engine | HAVE | `Engine(profile, labels=None).label(root)`; `result` (Result) and `labels` (id→Label dict); accepts a `Profile` only (the gem also accepts a `Resolver`). |
+| Result | HAVE | `add`, `__iter__`, `__len__`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id` (`engine.result`). |
+| Resolver | PARTIAL | `profile`, `labeller_for_context`, `instance_name_of`, `ancestor_chain` only. |
+| Renderer + vocabulary | HAVE | `render`, `resolve_message`, `LABEL_VOCABULARY` — rhoella Fluent semantics (references, selectors, CLDR plural categories). |
+| Sequences | HAVE | `value_for`, `Registry.defaults` / `.lookup`, `BUILTIN_SEQUENCE_SPECS` (34 built-ins: the 15 published, 15 amended, 4 national character sequences), `Formatters`. |
+| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError`; unknown condition types raise. |
 
-**Counts:** HAVE 5, PARTIAL 5, MISSING 2.
+**Counts:** HAVE 9, PARTIAL 2, MISSING 1.
 
 ## kaleidl-rs — `src/lib.rs` + `src/lml.rs`
 
 | Area | Status | Delta |
 | --- | --- | --- |
-| `load_profile` | HAVE | `load_profile(path)` dispatches `.yaml`/`.yml` (case-insensitive) via serde_yaml, everything else through the LML path; `load_yaml(source)` also public — the gem's `load_profile` shape. |
+| `load_profile` | HAVE | `load_profile(path)` dispatches `.yaml`/`.yml` (case-insensitive) via serde_yaml, everything else through the LML path; `load_yaml(source)` also public. |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM`, `LmlError` (`src/lml.rs`). |
-| Profile | PARTIAL | `pub struct Profile` with the instance table now public (`Profile.instances`); still untyped property access, no named lookups/tables. |
-| Core models | MISSING | No typed model classes; `Instance.properties` is a raw `serde_json::Value`. |
-| ContentElement | PARTIAL | `pub struct Element { etype, id, context, children }` — field named `etype` (not `type`), `id` a plain `String` (no absent-id case). |
-| Label | PARTIAL | `pub struct Label { value, reference }` only. |
-| Engine | HAVE | `Engine::new(profile, labels) -> Result<Self>`, `label(&tree) -> Result<&mut Self>`; public `labels: HashMap<String, Label>`. |
-| Result | MISSING | No `Result` type — the `labels` map is all a consumer gets. |
-| Resolver | PARTIAL | `Resolver` is public with a `profile()` accessor; the gem's full accessor set (`labeller_for_context`, `contexts_named`, …) not yet mirrored. |
-| Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `FLUENT_MAX_DEPTH` public — equivalent rhoella semantics. |
-| Sequences | HAVE | `sequence_value` (= `Sequences.value_for`), `builtin_sequence` (= `Registry.lookup`), `format_number`, `digits` public. |
-| Errors | HAVE | `Error` enum as the common LADL base (`Parse` / `Resolution` / `SequenceExhausted` / `Other`); exhaustion is its own variant. |
+| Profile | PARTIAL | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence` and the four `*_names` listings; no `style` reader; no `element` / `label` tables. |
+| Core models | MISSING | No typed model classes; `Instance { name, instance_type, properties }` with `ref_`, `refs`, `prop_str`, `pattern`, `condition`. |
+| ContentElement | HAVE | `pub struct Element { etype, id, context, definition, number, children }` — `add_child`, `iter` (`DepthFirst`); field named `etype` for `type`; carries the explicit `number`. |
+| Label | PARTIAL | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id` — no `content_element`; identity association is in `Result`. |
+| Engine | HAVE | `Engine::new(profile, labels) -> Result<Self, Error>`, `label(&tree) -> Result<&mut Self, Error>`, `result() -> &Result`, public `labels: HashMap<String, Label>`; accepts a `Profile` only. |
+| Result | HAVE | `new`, `add`, `iter`, `len`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id`. |
+| Resolver | PARTIAL | `Resolver::new(profile)`, `labeller_index_for_context`, `labeller`, `ancestor_chain`, `profile` — the gem's full accessor set not mirrored. |
+| Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `label_vocabulary` — rhoella semantics. |
+| Sequences | HAVE | `sequence_value`, `builtin_sequence`, `format_number`, `digits`, `condition_holds`; 34 built-ins. |
+| Errors | HAVE | `Error` enum (`Parse` / `Resolution` / `SequenceExhausted` / `Other`) over `ParseError` / `ResolutionError` / `SequenceExhaustedError`; `LmlError` converts into `Error::Parse`. |
 
-**Counts:** HAVE 6, PARTIAL 4, MISSING 2.
+**Counts:** HAVE 8, PARTIAL 3, MISSING 1.
 
 ## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`)
 
 | Area | Status | Delta |
 | --- | --- | --- |
-| `load_profile` | HAVE | Node-entry `loadProfile(path)` dispatches on the lowercased extension — `.yaml`/`.yml` → the YAML loader, anything else → LML via the sealed artifact (matches `ProfileLoader.load_file`); the core keeps text-level parsing. `loadProfileFile` (YAML-only) retained for compatibility. |
+| `load_profile` | HAVE | Node-entry `loadProfile(path)` (async) dispatches on the lowercased extension — `.yaml`/`.yml` → the YAML loader, anything else → LML via the sealed artifact; `loadProfileFile` (sync YAML), `loadLml`, `loadLmlFile` via `src/node-loaders.ts`; the core `loadProfile(text)` keeps text-level YAML parsing; `src/node.ts` wires the sealed rhoella-cldr tables (`useNodeCldrData(artifactsPath())`). |
 | LML loading | HAVE | `profileFromLmlTree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM` (`src/lml.ts`); `loadLml` / `loadLmlFile` (async, wasm) via `src/node-loaders.ts`. |
-| Profile | PARTIAL | `Profile` / `Instance` interfaces with untyped `properties: Record<string, any>`; plain-object instance access; no typed tables. |
-| Core models | MISSING | No typed model classes. |
-| ContentElement | PARTIAL | `Element` interface (`type`, `id`, optional `context`/`children`) — no `definition`. |
-| Label | PARTIAL | `Label { value, reference }` only. |
-| Engine | HAVE | `new Engine(profile, labels?).label(tree) -> this`; public `labels: Map<string, Label>`. |
-| Result | MISSING | The `labels` Map is all a consumer gets. |
-| Resolver | PARTIAL | `labellerForContext`, `instanceNameOf`, `ancestorChain` only. |
-| Renderer + vocabulary | HAVE | Exported `render`, `resolveMessage`, `messageTable`, `ref` / `refs`, `LABEL_VOCABULARY`, `FLUENT_MAX_DEPTH`. |
-| Sequences | PARTIAL | Exported `Formatters` and `BUILTIN_SEQUENCE_SPECS`; no public `value_for` / registry lookup. |
-| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` under it; profile-shape failures throw `ParseError`; unknown condition types raise with the gem's message shape. |
+| Profile | PARTIAL | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence` and the four name getters; `instances`; no `style` reader (the LabelStyle instance travels in `instances` — conscious delta); no `element` / `label` tables. |
+| Core models | MISSING | No typed model classes; `Instance` interface (`name`, `type`, `properties`) with `ref` / `refs` helpers. |
+| ContentElement | HAVE | `Element` class (`type`, `id`, `context`, `children`, `definition`, `number`) — `addChild`, iterable (`Symbol.iterator`); no `label_context` alias; carries the explicit `number`. |
+| Label | PARTIAL | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId` — no `contentElement`. |
+| Engine | HAVE | `new Engine(profile, labels?).label(tree) -> this`; `result` getter (Result); public `labels: Map<string, Label>`; accepts a `Profile` only. |
+| Result | HAVE | `add`, iterator, `size`, `length`, `isEmpty`, `labelFor`, `localFor`, `globalFor`, `labelsByElementId`. |
+| Resolver | PARTIAL | `profile`, `labellerForContext`, `instanceNameOf`, `ancestorChain` only. |
+| Renderer + vocabulary | HAVE | `render`, `resolveMessage`, `ref` / `refs`, `LABEL_VOCABULARY` — rhoella semantics. |
+| Sequences | HAVE | `lookupSequence`, `valueFor`, `DEFAULT_SEQUENCES`, `BUILTIN_SEQUENCE_SPECS` (34), `Formatters`, `SequenceLookup`. |
+| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError`; profile-shape failures throw `ParseError`; unknown condition types raise. |
 
-**Counts:** HAVE 5, PARTIAL 6, MISSING 1.
+**Counts:** HAVE 8, PARTIAL 3, MISSING 1.
 
-## Contract deltas — what a consumer would hit
+## kaleidl-ruby — the native runtime gem
 
-1. **The `Result` surface is reference-only.** No port has
-   `Runtime::Result` or the full `Label`: every port exposes a bare
-   id→`{value, reference}` map (py dict, rs `HashMap`, ts `Map`), so
-   `labels_by_element_id` with assignment/reference forms is portable,
-   but `label_for` / `local_for` / `global_for`, the `hierarchical`
-   path, `sequence_value`, `position` and `labeller_id` are not.
-2. **No port has the extension-dispatching `Kaleidl.load_profile`.**
-   py routes every path to the YAML loader (an `.lml` path fails),
-   ts's core `loadProfile` is text+YAML-only with the file loader
-   banished to the Node entry, rs has no loader at all. The
-   LML/YAML realization-equivalence guarantee (RUNTIME-CONTRACT.md)
-   cannot be exercised through a single call in any port.
-3. **`element_count_eq` is unimplemented in all three ports** (py
-   `_condition_holds`, rs `condition_holds`, ts `conditionHolds`
-   handle `element_count_gt`/`_lt` only), and an unknown condition
-   type silently returns false where the gem raises `Kaleidl::Error`
-   (`lib/kaleidl/label_context_condition.rb`). A profile using `eq` —
-   or with a typo'd type — mislabels silently on the ports.
-4. **Rust stops at the engine kernel.** `Resolver`, the renderer, the
-   sequence model and the default vocabulary are private, and
-   `Profile`'s instance table is private: a Rust consumer cannot reuse
-   sequence evaluation or rendering, nor build/inspect a `Profile`
-   outside the LML loaders or serde.
-5. **Error taxonomy is not portable.** No common base anywhere (py
-   `ValueError` subclasses, ts `Error` subclasses, rs two unrelated
-   structs), and rs has no `SequenceExhaustedError` — callers cannot
-   distinguish parse vs resolution vs exhaustion across runtimes.
+kaleidl-ruby 0.1.18 is the magnus extension over the Rust core; its
+public surface is the runtime contract, not the gem's full model API:
+`Kaleidl.load_profile` / `load_yaml` / `load_lml` return the loader's
+instance Hash; `Kaleidl::Engine.new(profile, labels).label(tree)` returns
+`self` and exposes `labels_by_element_id` (alias `labels`) of
+`Kaleidl::Label` structs (`value`, `reference`, `hierarchical`,
+`sequence_value`, `position`, `labeller_id`); `Kaleidl::ContentElement`
+is the typed content tree (`id`, `type`, `context` — alias
+`label_context`, `definition`, `number`, `children`; `add_child`,
+`Enumerable`); `Kaleidl.sequence_value` / `lookup_sequence` expose the
+sequence registry.
+
+## Contract deltas — what remains
+
+1. **Typed model classes are reference-only.** The gem hydrates
+   lutaml-model classes (`LabelStyle`, `LabelContext`, `Labeller`,
+   `LabelTemplate`, `LabelContextCondition`, `NumericSequence`,
+   `CharacterSequence`, `ContentElement`, `Label`); the ports model the
+   same instance data as `Instance` / `Record` / `dict` records with
+   typed lookup helpers on `Profile` and free-function sequence
+   evaluation. Same semantics, different shape — consumers needing the
+   typed model API use the gem.
+2. **`Profile` tables.** The gem's `element` / `label` typed tables are
+   not exposed by the ports; `style` is exposed by py only (ts documents
+   the omission as a conscious delta; rs has no style reader).
+3. **The `Resolver` accessor set is reduced in every port.**
+   `labeller_for_context`, `instance_name_of`, `ancestor_chain` and
+   `profile` are there (rs: `labeller_index_for_context`, `labeller`);
+   `context_name`, `contexts_with_parent`, `contexts_named`,
+   `sequence_value`, `descendant_labeller?`, `parent_labeller_name` and
+   `lookup_sequence` remain reference-only.
+4. **`ContentElement` naming.** Ports name the declared association
+   `context` (gem: `label_context`); all three carry the explicit
+   `number` the gem's ContentElement does not model (the documented gap
+   of the frozen reference in `tools/runners/runner_gem.rb`, skipped by
+   the fuzzer's explicit-number cases).
+5. **`Label.content_element`** is carried by py; ts and rs expose the
+   identity association only through `Result.label_for` /
+   `labels_by_element_id`. The gem's runtime `element` backref is
+   replaced in every port by the Result identity lookup.
+6. **Engine inputs.** The gem accepts a `Profile` or a `Runtime::Resolver`;
+   each port takes a `Profile` and constructs the resolver internally.
+   The gem's `resolved` reader is exposed by py only.
+7. **Built-in sequences.** The reference gem's registry carries the
+   fifteen published built-ins; the conformance ports carry thirty-four
+   (the fifteen, the fifteen amended families, and the four
+   national-standards character sequences from metanorma/docs#27).
+8. **LML loading.** The gem ships a pure-Ruby LML parser
+   (`Kaleidl::Lml::Parser`); the ports parse through the sealed parsanol
+   LML artifact (same grammar, checksum-pinned).
