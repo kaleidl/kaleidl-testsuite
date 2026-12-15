@@ -364,12 +364,12 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.5`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`b8c837d`, the i18n/l10n SOTA tranche);
-it adds the `i18n-sota-tree` set — the four character sequences of the
-national traditions (metanorma/docs#27: Katakana Iroha, Katakana
-Gojūon, Hangul Ganada, Arabic Abjad — the thirty-fourth built-in) and
-the Fluent catalog selector, asserted on both matched and default
-variants. The
+this snapshot is `v0.1.6`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`8d11f50`, the rhoella tranche): the
+catalog layer is the rhoella engine, whose Fluent selectors resolve
+through the **CLDR cardinal plural categories** of the catalog's
+`_locale`. It adds the `cldr-plurals-tree` set — the Russian
+one/few/many noun split through a Fluent selector, met again at 21 —
+generated through the sealed `rhoella-cldr` data package. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
