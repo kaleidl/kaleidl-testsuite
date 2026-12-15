@@ -1,0 +1,4 @@
+{
+  "_locale": "ru",
+  "clause_noun": "{ $n -> [one] { $n } пункт [few] { $n } пункта *[many] { $n } пунктов }"
+}

@@ -58,11 +58,15 @@ lone-element form are separate messages, and which shape a seed draws
 varies per seed: the designation STRUCTURE is language data, which is
 the clause's whole point. Every message a catalog value references
 exists in the catalog and every chain stays under the engine's nesting
-bound. The generator does reach two deliberate edge cases: an unknown
-variable (`{ $fuzz_missing }`, bound by no engine — every runtime must
-render the literal `{$fuzz_missing}`) and, on every seventh seed, a
-cyclic reference pair reached through the clause designation (every
-runtime must refuse the case alike).
+bound. The catalog declares its locale — the reserved `_locale` entry,
+drawn per seed from five languages — and the generator reaches four
+deliberate edge cases: an unknown variable (`{ $fuzz_missing }`, bound
+by no engine — every runtime must render the literal `{$fuzz_missing}`),
+on every seventh seed a cyclic reference pair reached through the clause
+designation (every runtime must refuse the case alike), a six-message
+chain that renders against the nesting bound, and — one term message in
+twelve — a plural selector, whose variant arms resolve through the CLDR
+cardinal plural category of `$n` under the catalog's locale.
 """
 
 from __future__ import annotations
@@ -298,6 +302,20 @@ CATALOG_TERM_WORDS = {
 # tripping the bound (which every runtime refuses unanimously).
 TERM_CHAIN_DEPTH = 3
 
+# The locales the catalog's reserved `_locale` entry may declare (one
+# draw per case): language selection is catalog selection, and the
+# plural-category table a selector resolves through is the locale's.
+# The five cover the English default, the Russian one/few/many split,
+# the French one/other with its 1er ordinal, the Arabic six-category
+# table (zero through other) and the Polish one/few/many.
+CATALOG_LOCALES = ("en", "ru", "fr", "ar", "pl")
+# The plural-selector term of the CLDR edge (one term message in
+# twelve): a single shared pattern whose noun's form follows the CLDR
+# cardinal category of `$n` under the catalog's `_locale` — the German
+# Punkt/Punkte/Punkten one/few/many split a Russian-style rule table
+# stresses with three distinct arms and a default.
+CATALOG_PLURAL_TERM = "{ $n -> [one] Punkt [few] Punkte *[many] Punkten }"
+
 # The registry sequences a labeller may use instead of a custom
 # instance (the built-in MN 112 default sequences).
 REGISTRY_SEQUENCES = {
@@ -505,7 +523,12 @@ class Case:
         no engine binds, so every runtime must render the literal
         `{$fuzz_missing}` (the spec's Fluent soft fallback) — and one
         seed in seven reaches a cyclic reference pair through the clause
-        designation, which every runtime must refuse."""
+        designation, which every runtime must refuse. After those, the
+        locale and plural draws ride the same stream: the catalog
+        declares its locale (the reserved `_locale` entry, never a
+        message), and one term message in twelve becomes a plural
+        selector whose arms resolve through the CLDR cardinal category
+        of `$n` under that locale."""
         for role in CATALOG_LOCAL_SHAPES:
             self.catalog[f"fuzz_term_{role}"] = self.term_message(role)
             self.catalog[f"fuzz_{role}"] = self.rng.choice(
@@ -542,6 +565,18 @@ class Case:
             self.catalog["fuzz_cycle_b"] = "{fuzz_cycle_a}"
             self.catalog["fuzz_clause"] = "{fuzz_cycle_a}"
             self.catalog_depth["fuzz_clause"] = 1
+        # The CLDR plural edge, drawn after every edge above so their
+        # outcomes (and every prior seed's bytes) are unchanged: the
+        # catalog declares its locale, and one term message in twelve
+        # becomes a plural selector — superseding whatever the earlier
+        # term edges drew for that role (an unknown-variable term or a
+        # deep-chain link), each of which stays a carried message even
+        # when unreached.
+        self.catalog["_locale"] = self.edge_rng.choice(CATALOG_LOCALES)
+        for role in CATALOG_LOCAL_SHAPES:
+            if self.edge_rng.random() < 1 / 12:
+                self.catalog[f"fuzz_term_{role}"] = CATALOG_PLURAL_TERM
+                self.catalog_depth[f"fuzz_term_{role}"] = 1
         self.check_catalog()
 
     def check_catalog(self):
@@ -550,8 +585,12 @@ class Case:
         VALID catalog and what it probes is the clause's resolution, not
         an unresolvable reference (which the runtimes refuse alike).
         A reference cycle cannot arise: a term only ever points at a
-        message drawn before it."""
+        message drawn before it. A plural selector is walked no deeper:
+        its `{ $n -> ... }` group is a select expression, its arms
+        variant keys — neither is a `{ message }` reference."""
         for key, value in self.catalog.items():
+            if "->" in value:
+                continue
             for inner in re.findall(r"\{([^}]*)\}", value):
                 # `{ $n }` and friends are placeables, not references.
                 reference = inner.strip()
