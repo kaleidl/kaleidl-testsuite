@@ -63,6 +63,8 @@ jobs:
             fi
           done
       - name: Golden vector runs — every expected map regenerates identically
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
           set -e
           mkdir -p /tmp/regen
