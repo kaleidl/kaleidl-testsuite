@@ -1,6 +1,6 @@
 # The kaleidl fleet
 
-The cross-repo guide for the kaleidl workspace — the six repos under one
+The cross-repo guide for the kaleidl workspace — the seven repos under one
 conformance contract, their commands, the vector sync flow, the
 architecture, and the binding conventions. The workspace carries this file
 as `CLAUDE.md` at its root, where coding agents read it; this copy is the
@@ -8,7 +8,7 @@ mirrored, canonical home. Re-sync the two when the fleet changes.
 
 ## Workspace layout
 
-This directory is a workspace of six **independent git repositories** (the parent dir itself is NOT a git repo). All share the same conformance contract; changes to labeling behavior must land in the Ruby reference first, then flow outward.
+This directory is a workspace of seven **independent git repositories** (the parent dir itself is NOT a git repo). All share the same conformance contract; changes to labeling behavior must land in the Ruby reference first, then flow outward.
 
 | Repo | What | Consumes / feeds |
 | --- | --- | --- |
@@ -17,7 +17,6 @@ This directory is a workspace of six **independent git repositories** (the paren
 | `kaleidl/` | Pure-Ruby implementation of MN 112 (LADL) — the original reference implementation (released through 0.1.8) | SSOT `.lml` fixtures flow into the testsuite |
 | `kaleidl-py/` | Python port — PyO3 extension built in-repo (maturin, `kaleidl._native`) + pure-Python fallback; PyPI **`kaleidl`** (bare name) | Vendors `vectors/` from testsuite at a pinned tag; core via pinned git rev of kaleidl-rs |
 | `kaleidl-ruby/` | Ruby runtime — magnus extension gem, bare-name **`kaleidl`** on rubygems (publishes new versions of the existing gem record; the native line continues after the reference's 0.1.x) | Vendors `vectors/` from testsuite at a pinned tag; core via pinned git rev of kaleidl-rs |
-| `kaleidl-rs/` | Rust **core crate only** — no bindings live here | Consumed by the runtime repos as a pinned git dependency |
 | `kaleidl-ts/` | TypeScript port (browser-pure core + `node.ts` fs-loader) | Vendors `vectors/` from testsuite at a pinned tag |
 | `kaleidl.github.io/` | Astro 7 + Vue 3 site (www.kaleidl.org) | Vendors the TS engine core |
 
@@ -104,7 +103,7 @@ Pipeline:
 2. `Kaleidl::ProfileLoader` hydrates typed profile models via lutaml-model mappings (`Model.from_hash`) — no hand-written serialization.
 3. `Kaleidl::Runtime::Resolver` wires profile references into indexes.
 4. `Kaleidl::Runtime::Engine` walks the content tree depth-first: plans and counts first, then renders, so conditional templates see final sibling counts. Counters are scoped by context instance, plus per-parent when the labeller has a `parent` labeller.
-5. `Kaleidl::Runtime::Renderer` interpolates `%n`, `%pn`, `%parent`, `%self`; `Kaleidl::Runtime::Result` carries labels by element id (`labels_by_element_id`).
+5. `Kaleidl::Runtime::Renderer` interpolates `%n`, `%pn`, `%h`, `%parent`, `%self`; `Kaleidl::Runtime::Result` carries labels by element id (`labels_by_element_id`).
 6. `Kaleidl::Sequences::Registry` holds the default sequences (decimal, Roman, alphabetic, Cyrillic, Greek, CJK, Arabic, Hebrew) plus expansion rules for profile-defined sequence instances.
 
 Term words in label templates are `{key}` tokens resolved through Fluent message catalogs (rhoella semantics); language selection is catalog selection (e.g. `labels-fr.json`).
@@ -115,7 +114,7 @@ Term words in label templates are `{key}` tokens resolved through Fluent message
 
 - **LML is the single source of truth.** YAML realizations exist for the ports' loaders and must be machine-verified equivalent (`tools/check_realization.rb`).
 - Vectors key expected labels by element id with two forms: `assignment` (e.g. `1`, `Annex A`) and `reference` (ISO rule: term word on first-level references only — `Clause 1` but bare `1.1`).
-- A port's acceptance target is exact parity across **all** vector sets (golden-tree, multi-annex, list-levels, directives-rules, vocab, mn112a, sequences).
+- A port's acceptance target is exact parity across **all** vector sets (the 17 trees under `vectors/documents/`: golden-tree, multi-annex, list-levels, directives-rules, vocab, mn112a, sequences, gb-tree, gb-terms-tree, jis-tree, zoo-tree, numerals-2-tree, explicit-number-tree, ledger-financial-tree, i18n-sota-tree, cldr-plurals-tree, mixed-join-tree).
 
 ## Spec decisions
 
