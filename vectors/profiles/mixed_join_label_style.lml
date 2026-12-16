@@ -1,0 +1,63 @@
+// Mixed ancestor join (MN 112 "Hierarchical paths"), in LML (the SSOT;
+// the YAML realization derives the same instance data). A lettered
+// part joins its decimal clause chain with a space, while the chain's
+// own levels join with dots — "A", "A 1", "A 1.1", "A 2", "B 1". The
+// part labeller declares `hierarchical_separator = " "`; the clause
+// template renders the `%h` hierarchical path.
+
+LabelStyle "MixedJoinLabelStyle" {
+  name = "Mixed Join Label Style"
+  definition "A lettered-part scheme whose hierarchical path joins the part to its clause chain with a space and the chain's levels with dots."
+  labellers = [
+    "id:part_labeller",
+    "id:clause_labeller"
+  ]
+  sequences = [
+    AlphaUpperNumericSequence,
+    DecimalNumericSequence
+  ]
+  templates = [
+    PartTemplate,
+    ClauseTemplate
+  ]
+  contexts = [
+    DocumentContext
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for the lettered parts"
+}
+
+LabelTemplate "PartTemplate" {
+  pattern = "%n"
+  direction = "ltr"
+  definition "The lettered part label"
+}
+
+LabelTemplate "ClauseTemplate" {
+  pattern = "%h"
+  direction = "ltr"
+  definition "The clause label is the hierarchical path"
+}
+
+Labeller "PartLabeller" {
+  id = "part_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "part"
+  template = ref:(PartTemplate)
+  hierarchical_separator = " "
+  definition "Labeller for the lettered parts; the clause chain follows a space"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(PartLabeller)
+  type = "clause"
+  template = ref:(ClauseTemplate)
+  definition "Labeller for clauses within parts and within clauses"
+}

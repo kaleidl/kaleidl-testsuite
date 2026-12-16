@@ -1,0 +1,34 @@
+{
+  "name": "mixed-join-tree",
+  "description": "Mixed ancestor join (MN 112 \"Hierarchical paths\"): a lettered part joins its decimal clause chain with a space while the chain's levels join with dots — A, A 1, A 1.1, A 1.2, A 2, B, B 1, B 2. Every clause label is the `%h` hierarchical path; the part labeller's hierarchical_separator is a space, the clause labeller's default is the full stop.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "part",
+        "id": "part_a",
+        "children": [
+          {
+            "type": "clause",
+            "id": "a1",
+            "children": [
+              { "type": "clause", "id": "a1a" },
+              { "type": "clause", "id": "a1b" }
+            ]
+          },
+          { "type": "clause", "id": "a2" }
+        ]
+      },
+      {
+        "type": "part",
+        "id": "part_b",
+        "children": [
+          { "type": "clause", "id": "b1" },
+          { "type": "clause", "id": "b2" }
+        ]
+      }
+    ]
+  }
+}

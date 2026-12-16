@@ -1,0 +1,64 @@
+# Mixed ancestor join (MN 112 "Hierarchical paths"), in YAML (mn112/1).
+# Equivalent realization of mixed_join_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: MixedJoinLabelStyle
+  type: LabelStyle
+  properties:
+    name: Mixed Join Label Style
+    definition: "A lettered-part scheme whose hierarchical path joins the part to its clause chain with a space and the chain's levels with dots."
+    labellers:
+    - id:part_labeller
+    - id:clause_labeller
+    sequences:
+    - ref: AlphaUpperNumericSequence
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: PartTemplate
+    - ref: ClauseTemplate
+    contexts:
+    - ref: DocumentContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for the lettered parts
+- name: PartTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    direction: ltr
+    definition: The lettered part label
+- name: ClauseTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%h"
+    direction: ltr
+    definition: The clause label is the hierarchical path
+- name: PartLabeller
+  type: Labeller
+  properties:
+    id: part_labeller
+    sequence:
+      ref: AlphaUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: part
+    template:
+    - ref: PartTemplate
+    hierarchical_separator: " "
+    definition: Labeller for the lettered parts; the clause chain follows a space
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    parent:
+      ref: PartLabeller
+    type: clause
+    template:
+    - ref: ClauseTemplate
+    definition: Labeller for clauses within parts and within clauses

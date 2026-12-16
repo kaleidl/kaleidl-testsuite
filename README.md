@@ -228,6 +228,13 @@ key by element id with `assignment` and `reference` forms.
   (the rest) split — met again at 21 and 22. Generation and the
   reference bins read the sealed `rhoella-cldr` data package
   (`RHOELLA_CLDR_DATA`).
+- `mixed-join-tree` (`mixed_join_label_style`) — the **mixed ancestor
+  join** (MN 112 "Hierarchical paths"): a lettered part whose clause
+  chain follows a space, the chain itself dotted — `A`, `A 1`, `A 1.1`,
+  `A 1.2`, `A 2`, `B`, `B 1`, `B 2`. `PartLabeller` declares
+  `hierarchical_separator = " "`; the clause template is the `%h`
+  hierarchical-path placeholder; the clause labeller keeps the default
+  `.` separator.
 
 ## Tools
 

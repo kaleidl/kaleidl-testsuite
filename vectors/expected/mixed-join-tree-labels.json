@@ -1,0 +1,34 @@
+{
+  "part_a": {
+    "assignment": "A",
+    "reference": "A"
+  },
+  "a1": {
+    "assignment": "A 1",
+    "reference": "A 1"
+  },
+  "a1a": {
+    "assignment": "A 1.1",
+    "reference": "A 1.1"
+  },
+  "a1b": {
+    "assignment": "A 1.2",
+    "reference": "A 1.2"
+  },
+  "a2": {
+    "assignment": "A 2",
+    "reference": "A 2"
+  },
+  "part_b": {
+    "assignment": "B",
+    "reference": "B"
+  },
+  "b1": {
+    "assignment": "B 1",
+    "reference": "B 1"
+  },
+  "b2": {
+    "assignment": "B 2",
+    "reference": "B 2"
+  }
+}

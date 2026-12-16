@@ -142,6 +142,10 @@
           "description": "The global (reference-form) label templates, the same way.",
           "$ref": "#/$defs/referenceOrList"
         },
+        "hierarchical_separator": {
+          "description": "MN 112 Labeller#hierarchical_separator: the separator written between this labeller's value and a descendant element's value when the hierarchical path extends it (default \".\"). A lettered-part labeller declares \" \" for the mixed ancestor join \"A 1.1\".",
+          "type": "string"
+        },
         "definition": { "$ref": "#/$defs/nonEmptyString" }
       }
     },
@@ -152,7 +156,7 @@
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "description": "The label pattern: `%n`, `%pn`, `%parent` and `%self` placeholders, plus `{key}` term-word tokens resolved through the Fluent message catalogs.",
+          "description": "The label pattern: `%n`, `%pn`, `%h`, `%parent` and `%self` placeholders, plus `{key}` term-word tokens resolved through the Fluent message catalogs.",
           "$ref": "#/$defs/nonEmptyString"
         },
         "direction": {
