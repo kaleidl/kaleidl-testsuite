@@ -371,12 +371,12 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.6`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`8d11f50`, the rhoella tranche): the
-catalog layer is the rhoella engine, whose Fluent selectors resolve
-through the **CLDR cardinal plural categories** of the catalog's
-`_locale`. It adds the `cldr-plurals-tree` set — the Russian
-one/few/many noun split through a Fluent selector, met again at 21 —
-generated through the sealed `rhoella-cldr` data package. The
+this snapshot is `v0.1.7`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`a8be967`, the mixed-join tranche):
+`Labeller.hierarchical_separator` and the `%h` hierarchical-path
+placeholder join the language (MN 112 "Hierarchical paths"), so a
+lettered part's clause chain reads "A 1", "A 1.1". It adds the
+`mixed-join-tree` set — the part labeller declaring `" "`, the clause
+template `%h`. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`.
