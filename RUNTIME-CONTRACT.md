@@ -79,6 +79,30 @@ express — unique instance names, unique element ids), and the CI
 versioning policy: additive changes land in any snapshot release, a
 breaking profile-shape change requires a major snapshot version.
 
+### Validation at load
+
+MN 112 "Validation" is a runtime contract, not only a corpus gate: every
+realization loader rejects a profile when
+
+* the syntax is not valid for its form (a parse error);
+* a YAML realization uses a custom tag or an alias, or repeats a mapping
+  key;
+* the `schema` value is not `mn112/1`, or a required key is missing (a
+  YAML realization is exactly `schema` + `instances`, an instance
+  exactly `name` + `type` + `properties`);
+* two instances have the same name, or an instance's `type` is not a
+  profile model (`LabelStyle`, `LabelContext`, `Labeller`,
+  `LabelTemplate`, `NumericSequence`, `CharacterSequence`,
+  `ContentElement` or `Label`);
+* a `ref` mapping has any key other than `ref`, or its value is not a
+  string;
+* a reference does not resolve to a declared instance or a built-in
+  sequence (a resolution error).
+
+Both realizations enforce the same rules: the YAML realization at load,
+and the LML realization for duplicate names, unknown model types and
+unresolved references. A partial or invalid profile is never hydrated.
+
 ## Content tree documents (`vectors/documents/*.json`)
 
 ```json
