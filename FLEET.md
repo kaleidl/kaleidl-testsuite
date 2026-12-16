@@ -115,7 +115,7 @@ Term words in label templates are `{key}` tokens resolved through Fluent message
 
 - **LML is the single source of truth.** YAML realizations exist for the ports' loaders and must be machine-verified equivalent (`tools/check_realization.rb`).
 - Vectors key expected labels by element id with two forms: `assignment` (e.g. `1`, `Annex A`) and `reference` (ISO rule: term word on first-level references only — `Clause 1` but bare `1.1`).
-- A port's acceptance target is exact parity across **all** vector sets (golden-tree, multi-annex, list-levels, directives-rules, vocab, mn112a, sequences).
+- A port's acceptance target is exact parity across **all** vector sets (the 17 trees under `vectors/documents/`: golden-tree, multi-annex, list-levels, directives-rules, vocab, mn112a, sequences, gb-tree, gb-terms-tree, jis-tree, zoo-tree, numerals-2-tree, explicit-number-tree, ledger-financial-tree, i18n-sota-tree, cldr-plurals-tree, mixed-join-tree).
 
 ## Spec decisions
 
