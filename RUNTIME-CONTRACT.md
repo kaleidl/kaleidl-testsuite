@@ -159,9 +159,13 @@ The shape is published as
 [`schemas/expected.schema.json`](schemas/expected.schema.json).
 
 A conforming runtime loads the profile, labels the document tree, and
-reproduces the map exactly. The nine vector runs are enumerated in the
-README (four documents under `iso_iec_label_style`, two `vocab-tree`
-runs, two `mn112a-tree` runs, `sequences-tree`).
+reproduces the map exactly. The nineteen vector runs (seventeen trees;
+`vocab-tree` and `mn112a-tree` each also run against `labels-fr.json`)
+are enumerated in the README: `golden-tree`, `multi-annex-tree`,
+`list-levels-tree`, `directives-rules-tree`, `vocab-tree`, `mn112a-tree`,
+`sequences-tree`, `zoo-tree`, `gb-tree`, `gb-terms-tree`, `jis-tree`,
+`explicit-number-tree`, `ledger-financial-tree`, `i18n-sota-tree`,
+`cldr-plurals-tree`, `numerals-2-tree` and `mixed-join-tree`.
 
 ## Generation
 
@@ -198,8 +202,8 @@ re-syncing from a published tag of this repository.
 
 ## Versioning
 
-- `VERSION` — the current suite version (`0.1.0`).
-- Tags — `v`-prefixed (`v0.1.0`), annotated, one per content tranche.
+- `VERSION` — the current suite version (`0.1.7` at this snapshot).
+- Tags — `v`-prefixed (`v0.1.7`), annotated, one per content tranche.
 - Consumers pin a tag (`TESTSUITE_REF`) and bump it deliberately with
   each adopted tranche; a tag is immutable once published.
 - Content flows from the kaleidl/kaleidl monorepo (the generating
