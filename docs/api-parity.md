@@ -66,7 +66,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Profile | HAVE | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four `*_names` listings. |
 | Core models | MISSING | No typed model classes; `Instance { name, instance_type, properties }` with `ref_`, `refs`, `prop_str`, `pattern`, `condition`. |
 | ContentElement | HAVE | `pub struct Element { etype, id, context, definition, number, children }` — `add_child`, `iter` (`DepthFirst`); field named `etype` for `type`; carries the explicit `number`. |
-| Label | PARTIAL | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id` — no `content_element`; identity association is in `Result`. |
+| Label | HAVE | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`, `content_element`; identity association is in `Result`. |
 | Engine | HAVE | `Engine::new(profile, labels) -> Result<Self, Error>`, `label(&tree) -> Result<&mut Self, Error>`, `result() -> &Result`, public `labels: HashMap<String, Label>`; accepts a `Profile` only. |
 | Result | HAVE | `new`, `add`, `iter`, `len`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id`. |
 | Resolver | HAVE | `Resolver::new(profile)`, `context_name`, `contexts_with_parent`, `contexts_named`, `lookup_sequence`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `parent_labeller_name`, `profile`; `labeller_index_for_context` returns a profile index dereferenced via `labeller`; validates LabelStyle references and labeller contexts. |
@@ -74,7 +74,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Sequences | HAVE | `sequence_value`, `builtin_sequence`, `format_number`, `digits`, `condition_holds`; 34 built-ins. |
 | Errors | HAVE | `Error` enum (`Parse` / `Resolution` / `SequenceExhausted` / `Other`) over `ParseError` / `ResolutionError` / `SequenceExhaustedError`; `LmlError` converts into `Error::Parse`. |
 
-**Counts:** HAVE 10, PARTIAL 1, MISSING 1.
+**Counts:** HAVE 11, PARTIAL 0, MISSING 1.
 
 ## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`)
 
@@ -85,7 +85,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Profile | HAVE | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four name getters; `instances`. |
 | Core models | MISSING | No typed model classes; `Instance` interface (`name`, `type`, `properties`) with `ref` / `refs` helpers. |
 | ContentElement | HAVE | `Element` class (`type`, `id`, `context`, `children`, `definition`, `number`) — `addChild`, iterable (`Symbol.iterator`); no `label_context` alias; carries the explicit `number`. |
-| Label | PARTIAL | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId` — no `contentElement`. |
+| Label | HAVE | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId`, `contentElement`. |
 | Engine | HAVE | `new Engine(profile, labels?).label(tree) -> this`; `result` getter (Result); public `labels: Map<string, Label>`; accepts a `Profile` only. |
 | Result | HAVE | `add`, iterator, `size`, `length`, `isEmpty`, `labelFor`, `localFor`, `globalFor`, `labelsByElementId`. |
 | Resolver | HAVE | `profile`, `labellerForContext`, `contextName`, `contextsWithParent`, `contextsNamed`, `sequenceValue`, `descendantLabeller`, `ancestorChain`, `instanceNameOf`, `parentLabellerName`, `lookupSequence`; validates LabelStyle references and labeller contexts. |
@@ -93,7 +93,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Sequences | HAVE | `lookupSequence`, `valueFor`, `DEFAULT_SEQUENCES`, `BUILTIN_SEQUENCE_SPECS` (34), `Formatters`, `SequenceLookup`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError`; profile-shape failures throw `ParseError`; unknown condition types raise. |
 
-**Counts:** HAVE 10, PARTIAL 1, MISSING 1.
+**Counts:** HAVE 11, PARTIAL 0, MISSING 1.
 
 ## kaleidl-ruby — the native runtime gem
 
@@ -136,10 +136,10 @@ sequence registry.
    `number` the gem's ContentElement does not model (the documented gap
    of the frozen reference in `tools/runners/runner_gem.rb`, skipped by
    the fuzzer's explicit-number cases).
-5. **`Label.content_element`** is carried by py; ts and rs expose the
-   identity association only through `Result.label_for` /
-   `labels_by_element_id`. The gem's runtime `element` backref is
-   replaced in every port by the Result identity lookup.
+5. **`Label.content_element` — closed.** All three ports carry the labeled
+   element id (`content_element` in py and rs, `contentElement` in ts); the
+   gem's runtime `element` backref is replaced in every port by the Result
+   identity lookup.
 6. **Engine inputs.** The gem accepts a `Profile` or a `Runtime::Resolver`;
    each port takes a `Profile` and constructs the resolver internally.
    The gem's `resolved` reader is exposed by py only.
