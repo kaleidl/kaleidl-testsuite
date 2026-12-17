@@ -16,12 +16,6 @@
 # catalog messages": message id -> Fluent pattern, the language selection
 # of the suite's `-fr` vector runs.
 #
-# Capability note: this reference does not model an element's explicit
-# `number` (Kaleidl::ContentElement has no such attribute), so a fuzz
-# case generated with --explicit-numbers labels differently here — that
-# is a documented gap of the frozen reference, not a fuzz regression.
-# tools/fuzz.sh skips this runtime for those cases.
-
 require "kaleidl"
 require "json"
 
@@ -33,6 +27,7 @@ def build(node)
     id: node["id"],
     type: node["type"],
     label_context: node["context"],
+    number: node["number"],
     children: (node["children"] || []).map { |child| build(child) },
   )
 end

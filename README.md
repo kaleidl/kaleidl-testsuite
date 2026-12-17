@@ -320,10 +320,10 @@ is a contract finding, not a fuzzer bug: minimize it by hand, then pin
 it as a vector set — never weaken the generator to hide one.
 
 `--explicit-numbers` puts an explicit `number` on roughly one clause in
-seven. The 0.1.8 pure-Ruby reference does not model explicit element
-numbers (`Kaleidl::ContentElement` has no such attribute), so a case
-that carries one skips that row for that case and says so; every other
-runtime is still held to identical labels.
+seven. Every runtime — the pure-Ruby reference included — uses the
+number verbatim as the element's sequence value and moves the counter
+for all-digit numbers, so a binding that drops the field shows up as
+divergence.
 
 `--amended-sequences` draws the labellers' sequences from all
 thirty-four MN 112 built-ins — the published fifteen, the fifteen of the

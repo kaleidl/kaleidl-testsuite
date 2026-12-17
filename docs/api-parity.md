@@ -16,10 +16,11 @@ Differential fuzzing lives in `tools/fuzz.sh`.
 
 Port revisions audited: kaleidl 0.1.9 (the reference gem, published line
 through 0.1.8), kaleidl-py 0.1.18, kaleidl-rs 0.1.18, kaleidl-ts 0.1.18,
-testsuite v0.1.6 (December 2026). Re-audited after the parity-closure
-wave and the rhoella/CLDR tranche: the Result/Label surfaces, the
-extension-dispatching loaders, the common error bases, the public
-sequence evaluation and the rhoella catalog renderer are in every port.
+kaleidl-ruby 0.1.19, testsuite v0.1.7 (December 2026). Re-audited after
+the parity-closure wave and the rhoella/CLDR tranche: the Result/Label
+surfaces, the extension-dispatching loaders, the common error bases, the
+public sequence evaluation and the rhoella catalog renderer are in every
+port.
 
 ## The reference surface (kaleidl, lib/)
 
@@ -131,14 +132,13 @@ sequence registry.
    `labeller_index_for_context` returning a profile index dereferenced via
    `labeller`), and validate the LabelStyle reference lists and labeller
    contexts at construction.
-4. **`ContentElement` naming — alias added.** Ports expose the declared
-   association as `context` and now also as the gem's `label_context`
-   (rs `Element::label_context()`, py `Element.label_context` property,
-   ts `Element.labelContext` getter/setter and constructor init). All
-   three also carry the explicit `number` the gem's ContentElement does
-   not model (the documented gap of the frozen reference in
-   `tools/runners/runner_gem.rb`, skipped by the fuzzer's explicit-number
-   cases).
+4. **`ContentElement` naming — closed.** Ports expose the declared
+   association as `context` and the gem's `label_context` (rs
+   `Element::label_context()`, py `Element.label_context` property, ts
+   `Element.labelContext` getter/setter and constructor init). All four
+   implementations (the pure-Ruby reference included) carry explicit
+   element `number`s, and the fuzzer's explicit-number cases include the
+   reference row.
 5. **`Label.content_element` — closed.** All three ports carry the labeled
    element id (`content_element` in py and rs, `contentElement` in ts); the
    gem's runtime `element` backref is replaced in every port by the Result
