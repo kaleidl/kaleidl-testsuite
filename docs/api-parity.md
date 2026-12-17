@@ -147,10 +147,11 @@ sequence registry.
    existing `Resolver` (rs `IntoResolver`, ts `Engine(profile | resolver)`,
    py `Engine(profile | resolver)`) and expose the resolver (rs
    `Engine::resolved()`, ts `engine.resolved`, py `engine.resolved`).
-7. **Built-in sequences.** The reference gem's registry carries the
-   fifteen published built-ins; the conformance ports carry thirty-four
-   (the fifteen, the fifteen amended families, and the four
-   national-standards character sequences from metanorma/docs#27).
+7. **Built-in sequences — closed.** All runtimes load the same
+   thirty-four built-in definitions from the shared `builtins.json`
+   SSOT (mn112-builtins/1): the default sequences, the labeling formats
+   they render, and the default English label vocabulary. No runtime
+   hardcodes its own sequence tables.
 8. **LML loading.** The gem ships a pure-Ruby LML parser
    (`Kaleidl::Lml::Parser`); the ports parse through the sealed parsanol
    LML artifact (same grammar, checksum-pinned).

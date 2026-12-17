@@ -103,6 +103,15 @@ Both realizations enforce the same rules: the YAML realization at load,
 and the LML realization for duplicate names, unknown model types and
 unresolved references. A partial or invalid profile is never hydrated.
 
+### Built-in definitions
+
+The default sequences and the labeling formats they render are shared
+configuration, not per-runtime code: `data/builtins.json` (schema
+`mn112-builtins/1`) holds the 34 default sequences, the data-driven
+format rules (additive tables, positional zeroes, enclosed ranges, CJK
+compound tables, Ethiopic marks) and the default English label
+vocabulary. Every runtime vendors this file byte-identical.
+
 ## Content tree documents (`vectors/documents/*.json`)
 
 ```json

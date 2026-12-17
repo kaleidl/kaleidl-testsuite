@@ -23,6 +23,11 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   implementations. Manual (`tools/fuzz.sh`, N default 25) — deliberately
   not a CI job. `tools/validate_schemas.rb` now also accepts files
   outside `vectors/`, so a generated case is held to the same schemas.
+- `data/builtins.json` — the runtime-independent `mn112-builtins/1`
+  SSOT shared by every runtime: the 34 default sequences, the data-driven
+  labeling format rules (additive tables, positional zeroes, enclosed
+  ranges, CJK compound tables, Ethiopic marks) and the default English
+  label vocabulary. Every runtime vendors this file byte-identical.
 
 ## [0.1.1] - 2026-12-10
 
