@@ -44,7 +44,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | --- | --- | --- |
 | `load_profile` | HAVE | `load_profile` / `ProfileLoader.load_file` dispatch on the extension (`.yaml`/`.yml` case-insensitive → YAML, anything else → LML); `load_lml` / `load_lml_file` remain for explicit use. |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LmlError`, `LML_ARTIFACT_CHECKSUM` through the sealed parsanol `lml` artifact. |
-| Profile | PARTIAL | `Profile(instances)` over `Instance(name, type, properties)` dataclasses; `style` property and the typed lookups + listings (`labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `labeller_names`, `context_names`, `template_names`, `sequence_names`); no `element` / `label` tables. |
+| Profile | HAVE | `Profile(instances)` over `Instance(name, type, properties)` dataclasses; `style` property and the typed lookups + listings (`labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `element`, `label`, `labeller_names`, `context_names`, `template_names`, `sequence_names`). |
 | Core models | MISSING | No typed model classes; `Instance.properties` with `ref` / `refs` helpers. |
 | ContentElement | HAVE | `Element(type, id, context, children, definition, number)` dataclass — `add_child`, depth-first `each`; field named `context` for the gem's `label_context`; carries the explicit `number`. |
 | Label | HAVE | `Label(value, reference, hierarchical, sequence_value, position, labeller_id, content_element)` + `global_value` alias; no runtime `element` backref (the Result carries the identity association). |
@@ -55,7 +55,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Sequences | HAVE | `value_for`, `Registry.defaults` / `.lookup`, `BUILTIN_SEQUENCE_SPECS` (34 built-ins: the 15 published, 15 amended, 4 national character sequences), `Formatters`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError`; unknown condition types raise. |
 
-**Counts:** HAVE 9, PARTIAL 2, MISSING 1.
+**Counts:** HAVE 10, PARTIAL 1, MISSING 1.
 
 ## kaleidl-rs — `src/lib.rs` + `src/lml.rs`
 
@@ -63,7 +63,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | --- | --- | --- |
 | `load_profile` | HAVE | `load_profile(path)` dispatches `.yaml`/`.yml` (case-insensitive) via serde_yaml, everything else through the LML path; `load_yaml(source)` also public. |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM`, `LmlError` (`src/lml.rs`). |
-| Profile | PARTIAL | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence` and the four `*_names` listings; no `style` reader; no `element` / `label` tables. |
+| Profile | HAVE | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four `*_names` listings. |
 | Core models | MISSING | No typed model classes; `Instance { name, instance_type, properties }` with `ref_`, `refs`, `prop_str`, `pattern`, `condition`. |
 | ContentElement | HAVE | `pub struct Element { etype, id, context, definition, number, children }` — `add_child`, `iter` (`DepthFirst`); field named `etype` for `type`; carries the explicit `number`. |
 | Label | PARTIAL | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id` — no `content_element`; identity association is in `Result`. |
@@ -74,7 +74,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Sequences | HAVE | `sequence_value`, `builtin_sequence`, `format_number`, `digits`, `condition_holds`; 34 built-ins. |
 | Errors | HAVE | `Error` enum (`Parse` / `Resolution` / `SequenceExhausted` / `Other`) over `ParseError` / `ResolutionError` / `SequenceExhaustedError`; `LmlError` converts into `Error::Parse`. |
 
-**Counts:** HAVE 8, PARTIAL 3, MISSING 1.
+**Counts:** HAVE 9, PARTIAL 2, MISSING 1.
 
 ## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`)
 
@@ -82,7 +82,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | --- | --- | --- |
 | `load_profile` | HAVE | Node-entry `loadProfile(path)` (async) dispatches on the lowercased extension — `.yaml`/`.yml` → the YAML loader, anything else → LML via the sealed artifact; `loadProfileFile` (sync YAML), `loadLml`, `loadLmlFile` via `src/node-loaders.ts`; the core `loadProfile(text)` keeps text-level YAML parsing; `src/node.ts` wires the sealed rhoella-cldr tables (`useNodeCldrData(artifactsPath())`). |
 | LML loading | HAVE | `profileFromLmlTree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM` (`src/lml.ts`); `loadLml` / `loadLmlFile` (async, wasm) via `src/node-loaders.ts`. |
-| Profile | PARTIAL | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence` and the four name getters; `instances`; no `style` reader (the LabelStyle instance travels in `instances` — conscious delta); no `element` / `label` tables. |
+| Profile | HAVE | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four name getters; `instances`. |
 | Core models | MISSING | No typed model classes; `Instance` interface (`name`, `type`, `properties`) with `ref` / `refs` helpers. |
 | ContentElement | HAVE | `Element` class (`type`, `id`, `context`, `children`, `definition`, `number`) — `addChild`, iterable (`Symbol.iterator`); no `label_context` alias; carries the explicit `number`. |
 | Label | PARTIAL | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId` — no `contentElement`. |
@@ -93,7 +93,7 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Sequences | HAVE | `lookupSequence`, `valueFor`, `DEFAULT_SEQUENCES`, `BUILTIN_SEQUENCE_SPECS` (34), `Formatters`, `SequenceLookup`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError`; profile-shape failures throw `ParseError`; unknown condition types raise. |
 
-**Counts:** HAVE 8, PARTIAL 3, MISSING 1.
+**Counts:** HAVE 9, PARTIAL 2, MISSING 1.
 
 ## kaleidl-ruby — the native runtime gem
 
@@ -119,9 +119,11 @@ sequence registry.
    typed lookup helpers on `Profile` and free-function sequence
    evaluation. Same semantics, different shape — consumers needing the
    typed model API use the gem.
-2. **`Profile` tables.** The gem's `element` / `label` typed tables are
-   not exposed by the ports; `style` is exposed by py only (ts documents
-   the omission as a conscious delta; rs has no style reader).
+2. **`Profile` tables — closed.** All three ports expose the `style`
+   reader and the `element` / `label` typed lookups alongside the base
+   tables (rs `Profile::style` / `element` / `label`, ts
+   `Profile.style` / `element` / `label`, py `Profile.style` /
+   `element` / `label`).
 3. **The `Resolver` accessor set is reduced in every port.**
    `labeller_for_context`, `instance_name_of`, `ancestor_chain` and
    `profile` are there (rs: `labeller_index_for_context`, `labeller`);
