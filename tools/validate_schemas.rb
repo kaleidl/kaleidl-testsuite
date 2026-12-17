@@ -200,6 +200,32 @@ def validate_builtins(path)
   problems
 end
 
+# The profile schema's closed enums mirror the shared builtins data:
+# the schema const equals `profile_schema`, the instance `type` enum
+# equals `profile_instance_types`, and the `format` enum equals the
+# `formats` table. Drift between the schema and the SSOT fails here.
+def validate_schema_builtins_links(schema, builtins)
+  problems = []
+  schema_const = schema.dig("properties", "schema", "const")
+  unless schema_const == builtins["profile_schema"]
+    problems << "schema const #{schema_const.inspect} differs from " \
+                "builtins profile_schema #{builtins['profile_schema'].inspect}"
+  end
+  types = schema.dig("$defs", "instance", "properties", "type", "enum")
+  want_types = builtins["profile_instance_types"]
+  if types.is_a?(Array) && want_types.is_a?(Array) && types.sort != want_types.sort
+    problems << "instance type enum differs from builtins profile_instance_types " \
+                "(missing #{(want_types - types).inspect}, extra #{(types - want_types).inspect})"
+  end
+  formats = schema.dig("$defs", "numericSequence", "properties", "format", "enum")
+  want_formats = builtins["formats"].is_a?(Hash) ? builtins["formats"].keys : []
+  if formats.is_a?(Array) && formats.sort != want_formats.sort
+    problems << "numericSequence format enum differs from builtins formats " \
+                "(missing #{(want_formats - formats).inspect}, extra #{(formats - want_formats).inspect})"
+  end
+  problems
+end
+
 paths = ARGV.grep_v(/\A-/)
 files = targets(paths)
 schemers = CLASSES.map do |_class_name, spec|
@@ -226,6 +252,17 @@ failures = 0
 builtins_problems = validate_builtins(BUILTINS_PATH)
 if builtins_problems.empty?
   puts "PASS  data/builtins.json (mn112-builtins/1 shared definitions)"
+  link_problems = validate_schema_builtins_links(
+    JSON.parse(File.read(File.join(SCHEMA_DIR, "profile.schema.json"))),
+    JSON.parse(File.read(BUILTINS_PATH))
+  )
+  if link_problems.empty?
+    puts "PASS  schemas/profile.schema.json (enums tied to data/builtins.json)"
+  else
+    failures += 1
+    puts "FAIL  schemas/profile.schema.json (enums tied to data/builtins.json)"
+    link_problems.each { |problem| puts "      #{problem}" }
+  end
 else
   failures += 1
   puts "FAIL  data/builtins.json (mn112-builtins/1 shared definitions)"

@@ -63,9 +63,11 @@ published as a versioned artifact:
 [`schemas/profile.schema.json`](schemas/profile.schema.json) (JSON
 Schema, draft 2020-12). It pins the document as a mapping with exactly
 `schema` (`mn112/1`) and `instances`; each instance as exactly `name`,
-`type` and `properties`, `type` being one of `LabelStyle`,
+`type` and `properties`, `type` being one of the shared
+`data/builtins.json` `profile_instance_types` (`LabelStyle`,
 `LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence`,
-`CharacterSequence`; and the per-type property constraints — the
+`CharacterSequence`, `ContentElement`, `Label`); and the per-type
+property constraints — the
 required keys and the value shapes (a reference is a `{ ref: Name }`
 mapping and nothing else; a labeller's `template`/`global_template` is a
 reference or a list of them; a template `condition` is `element_count_gt`,
