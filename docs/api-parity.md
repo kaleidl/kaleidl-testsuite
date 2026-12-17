@@ -50,12 +50,12 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Label | HAVE | `Label(value, reference, hierarchical, sequence_value, position, labeller_id, content_element)` + `global_value` alias; no runtime `element` backref (the Result carries the identity association). |
 | Engine | HAVE | `Engine(profile, labels=None).label(root)`; `result` (Result) and `labels` (id→Label dict); accepts a `Profile` only (the gem also accepts a `Resolver`). |
 | Result | HAVE | `add`, `__iter__`, `__len__`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id` (`engine.result`). |
-| Resolver | PARTIAL | `profile`, `labeller_for_context`, `instance_name_of`, `ancestor_chain` only. |
+| Resolver | HAVE | `profile`, `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`; validates LabelStyle references and labeller contexts at construction. |
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `LABEL_VOCABULARY` — rhoella Fluent semantics (references, selectors, CLDR plural categories). |
 | Sequences | HAVE | `value_for`, `Registry.defaults` / `.lookup`, `BUILTIN_SEQUENCE_SPECS` (34 built-ins: the 15 published, 15 amended, 4 national character sequences), `Formatters`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError`; unknown condition types raise. |
 
-**Counts:** HAVE 10, PARTIAL 1, MISSING 1.
+**Counts:** HAVE 11, PARTIAL 0, MISSING 1.
 
 ## kaleidl-rs — `src/lib.rs` + `src/lml.rs`
 
@@ -69,12 +69,12 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Label | PARTIAL | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id` — no `content_element`; identity association is in `Result`. |
 | Engine | HAVE | `Engine::new(profile, labels) -> Result<Self, Error>`, `label(&tree) -> Result<&mut Self, Error>`, `result() -> &Result`, public `labels: HashMap<String, Label>`; accepts a `Profile` only. |
 | Result | HAVE | `new`, `add`, `iter`, `len`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id`. |
-| Resolver | PARTIAL | `Resolver::new(profile)`, `labeller_index_for_context`, `labeller`, `ancestor_chain`, `profile` — the gem's full accessor set not mirrored. |
+| Resolver | HAVE | `Resolver::new(profile)`, `context_name`, `contexts_with_parent`, `contexts_named`, `lookup_sequence`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `parent_labeller_name`, `profile`; `labeller_index_for_context` returns a profile index dereferenced via `labeller`; validates LabelStyle references and labeller contexts. |
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `label_vocabulary` — rhoella semantics. |
 | Sequences | HAVE | `sequence_value`, `builtin_sequence`, `format_number`, `digits`, `condition_holds`; 34 built-ins. |
 | Errors | HAVE | `Error` enum (`Parse` / `Resolution` / `SequenceExhausted` / `Other`) over `ParseError` / `ResolutionError` / `SequenceExhaustedError`; `LmlError` converts into `Error::Parse`. |
 
-**Counts:** HAVE 9, PARTIAL 2, MISSING 1.
+**Counts:** HAVE 10, PARTIAL 1, MISSING 1.
 
 ## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`)
 
@@ -88,12 +88,12 @@ sequence evaluation and the rhoella catalog renderer are in every port.
 | Label | PARTIAL | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId` — no `contentElement`. |
 | Engine | HAVE | `new Engine(profile, labels?).label(tree) -> this`; `result` getter (Result); public `labels: Map<string, Label>`; accepts a `Profile` only. |
 | Result | HAVE | `add`, iterator, `size`, `length`, `isEmpty`, `labelFor`, `localFor`, `globalFor`, `labelsByElementId`. |
-| Resolver | PARTIAL | `profile`, `labellerForContext`, `instanceNameOf`, `ancestorChain` only. |
+| Resolver | HAVE | `profile`, `labellerForContext`, `contextName`, `contextsWithParent`, `contextsNamed`, `sequenceValue`, `descendantLabeller`, `ancestorChain`, `instanceNameOf`, `parentLabellerName`, `lookupSequence`; validates LabelStyle references and labeller contexts. |
 | Renderer + vocabulary | HAVE | `render`, `resolveMessage`, `ref` / `refs`, `LABEL_VOCABULARY` — rhoella semantics. |
 | Sequences | HAVE | `lookupSequence`, `valueFor`, `DEFAULT_SEQUENCES`, `BUILTIN_SEQUENCE_SPECS` (34), `Formatters`, `SequenceLookup`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError`; profile-shape failures throw `ParseError`; unknown condition types raise. |
 
-**Counts:** HAVE 9, PARTIAL 2, MISSING 1.
+**Counts:** HAVE 10, PARTIAL 1, MISSING 1.
 
 ## kaleidl-ruby — the native runtime gem
 
@@ -124,12 +124,13 @@ sequence registry.
    tables (rs `Profile::style` / `element` / `label`, ts
    `Profile.style` / `element` / `label`, py `Profile.style` /
    `element` / `label`).
-3. **The `Resolver` accessor set is reduced in every port.**
-   `labeller_for_context`, `instance_name_of`, `ancestor_chain` and
-   `profile` are there (rs: `labeller_index_for_context`, `labeller`);
-   `context_name`, `contexts_with_parent`, `contexts_named`,
-   `sequence_value`, `descendant_labeller?`, `parent_labeller_name` and
-   `lookup_sequence` remain reference-only.
+3. **`Resolver` accessor set — closed.** All three ports mirror the gem's
+   resolver accessors (`context_name`, `contexts_with_parent`,
+   `contexts_named`, `sequence_value`, `descendant_labeller`,
+   `parent_labeller_name`, `lookup_sequence`; rs spells the context lookup
+   `labeller_index_for_context` returning a profile index dereferenced via
+   `labeller`), and validate the LabelStyle reference lists and labeller
+   contexts at construction.
 4. **`ContentElement` naming.** Ports name the declared association
    `context` (gem: `label_context`); all three carry the explicit
    `number` the gem's ContentElement does not model (the documented gap
