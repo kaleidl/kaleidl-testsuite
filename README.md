@@ -37,6 +37,20 @@ outputs:
 A conforming engine loads the profile, labels the document tree, and
 reproduces the expected map exactly.
 
+## Built-in definitions (shared SSOT)
+
+[`data/builtins.json`](data/builtins.json) is the runtime-independent
+`mn112-builtins/1` definition shared by every implementation: the 34
+default sequences, the data-driven labeling format rules they render
+(additive tables, positional zeroes, enclosed ranges, CJK compound
+tables, Ethiopic marks), and the default English label vocabulary.
+Each runtime vendors this file byte-identical and loads it; no runtime
+hardcodes its own sequence or format tables. The core reads
+`src/builtins.json`; the TypeScript port builds `src/builtins-data.ts`
+from `src/builtins.json` with `scripts/sync-builtins.mjs`; the Python
+and pure-Ruby ports carry it as `python/kaleidl/builtins.json` and
+`lib/kaleidl/builtins.json`.
+
 ## Profile contract
 
 A profile is a compatibility surface: every runtime's loader, resolver
@@ -333,10 +347,9 @@ sequences amendment (`chinese_ledger`, `chinese_ledger_financial`,
 `georgian`, `ethiopic`) and the four national-tradition character
 sequences (`KatakanaIroha`, `Katakana`, `Hangul`, `ArabicAbjad`). Case
 N draws the run of built-ins starting at `N % 34`, so thirty-four
-consecutive seeds exercise every one of them. The reference
-resolves the published fifteen alone, so its row is skipped for the
-whole run; the other five rows (py, py-pure, rs, ts, ruby) are still
-diffed against each other on every case.
+consecutive seeds exercise every one of them. Every runtime — the
+pure-Ruby reference included — resolves all thirty-four from the shared
+builtins.json definitions.
 
 `--catalog-messages` adds a host label catalog to every case — MN 112
 "Label catalog messages" (metanorma/docs#12). The case carries a third

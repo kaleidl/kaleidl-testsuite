@@ -47,10 +47,8 @@
 # fifteen (the enclosed, positional, letter-numeral and ledger families)
 # and the four national-tradition character sequences (iroha, gojuon,
 # Hangul, abjad).
-# The reference carries the published fifteen alone and cannot resolve
-# the rest, so its row is skipped for the WHOLE run rather than
-# per case: the five current runtimes (py, py-pure, rs, ts, ruby) are
-# still diffed against each other on every one of the thirty-four.
+# Every runtime — the pure-Ruby reference included — resolves all
+# thirty-four from the shared builtins.json definitions.
 #
 # --catalog-messages adds a host label catalog to every case
 # (labels.json, MN 112 "Label catalog messages"): Fluent message
@@ -106,12 +104,6 @@ PYCMD=""
 [ -d "$GEM_DIR" ] || SKIP_GEM="checkout not found: $GEM_DIR"
 [ -n "$SKIP_GEM" ] || have bundle || SKIP_GEM="bundle not on PATH"
 [ -n "$SKIP_GEM" ] || [ -f "$GEM_DIR/Gemfile" ] || SKIP_GEM="no Gemfile in $GEM_DIR"
-# The frozen reference resolves the fifteen published built-ins alone: it
-# has no enclosed, positional, letter-numeral, ledger or
-# national-tradition family, so an
-# amended case is unresolvable there rather than differently labeled.
-[ -n "$SKIP_GEM" ] || [ "$AMENDED" -eq 0 ] || \
-  SKIP_GEM="the 0.1.8 reference carries the fifteen published sequences alone (--amended-sequences needs all thirty-four)"
 
 [ -d "$PY_DIR" ] || SKIP_PY="checkout not found: $PY_DIR"
 if [ -z "$SKIP_PY" ]; then
