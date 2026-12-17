@@ -7,6 +7,10 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- Docs: the `--catalog-messages` fuzzer section describes the
+  generator's catalog edges (unknown variable, cycle, six- and
+  seven-message chains, plural selector); RUNTIME-CONTRACT records the
+  unified LML `isa` spelling and api-parity closes LML loading.
 - `schemas/profile.schema.json` mirrors the shared `data/builtins.json`
   enums — the instance `type` enum is the full `profile_instance_types`
   list and the numbering `format` enum is the `formats` table — and

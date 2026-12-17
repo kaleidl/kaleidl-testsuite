@@ -152,6 +152,9 @@ sequence registry.
    SSOT (mn112-builtins/1): the default sequences, the labeling formats
    they render, and the default English label vocabulary. No runtime
    hardcodes its own sequence tables.
-8. **LML loading.** The gem ships a pure-Ruby LML parser
+8. **LML loading — closed.** The gem ships a pure-Ruby LML parser
    (`Kaleidl::Lml::Parser`); the ports parse through the sealed parsanol
-   LML artifact (same grammar, checksum-pinned).
+   LML artifact (checksum-pinned). Both accept the same realization: the
+   `instance Name < Type` and `Type "Name"` headers and the lutaml-lml
+   `isa Type;` body statement (quoted or bare instance names; a header
+   `< Type` takes precedence, the last `isa` wins).
