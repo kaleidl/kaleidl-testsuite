@@ -43,7 +43,10 @@ sequence instances, in one of the two equally valid realizations of
 MN 112 "Label style realizations":
 
 - **LML** (`.lml`) — the LutaML instance syntax. THE single source of
-  truth: every profile is authored and synced as LML.
+  truth: every profile is authored and synced as LML. The grammar
+  accepts the `instance Name < Type` and `Type "Name"` headers and the
+  lutaml-lml `isa Type;` body statement (quoted or bare instance
+  names); a header `< Type` takes precedence and the last `isa` wins.
 - **YAML** (`.yaml`) — exists for the runtimes' loaders; it is
   machine-verified equivalent to its LML counterpart (the conformance
   implementation, kaleidl-rs, must derive the identical instance data

@@ -362,12 +362,13 @@ catalog, and every labeller template references its designation by
 `{key}` token instead of spelling it out. Each role's assignment form,
 reference form and lone-element form are separate messages, so the
 designation structure a language chooses is drawn per seed — the clause's
-own point. Every reference resolves inside the catalog and every chain
-stays under the engine's nesting bound of five, so a case is always a
-valid catalog: it probes the clause's resolution rather than its error
-paths (an unresolvable reference, a cycle, an unknown variable — corners
-where the runtimes do not yet agree). All six rows run — the reference
-implements the clause too.
+own point. The generator also reaches the clause's edges: an unknown
+variable (`{ $fuzz_missing }`, rendered as the literal sigil in every
+runtime), a six-message chain that renders against the nesting bound, a
+seven-message chain and a cyclic reference pair that every runtime
+refuses alike, and a plural selector whose arms resolve through the CLDR
+cardinal category of `$n` under the catalog's declared `_locale`. All six
+rows run — the reference implements the clause too.
 
 ## Sync
 

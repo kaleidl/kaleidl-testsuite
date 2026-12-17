@@ -57,16 +57,17 @@ of references. Each role's assignment form, reference form and
 lone-element form are separate messages, and which shape a seed draws
 varies per seed: the designation STRUCTURE is language data, which is
 the clause's whole point. Every message a catalog value references
-exists in the catalog and every chain stays under the engine's nesting
-bound. The catalog declares its locale — the reserved `_locale` entry,
-drawn per seed from five languages — and the generator reaches four
-deliberate edge cases: an unknown variable (`{ $fuzz_missing }`, bound
-by no engine — every runtime must render the literal `{$fuzz_missing}`),
+exists in the catalog. The catalog declares its locale — the reserved
+`_locale` entry, drawn per seed from five languages — and the generator
+reaches five deliberate edge cases: an unknown variable (`{ $fuzz_missing }`,
+bound by no engine — every runtime must render the literal `{$fuzz_missing}`),
 on every seventh seed a cyclic reference pair reached through the clause
-designation (every runtime must refuse the case alike), a six-message
-chain that renders against the nesting bound, and — one term message in
-twelve — a plural selector, whose variant arms resolve through the CLDR
-cardinal plural category of `$n` under the catalog's locale.
+designation (every runtime must refuse the case alike), one term message
+in twelve a six-message chain that renders against the nesting bound and
+on every ninth seed a seven-message chain past the bound (refused by
+every runtime alike), and — one term message in twelve — a plural
+selector, whose variant arms resolve through the CLDR cardinal plural
+category of `$n` under the catalog's locale.
 """
 
 from __future__ import annotations
