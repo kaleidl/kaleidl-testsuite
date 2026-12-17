@@ -37,11 +37,10 @@
 # an ALREADY compiled extension (this fuzzer builds the core's bins and
 # never a gem's extension).
 #
-# --explicit-numbers adds explicit element numbers to the trees. The
-# 0.1.8 pure-Ruby reference does not model them, so per case the gem row
-# is skipped when — and only when — that case carries a number; every
-# other runtime is held to the same labels, so a binding that drops the
-# field shows up as the divergence it is.
+# --explicit-numbers adds explicit element numbers to the trees. Every
+# runtime — the pure-Ruby reference included — uses the number verbatim
+# as the element's sequence value and moves the counter for all-digit
+# numbers, so a binding that drops the field shows up as divergence.
 #
 # --amended-sequences draws the labellers' sequences from all thirty-four
 # MN 112 built-ins — the published fifteen, the sequences amendment's
@@ -183,15 +182,9 @@ skip_reason() {
 }
 
 # active_for <case-dir> — the runtimes of THIS case, printed
-# space-separated. A case carrying an explicit number drops the 0.1.8
-# reference, which does not model them (the caller re-derives that note:
-# this runs in a command substitution, so it cannot set a variable).
+# space-separated.
 active_for() {
   for name in $ACTIVE; do
-    if [ "$name" = gem ] && [ "$EXPLICIT" -eq 1 ] && \
-       grep -q '"number"' "$1/tree.json"; then
-      continue
-    fi
     printf '%s ' "$name"
   done
 }
@@ -301,17 +294,7 @@ while [ "$seed" -le "$LAST_SEED" ]; do
   fi
   summary=$(sed 's/^seed [0-9]*: //; s/ -> .*//' "$WORKDIR/gen.log")
 
-  GEM_SKIPPED=""
   ACTIVE_CASE=$(active_for "$CASE_DIR")
-  # active_for runs in a command substitution, so its note is re-derived
-  # here: a case that dropped the reference gem says why.
-  case " $ACTIVE  " in
-    *" gem "*)
-      case " $ACTIVE_CASE " in
-        *" gem "*) ;;
-        *) GEM_SKIPPED="explicit number in case — the 0.1.8 reference does not model them" ;;
-      esac ;;
-  esac
   OKAY=0; FAILED_NAMES=""
   for name in $ACTIVE_CASE; do
     if run_runtime "$name" "$CASE_DIR" \
@@ -391,7 +374,6 @@ while [ "$seed" -le "$LAST_SEED" ]; do
     echo "seed $seed: identical ($LABELED labels, $OKAY runtimes) — $summary"
     IDENTICAL=$((IDENTICAL + 1))
   fi
-  [ -n "$GEM_SKIPPED" ] && echo "  gem skipped: $GEM_SKIPPED"
   seed=$((seed + 1))
 done
 
