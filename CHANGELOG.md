@@ -7,6 +7,11 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `schemas/profile.schema.json` mirrors the shared `data/builtins.json`
+  enums — the instance `type` enum is the full `profile_instance_types`
+  list and the numbering `format` enum is the `formats` table — and
+  `tools/validate_schemas.rb` fails the gate when the schema drifts from
+  the shared data.
 - `schemas/` — the profile, document and expected-map contract as
   versioned JSON Schema (draft 2020-12) artifacts: the `mn112/1` profile
   shape with per-instance-type property constraints, the content-tree
