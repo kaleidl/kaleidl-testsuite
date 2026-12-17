@@ -61,7 +61,7 @@ over the whole vector tree:
 
 | Schema | The format it pins |
 | --- | --- |
-| [`schemas/profile.schema.json`](schemas/profile.schema.json) | the `mn112/1` profile, YAML realization — `schema` + `instances`, each instance exactly `{ name, type, properties }`, with per-type property constraints for `LabelStyle`, `LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence` and `CharacterSequence` |
+| [`schemas/profile.schema.json`](schemas/profile.schema.json) | the `mn112/1` profile, YAML realization — `schema` + `instances`, each instance exactly `{ name, type, properties }`; the `type` and numbering `format` enums mirror `data/builtins.json` (`profile_instance_types`, `formats`), with per-type property constraints for `LabelStyle`, `LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence` and `CharacterSequence` |
 | [`schemas/document.schema.json`](schemas/document.schema.json) | the content-tree document — `{ name, description, root, labels? }`, an element being `{ type, id, context?, number?, definition?, children? }`; also carries the host i18n vocabulary definition (`documents/labels-*.json`) |
 | [`schemas/expected.schema.json`](schemas/expected.schema.json) | the expected labels map — `{ "<element-id>": { assignment, reference } }`: the two label forms, and no others |
 

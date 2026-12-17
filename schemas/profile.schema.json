@@ -199,7 +199,7 @@
           "$ref": "#/$defs/reference"
         },
         "format": {
-          "description": "The engine's numbering format used to render a position; `decimal` unless declared.",
+          "description": "The engine's numbering format used to render a position (`data/builtins.json` formats; `decimal` unless declared).",
           "enum": [
             "decimal",
             "roman_upper",
@@ -273,14 +273,16 @@
       "properties": {
         "name": { "$ref": "#/$defs/nonEmptyString" },
         "type": {
-          "description": "The MN 112 model the instance realizes. A profile carries label-style models only; the content-tree and label models (`ContentElement`, `Label`) are not part of the profile surface.",
+          "description": "The MN 112 model the instance realizes — the shared `data/builtins.json` `profile_instance_types` list.",
           "enum": [
             "LabelStyle",
             "LabelContext",
             "Labeller",
             "LabelTemplate",
             "NumericSequence",
-            "CharacterSequence"
+            "CharacterSequence",
+            "ContentElement",
+            "Label"
           ]
         },
         "properties": {
