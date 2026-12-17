@@ -30,9 +30,9 @@ port.
 | LML loading | `Kaleidl::Lml::Parser.parse`, `Lml::Document`, `Lml::Instance` | `lib/kaleidl/lml/` |
 | Profile | `Kaleidl::Profile` — `style`, lookups `labeller` / `labeller_by_id` / `context` / `template` / `sequence` / `element` / `label`, listings `labeller_names` / `context_names` / `template_names` / `sequence_names` | `lib/kaleidl/profile.rb` |
 | Core models | `LabelStyle`, `LabelContext`, `Labeller` (+`first_template`), `LabelTemplate` (+`conditional?`), `LabelContextCondition` (+`evaluate(count)` for `element_count_gt/eq/lt`, raises `Kaleidl::Error` on an unknown type), `NumericSequence`, `CharacterSequence` (both +`value_for_position`) — typed lutaml-model classes with hash mappings | `lib/kaleidl/label_style.rb`, `label_context.rb`, `labeller.rb`, `label_template.rb`, `label_context_condition.rb`, `numeric_sequence.rb`, `character_sequence.rb` |
-| Content element | `ContentElement` — `id`, `type`, `label_context`, `children`, `definition`; `add_child`, depth-first `each` | `lib/kaleidl/content_element.rb` |
+| Content element | `ContentElement` — `id`, `type`, `label_context`, `children`, `definition`, `number`; `add_child`, depth-first `each` | `lib/kaleidl/content_element.rb` |
 | Label | `Label` — `value` (assignment), `global_value` (reference), `hierarchical`, `sequence_value`, `position`, `labeller_id`, `content_element`, runtime `element` accessor | `lib/kaleidl/label.rb` |
-| Sequences | `Sequences.value_for(sequence, position, lookup:)`; `Sequences::Registry.defaults` / `.lookup` (15 built-ins); `Sequences::Formatters.format` / `roman` / `alpha` / `arabic_indic` / `east_asian` | `lib/kaleidl/sequences.rb`, `sequences/registry.rb`, `sequences/formatters.rb` |
+| Sequences | `Sequences.value_for(sequence, position, lookup:)`; `Sequences::Registry.defaults` / `.lookup` (34 built-ins from the shared `builtins.json`); `Kaleidl::Builtins`; `Sequences::Formatters.format` / `roman` / `alpha` / `arabic_indic` / `east_asian` | `lib/kaleidl/sequences.rb`, `sequences/registry.rb`, `sequences/formatters.rb` |
 | Engine | `Runtime::Engine.new(profile_or_resolver, labels:)`, `#label(root)` (alias `label_document`), `result` / `resolved` readers, `Entry` struct | `lib/kaleidl/runtime/engine.rb` |
 | Result | `Runtime::Result` — `Enumerable`: `add`, `each`, `size`, `empty?`, `label_for(element)`, `local_for(element)`, `global_for(element)`, `labels_by_element_id` | `lib/kaleidl/runtime/result.rb` |
 | Resolver | `Runtime::Resolver` — `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller?`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`, `profile` | `lib/kaleidl/runtime/resolver.rb` |
@@ -47,9 +47,9 @@ port.
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LmlError`, `LML_ARTIFACT_CHECKSUM` through the sealed parsanol `lml` artifact. |
 | Profile | HAVE | `Profile(instances)` over `Instance(name, type, properties)` dataclasses; `style` property and the typed lookups + listings (`labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `element`, `label`, `labeller_names`, `context_names`, `template_names`, `sequence_names`). |
 | Core models | MISSING | No typed model classes; `Instance.properties` with `ref` / `refs` helpers. |
-| ContentElement | HAVE | `Element(type, id, context, children, definition, number)` dataclass — `add_child`, depth-first `each`; field named `context` for the gem's `label_context`; carries the explicit `number`. |
+| ContentElement | HAVE | `Element(type, id, context, children, definition, number)` dataclass — `add_child`, depth-first `each`; `context` field with the `label_context` property alias; carries the explicit `number`. |
 | Label | HAVE | `Label(value, reference, hierarchical, sequence_value, position, labeller_id, content_element)` + `global_value` alias; no runtime `element` backref (the Result carries the identity association). |
-| Engine | HAVE | `Engine(profile, labels=None).label(root)`; `result` (Result) and `labels` (id→Label dict); accepts a `Profile` only (the gem also accepts a `Resolver`). |
+| Engine | HAVE | `Engine(profile_or_resolver, labels=None).label(root)`; `result` (Result), `labels` (id→Label dict), `resolved`; accepts a `Profile` or an existing `Resolver`. |
 | Result | HAVE | `add`, `__iter__`, `__len__`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id` (`engine.result`). |
 | Resolver | HAVE | `profile`, `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`; validates LabelStyle references and labeller contexts at construction. |
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `LABEL_VOCABULARY` — rhoella Fluent semantics (references, selectors, CLDR plural categories). |
@@ -66,9 +66,9 @@ port.
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `profile_from_lml_tree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM`, `LmlError` (`src/lml.rs`). |
 | Profile | HAVE | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four `*_names` listings. |
 | Core models | MISSING | No typed model classes; `Instance { name, instance_type, properties }` with `ref_`, `refs`, `prop_str`, `pattern`, `condition`. |
-| ContentElement | HAVE | `pub struct Element { etype, id, context, definition, number, children }` — `add_child`, `iter` (`DepthFirst`); field named `etype` for `type`; carries the explicit `number`. |
+| ContentElement | HAVE | `pub struct Element { etype, id, context, definition, number, children }` — `add_child`, `iter` (`DepthFirst`); field named `etype` for `type`, with the `label_context()` accessor; carries the explicit `number`. |
 | Label | HAVE | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`, `content_element`; identity association is in `Result`. |
-| Engine | HAVE | `Engine::new(profile, labels) -> Result<Self, Error>`, `label(&tree) -> Result<&mut Self, Error>`, `result() -> &Result`, public `labels: HashMap<String, Label>`; accepts a `Profile` only. |
+| Engine | HAVE | `Engine::new<R: IntoResolver>(profile_or_resolver, labels) -> Result<Self, Error>`, `label(&tree) -> Result<&mut Self, Error>`, `result() -> &Result`, `resolved() -> &Resolver`, public `labels: HashMap<String, Label>`; accepts a `Profile` or an existing `Resolver`. |
 | Result | HAVE | `new`, `add`, `iter`, `len`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id`. |
 | Resolver | HAVE | `Resolver::new(profile)`, `context_name`, `contexts_with_parent`, `contexts_named`, `lookup_sequence`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `parent_labeller_name`, `profile`; `labeller_index_for_context` returns a profile index dereferenced via `labeller`; validates LabelStyle references and labeller contexts. |
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `label_vocabulary` — rhoella semantics. |
@@ -85,9 +85,9 @@ port.
 | LML loading | HAVE | `profileFromLmlTree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM` (`src/lml.ts`); `loadLml` / `loadLmlFile` (async, wasm) via `src/node-loaders.ts`. |
 | Profile | HAVE | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four name getters; `instances`. |
 | Core models | MISSING | No typed model classes; `Instance` interface (`name`, `type`, `properties`) with `ref` / `refs` helpers. |
-| ContentElement | HAVE | `Element` class (`type`, `id`, `context`, `children`, `definition`, `number`) — `addChild`, iterable (`Symbol.iterator`); no `label_context` alias; carries the explicit `number`. |
+| ContentElement | HAVE | `Element` class (`type`, `id`, `context`, `children`, `definition`, `number`) — `addChild`, iterable (`Symbol.iterator`); constructor `labelContext` init and `labelContext` getter/setter alias; carries the explicit `number`. |
 | Label | HAVE | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId`, `contentElement`. |
-| Engine | HAVE | `new Engine(profile, labels?).label(tree) -> this`; `result` getter (Result); public `labels: Map<string, Label>`; accepts a `Profile` only. |
+| Engine | HAVE | `new Engine(profileOrResolver, labels?).label(tree) -> this`; `result` getter (Result), `resolved`; public `labels: Map<string, Label>`; accepts a `Profile` or an existing `Resolver`. |
 | Result | HAVE | `add`, iterator, `size`, `length`, `isEmpty`, `labelFor`, `localFor`, `globalFor`, `labelsByElementId`. |
 | Resolver | HAVE | `profile`, `labellerForContext`, `contextName`, `contextsWithParent`, `contextsNamed`, `sequenceValue`, `descendantLabeller`, `ancestorChain`, `instanceNameOf`, `parentLabellerName`, `lookupSequence`; validates LabelStyle references and labeller contexts. |
 | Renderer + vocabulary | HAVE | `render`, `resolveMessage`, `ref` / `refs`, `LABEL_VOCABULARY` — rhoella semantics. |
