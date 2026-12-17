@@ -151,6 +151,55 @@ def relative(path)
   path.delete_prefix("#{ROOT}/")
 end
 
+BUILTINS_PATH = File.join(ROOT, "data", "builtins.json")
+BUILTINS_FORMAT_KINDS = %w[decimal additive bijective_alpha positional enclosed cjk ethiopic].freeze
+
+def validate_builtins(path)
+  data = JSON.parse(File.read(path))
+  problems = []
+  required = %w[schema profile_schema profile_instance_types formats sequences label_vocabulary]
+  (required - data.keys).each { |key| problems << "missing top-level key #{key}" }
+  problems << "schema must be mn112-builtins/1" unless data["schema"] == "mn112-builtins/1"
+  problems << "profile_schema must be mn112/1" unless data["profile_schema"] == "mn112/1"
+  formats = data["formats"].is_a?(Hash) ? data["formats"] : {}
+  sequences = data["sequences"].is_a?(Hash) ? data["sequences"] : {}
+  problems << "expected 34 sequences, got #{sequences.size}" unless sequences.size == 34
+  sequences.each do |name, spec|
+    props = spec["properties"] || {}
+    case spec["type"]
+    when "NumericSequence"
+      fmt = props["format"] || "decimal"
+      problems << "sequence #{name} uses undefined format #{fmt}" unless formats.key?(fmt)
+    when "CharacterSequence"
+      chars = props["characters"]
+      unless chars.is_a?(Array) && !chars.empty? && chars.all? { |c| c.is_a?(String) }
+        problems << "sequence #{name} needs a non-empty characters list"
+      end
+    else
+      problems << "sequence #{name} has unknown type #{spec['type'].inspect}"
+    end
+  end
+  formats.each do |name, spec|
+    kind = spec["kind"]
+    problems << "format #{name} has unknown kind #{kind.inspect}" unless BUILTINS_FORMAT_KINDS.include?(kind)
+    if %w[additive].include?(kind) && !spec["table"].is_a?(Array)
+      problems << "additive format #{name} needs a table"
+    end
+    if kind == "enclosed" && !spec["ranges"].is_a?(Array)
+      problems << "enclosed format #{name} needs ranges"
+    end
+  end
+  vocabulary = data["label_vocabulary"]
+  unless vocabulary.is_a?(Hash) && vocabulary.values.all? { |v| v.is_a?(String) }
+    problems << "label_vocabulary must map keys to string patterns"
+  end
+  instances = data["profile_instance_types"]
+  unless instances.is_a?(Array) && instances.all? { |t| t.is_a?(String) }
+    problems << "profile_instance_types must be a string list"
+  end
+  problems
+end
+
 paths = ARGV.grep_v(/\A-/)
 files = targets(paths)
 schemers = CLASSES.map do |_class_name, spec|
@@ -174,6 +223,15 @@ schema_failures = CLASSES.map { |_name, spec| spec[:schema] }.uniq.sort.sum do |
 end
 
 failures = 0
+builtins_problems = validate_builtins(BUILTINS_PATH)
+if builtins_problems.empty?
+  puts "PASS  data/builtins.json (mn112-builtins/1 shared definitions)"
+else
+  failures += 1
+  puts "FAIL  data/builtins.json (mn112-builtins/1 shared definitions)"
+  builtins_problems.each { |problem| puts "      #{problem}" }
+end
+
 files.each do |path, class_name|
   spec = CLASSES.fetch(class_name)
   label = "#{relative(path)} (#{spec[:what]})"
