@@ -131,18 +131,22 @@ sequence registry.
    `labeller_index_for_context` returning a profile index dereferenced via
    `labeller`), and validate the LabelStyle reference lists and labeller
    contexts at construction.
-4. **`ContentElement` naming.** Ports name the declared association
-   `context` (gem: `label_context`); all three carry the explicit
-   `number` the gem's ContentElement does not model (the documented gap
-   of the frozen reference in `tools/runners/runner_gem.rb`, skipped by
-   the fuzzer's explicit-number cases).
+4. **`ContentElement` naming — alias added.** Ports expose the declared
+   association as `context` and now also as the gem's `label_context`
+   (rs `Element::label_context()`, py `Element.label_context` property,
+   ts `Element.labelContext` getter/setter and constructor init). All
+   three also carry the explicit `number` the gem's ContentElement does
+   not model (the documented gap of the frozen reference in
+   `tools/runners/runner_gem.rb`, skipped by the fuzzer's explicit-number
+   cases).
 5. **`Label.content_element` — closed.** All three ports carry the labeled
    element id (`content_element` in py and rs, `contentElement` in ts); the
    gem's runtime `element` backref is replaced in every port by the Result
    identity lookup.
-6. **Engine inputs.** The gem accepts a `Profile` or a `Runtime::Resolver`;
-   each port takes a `Profile` and constructs the resolver internally.
-   The gem's `resolved` reader is exposed by py only.
+6. **Engine inputs — closed.** All three ports accept a `Profile` or an
+   existing `Resolver` (rs `IntoResolver`, ts `Engine(profile | resolver)`,
+   py `Engine(profile | resolver)`) and expose the resolver (rs
+   `Engine::resolved()`, ts `engine.resolved`, py `engine.resolved`).
 7. **Built-in sequences.** The reference gem's registry carries the
    fifteen published built-ins; the conformance ports carry thirty-four
    (the fifteen, the fifteen amended families, and the four
