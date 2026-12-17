@@ -47,9 +47,10 @@ tables, Ethiopic marks), and the default English label vocabulary.
 Each runtime vendors this file byte-identical and loads it; no runtime
 hardcodes its own sequence or format tables. The core reads
 `src/builtins.json`; the TypeScript port builds `src/builtins-data.ts`
-from `src/builtins.json` with `scripts/sync-builtins.mjs`; the Python
-and pure-Ruby ports carry it as `python/kaleidl/builtins.json` and
-`lib/kaleidl/builtins.json`.
+from `src/builtins.json` with `scripts/sync-builtins.mjs` (and its build
+checks the sync); the Python and pure-Ruby ports carry it as
+`python/kaleidl/builtins.json` and `lib/kaleidl/builtins.json`. The
+suite's schema gate validates `data/builtins.json` as well.
 
 ## Profile contract
 
