@@ -173,13 +173,14 @@ The shape is published as
 [`schemas/expected.schema.json`](schemas/expected.schema.json).
 
 A conforming runtime loads the profile, labels the document tree, and
-reproduces the map exactly. The nineteen vector runs (seventeen trees;
+reproduces the map exactly. The twenty vector runs (eighteen trees;
 `vocab-tree` and `mn112a-tree` each also run against `labels-fr.json`)
 are enumerated in the README: `golden-tree`, `multi-annex-tree`,
 `list-levels-tree`, `directives-rules-tree`, `vocab-tree`, `mn112a-tree`,
 `sequences-tree`, `zoo-tree`, `gb-tree`, `gb-terms-tree`, `jis-tree`,
 `explicit-number-tree`, `ledger-financial-tree`, `i18n-sota-tree`,
-`cldr-plurals-tree`, `numerals-2-tree` and `mixed-join-tree`.
+`cldr-plurals-tree`, `numerals-2-tree`, `mixed-join-tree` and
+`parent-separator-tree`.
 
 ## Generation
 

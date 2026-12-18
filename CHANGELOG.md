@@ -7,6 +7,14 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- The `parent-separator` vector set (`parent_separator_label_style`,
+  `parent-separator-tree`): `Labeller.parent_separator` joins figures
+  and subfigures to their parent's path with a hyphen ("1-1", "1-1-1",
+  "A-1-1") while subclauses and annex clauses stay dotted, and a
+  labeller without it keeps the default join. The profile schema
+  accepts the property, and the contract workflow pins kaleidl-rs
+  8894f9a, the reference revision that implements it
+  (kaleidl/kaleidl-rs#61).
 - `tools/parity.sh` accepts an optional fifth `<kaleidl-ruby>` checkout
   and reports its vector diff and rspec suite in the parity matrix
   (prebuilt-extension posture, like the fuzzer); it also discovers a
