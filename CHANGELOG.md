@@ -7,6 +7,10 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `tools/parity.sh` accepts an optional fifth `<kaleidl-ruby>` checkout
+  and reports its vector diff and rspec suite in the parity matrix
+  (prebuilt-extension posture, like the fuzzer); it also discovers a
+  sibling rhoella-cldr data package for `RHOELLA_CLDR_DATA`.
 - CI: the contract workflow pins kaleidl-rs 958b253 (the unified LML
   grammar with `isa` body statements, negative integers,
   definition-only attribute shorthand, integer array items and spaced
