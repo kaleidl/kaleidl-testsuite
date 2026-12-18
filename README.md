@@ -277,10 +277,11 @@ pure-Ruby implementation (run under its bundle, `bundle exec ruby`):
 The vector corpus pins the contract on hand-written documents; the
 fuzzer hunts for disagreements everywhere else. `tools/fuzz.sh`
 generates seeded cases and labels each one with every runtime it can
-find in the five checkouts, then diffs the label maps pairwise — four
-independent implementations of one language (the Rust core, the
-pure-Ruby reference, the pure-Python port and the TypeScript port),
-differentially tested on generated inputs. The Python port is run
+find in the five checkouts, then diffs the label maps pairwise — five
+implementations of one language across six runtime rows (the pure-Ruby
+reference, the Rust core, the Python port native and pure, the
+TypeScript port and the native Ruby runtime), differentially tested on
+generated inputs. The Python port is run
 twice, once on its PyO3 extension and once on `KALEIDL_PURE=1`: that
 row re-tests the core through its binding, which is how a binding that
 drops a field would surface.
