@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "12600bde9dd6981863d11c86e696b46031cde2dd"
+  KALEIDL_RS_REF: "958b253dd407779bddc37b4c7f6f5687e566ba83"
 
 on:
   push:
