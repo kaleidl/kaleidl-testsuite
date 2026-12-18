@@ -1,36 +1,50 @@
 #!/usr/bin/env bash
 # tools/parity.sh — the mutual-parity runner (kaleidl/kaleidl#28 item 3):
-# vector consistency plus the golden parity suite for the Ruby reference
-# and the three ports, in one command.
+# vector consistency plus the golden parity suite for the Ruby reference,
+# the three ports and (optionally) the native Ruby runtime, in one command.
 #
-#   tools/parity.sh [--strict] <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts>
+#   tools/parity.sh [--strict] <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]
 #
 # Verdict: a failing test suite in a non-skipped runtime fails the run
 # (exit 1), always. A byte-different vendored vectors/ tree is DIFF in
 # the matrix but only a WARN (exit 0): ports vendor at pinned v-tags and
 # are expected to sit one tag behind until their TESTSUITE_REF moves;
 # pass --strict to turn drift into failure (release-gate posture). A
-# missing toolchain (no bundle/cargo/npm, no venv with pytest) reports
-# SKIP with the reason and does not affect the verdict. The gem is the
-# generating reference: it has no vendored copy (n/a). Commands run in
-# the given checkouts and write only their own build artifacts.
+# missing toolchain (no bundle/cargo/npm, no venv with pytest, no
+# prebuilt kaleidl-ruby extension) reports SKIP with the reason and does
+# not affect the verdict. The gem is the generating reference: it has no
+# vendored copy (n/a). Commands run in the given checkouts and write only
+# their own build artifacts.
 set -u
 
 if [ "${1:-}" = "--strict" ]; then STRICT=1; shift; else STRICT=0; fi
-if [ "$#" -ne 4 ]; then
-  echo "usage: tools/parity.sh [--strict] <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts>" >&2
+if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
+  echo "usage: tools/parity.sh [--strict] <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]" >&2
   exit 2
 fi
 GEM_DIR=$1
 PY_DIR=$2
 RS_DIR=$3
 TS_DIR=$4
+RUBY_DIR=${5:-}
 SUITE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORKDIR=$(mktemp -d) || exit 2
 trap 'rm -rf "$WORKDIR"' EXIT HUP INT TERM
 FAILURES=0
 DRIFT=0
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# The native runtime's CLDR plural specs read the sealed rhoella-cldr
+# data package through RHOELLA_CLDR_DATA; locate a sibling checkout when
+# the caller did not point the variable at one.
+if [ -z "${RHOELLA_CLDR_DATA:-}" ]; then
+  for candidate in \
+    "$SUITE_DIR/../rhoella-cldr/data" \
+    "$SUITE_DIR/../../rhoella/rhoella-cldr/data" \
+    "$SUITE_DIR/../../rhoella-cldr/data"; do
+    if [ -d "$candidate" ]; then export RHOELLA_CLDR_DATA="$candidate"; break; fi
+  done
+fi
 
 # check_vectors <name> <dir> — diff a vendored vectors/ tree against this
 # checkout; prints the matrix verdict. (Runs in a command-substitution
@@ -104,6 +118,28 @@ R=""
 run_or_skip ts "$TS_DIR" "$R" npm test
 TS_V=$VERDICT; TS_NOTE=$NOTE
 
+# ---- ruby (the native runtime gem) -------------------------------------------
+# The native runtime needs its compiled magnus extension — the runner
+# never builds it (bundle exec rake compile builds it in the checkout).
+if [ -z "$RUBY_DIR" ]; then
+  VEC_RUBY="-"
+  RUBY_V=SKIP; RUBY_NOTE="checkout not given (optional fifth argument)"
+else
+  VEC_RUBY=$(check_vectors ruby "$RUBY_DIR")
+  R=""
+  [ -d "$RUBY_DIR" ] || R="checkout not found: $RUBY_DIR"
+  [ -n "$R" ] || have bundle || R="bundle not on PATH"
+  if [ -z "$R" ]; then
+    abi=$(ruby -e 'print RUBY_VERSION.split(".").take(2).join(".")' 2>/dev/null || true)
+    if ! { ls "$RUBY_DIR"/lib/kaleidl/"$abi"/kaleidl_ruby.* >/dev/null 2>&1 || \
+           ls "$RUBY_DIR"/lib/kaleidl/kaleidl_ruby.* >/dev/null 2>&1; }; then
+      R="extension not built in $RUBY_DIR (run bundle exec rake compile)"
+    fi
+  fi
+  run_or_skip ruby "$RUBY_DIR" "$R" bundle exec rspec
+  RUBY_V=$VERDICT; RUBY_NOTE=$NOTE
+fi
+
 # ---- matrix ------------------------------------------------------------------
 [ -e "$WORKDIR/drift" ] && DRIFT=1
 echo
@@ -113,6 +149,7 @@ printf '%-8s %-34s %-6s %s\n' gem "$VEC_GEM" "$GEM_V" "$GEM_NOTE"
 printf '%-8s %-34s %-6s %s\n' py "$VEC_PY" "$PY_V" "$PY_NOTE"
 printf '%-8s %-34s %-6s %s\n' rs "$VEC_RS" "$RS_V" "$RS_NOTE"
 printf '%-8s %-34s %-6s %s\n' ts "$VEC_TS" "$TS_V" "$TS_NOTE"
+printf '%-8s %-34s %-6s %s\n' ruby "$VEC_RUBY" "$RUBY_V" "$RUBY_NOTE"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "overall: FAIL ($FAILURES failing suite(s))"

@@ -5,8 +5,10 @@
 #     [--amended-sequences] [--catalog-messages] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
-# Four independent implementations of one language, differentially
-# tested on generated inputs. For every seed 1..N the generator
+# Five implementations across six runtime rows — the pure-Ruby
+# reference, the Python port (native and pure), the Rust core, the
+# TypeScript port and the native Ruby runtime — differentially tested
+# on generated inputs. For every seed 1..N the generator
 # (tools/gen_fuzz_case.py) derives ONE case — an mn112/1 profile plus a
 # content tree — and each runtime labels it through its own runner
 # (tools/runners/). The label maps (element id -> {assignment,

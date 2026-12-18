@@ -11,7 +11,7 @@ equivalent entry point:
 - **MISSING** — absent from the port's public surface.
 
 Run the behavioral half of the contract with the mutual-parity runner:
-`tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts>`.
+`tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]`.
 Differential fuzzing lives in `tools/fuzz.sh`.
 
 Port revisions audited: kaleidl 0.1.9 (the reference gem, published line
