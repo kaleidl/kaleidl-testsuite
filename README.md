@@ -250,6 +250,13 @@ key by element id with `assignment` and `reference` forms.
   `hierarchical_separator = " "`; the clause template is the `%h`
   hierarchical-path placeholder; the clause labeller keeps the default
   `.` separator.
+- `parent-separator-tree` (`parent_separator_label_style`) —
+  `Labeller.parent_separator`: figures and subfigures join their
+  parent's path with a hyphen (`1-1`, `1-1-1`, `2-2-1`; `A-1`, `A-1-1`
+  in an annex, `A-2` inside an annex clause) while subclauses and annex
+  clauses stay `1.1` and `A.1`. The table pair declares nothing and
+  keeps the default join (`1.1-1`). The reference form of the assets is
+  the `%h` path, pinning the hierarchical label.
 
 ## Tools
 

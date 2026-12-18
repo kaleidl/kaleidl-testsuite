@@ -146,6 +146,10 @@
           "description": "MN 112 Labeller#hierarchical_separator: the separator written between this labeller's value and a descendant element's value when the hierarchical path extends it (default \".\"). A lettered-part labeller declares \" \" for the mixed ancestor join \"A 1.1\".",
           "type": "string"
         },
+        "parent_separator": {
+          "description": "Labeller#parent_separator: the separator written between the parent's hierarchical path and this labeller's own value, overriding the parent's hierarchical_separator. An asset labeller declares \"-\" for \"1-1\" under a clause whose subclauses stay \"1.1\".",
+          "type": "string"
+        },
         "definition": { "$ref": "#/$defs/nonEmptyString" }
       }
     },

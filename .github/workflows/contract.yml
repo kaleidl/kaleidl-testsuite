@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "958b253dd407779bddc37b4c7f6f5687e566ba83"
+  KALEIDL_RS_REF: "8894f9a0b5f077ba337d7fcef150df6278a55919"
 
 on:
   push:
@@ -91,4 +91,5 @@ jobs:
           regen "$W/vectors/profiles/cldr_plurals_label_style.lml" "$W/vectors/documents/cldr-plurals-tree.json" cldr-plurals-tree-labels.json "$W/vectors/documents/cldr-plurals-labels.json"
           regen "$W/vectors/profiles/i18n_sota_label_style.lml" "$W/vectors/documents/i18n-sota-tree.json" i18n-sota-tree-labels.json "$W/vectors/documents/i18n-sota-labels.json"
           regen "$W/vectors/profiles/mixed_join_label_style.lml" "$W/vectors/documents/mixed-join-tree.json" mixed-join-tree-labels.json ""
+          regen "$W/vectors/profiles/parent_separator_label_style.lml" "$W/vectors/documents/parent-separator-tree.json" parent-separator-tree-labels.json ""
           diff -r /tmp/regen vectors/expected
