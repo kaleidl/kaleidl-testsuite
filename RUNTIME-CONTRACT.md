@@ -217,8 +217,8 @@ re-syncing from a published tag of this repository.
 
 ## Versioning
 
-- `VERSION` — the current suite version (`0.1.7` at this snapshot).
-- Tags — `v`-prefixed (`v0.1.7`), annotated, one per content tranche.
+- `VERSION` — the current suite version (`0.1.8` at this snapshot).
+- Tags — `v`-prefixed (`v0.1.8`), annotated, one per content tranche.
 - Consumers pin a tag (`TESTSUITE_REF`) and bump it deliberately with
   each adopted tranche; a tag is immutable once published.
 - Content flows from the kaleidl/kaleidl monorepo (the generating

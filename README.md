@@ -394,13 +394,11 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.7`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`a8be967`, the mixed-join tranche):
-`Labeller.hierarchical_separator` and the `%h` hierarchical-path
-placeholder join the language (MN 112 "Hierarchical paths"), so a
-lettered part's clause chain reads "A 1", "A 1.1". It adds the
-`mixed-join-tree` set — the part labeller declaring `" "`, the clause
-template `%h`. The
+this snapshot is `v0.1.8`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`a20c5be`, the parent-separator tranche):
+`Labeller.parent_separator` joins a figure or subfigure to its parent's
+path, so it reads "1-1", "1-1-1", "A-1-1" while clauses stay dotted. It
+adds the `parent-separator-tree` set. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`. The contract
 workflow pins the conformance reference revision in `KALEIDL_RS_REF`
