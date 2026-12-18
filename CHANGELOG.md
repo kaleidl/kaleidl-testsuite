@@ -7,6 +7,10 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `vectors/profiles/isa_syntax_label_style.{lml,yaml}` — the ISO/IEC
+  profile in the unified grammar's `isa` body-statement spelling; the
+  contract workflow checks realization equivalence and golden-tree label
+  parity for it.
 - `tools/parity.sh` accepts an optional fifth `<kaleidl-ruby>` checkout
   and reports its vector diff and rspec suite in the parity matrix
   (prebuilt-extension posture, like the fuzzer); it also discovers a
