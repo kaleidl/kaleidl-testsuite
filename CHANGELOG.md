@@ -7,11 +7,11 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
-- CI: the contract workflow pins kaleidl-rs 12600bd (the unified LML
+- CI: the contract workflow pins kaleidl-rs 958b253 (the unified LML
   grammar with `isa` body statements, negative integers,
-  definition-only attribute shorthand and integer array items); all
-  profile pairs, labeller coverage and expected-map regenerations were
-  re-verified against it.
+  definition-only attribute shorthand, integer array items and spaced
+  `ref:` tokens); all profile pairs, labeller coverage and expected-map
+  regenerations were re-verified against it.
 - Docs: the `--catalog-messages` fuzzer section describes the
   generator's catalog edges (unknown variable, cycle, six- and
   seven-message chains, plural selector); RUNTIME-CONTRACT records the
