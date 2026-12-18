@@ -93,3 +93,11 @@ jobs:
           regen "$W/vectors/profiles/mixed_join_label_style.lml" "$W/vectors/documents/mixed-join-tree.json" mixed-join-tree-labels.json ""
           regen "$W/vectors/profiles/parent_separator_label_style.lml" "$W/vectors/documents/parent-separator-tree.json" parent-separator-tree-labels.json ""
           diff -r /tmp/regen vectors/expected
+      - name: ISA-spelling profile parity — golden tree labels identical
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          ../kaleidl-rs/target/release/gen_vectors \
+            vectors/profiles/isa_syntax_label_style.lml \
+            vectors/documents/golden-tree.json /tmp/isa-golden-labels.json ""
+          diff /tmp/isa-golden-labels.json vectors/expected/golden-tree-labels.json

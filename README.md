@@ -25,6 +25,12 @@ outputs:
   with the conformance reference:
   `cargo run --bin check_realization -- <profile.lml> <profile.yaml>`
   (the Ruby `tools/check_realization.rb` remains as a legacy cross-check).
+- **The `isa` body-statement spelling is pinned.**
+  `vectors/profiles/isa_syntax_label_style.lml` writes the ISO/IEC style
+  with `instance "Name" { isa Type; ... }` bodies (its YAML realization is
+  the same instance data); the contract checks the pair is equivalent and
+  that its labels on `golden-tree.json` equal
+  `vectors/expected/golden-tree-labels.json`.
 - `vectors/documents/golden-tree.json` — the MN 112 worked golden
   document: an element tree with `type`, `id`, optional `context`
   (label-context name) and `children`.
