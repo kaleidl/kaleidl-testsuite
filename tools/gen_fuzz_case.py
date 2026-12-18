@@ -25,10 +25,9 @@ reproducible from its seed alone (`tools/fuzz.sh` saves the case under
 `fuzz-failures/<seed>/` for exactly that).
 
 `--explicit-numbers` adds the explicit `number` stress (~15% of
-clauses carry one). It is opt-in because the pure-Ruby reference gem
-(0.1.8, the frozen original implementation) does not implement
-explicit element numbers — see `tools/fuzz.sh` for how that gap is
-reported rather than hidden.
+clauses carry one). It is opt-in so the default corpus keeps the base
+label shape; every runtime — the pure-Ruby reference included —
+carries explicit element numbers.
 
 `--amended-sequences` draws the labellers' sequences from all
 thirty-four MN 112 built-in default sequences — the published spec's
@@ -42,9 +41,9 @@ Case N draws the run of `BUILTIN_SEQUENCES` that starts at index
 built-in; a custom sequence instance reaches an amended built-in
 through `base_sequence`, because the profile schema's `format` enum
 names the published formats alone.
-It is opt-in for the same reason as `--explicit-numbers`: the reference
-gem carries the published fifteen alone, and `tools/fuzz.sh` drops that
-runtime for the whole run rather than per case.
+It is opt-in like `--explicit-numbers`; every runtime — the pure-Ruby
+reference included — resolves all thirty-four from the shared
+`builtins.json` definitions.
 
 `--catalog-messages` writes a third file, `OUTDIR/labels.json` — a host
 label catalog for MN 112 "Label catalog messages" (metanorma/docs#12)
@@ -1018,12 +1017,10 @@ def main(argv=None):
                         help="where to write profile.yaml, tree.json and "
                              "(under --catalog-messages) labels.json")
     parser.add_argument("--explicit-numbers", action="store_true",
-                        help="add explicit element numbers (the reference "
-                             "gem 0.1.8 does not implement them)")
+                        help="add explicit element numbers to the trees")
     parser.add_argument("--amended-sequences", action="store_true",
-                        help="draw the sequences from all thirty MN 112 "
-                             "built-ins (the reference gem carries the "
-                             "published fifteen alone)")
+                        help="draw the sequences from all thirty-four "
+                             "MN 112 built-ins")
     parser.add_argument("--catalog-messages", action="store_true",
                         help="add a host label catalog (labels.json) of "
                              "Fluent message patterns — { $n }, { $pn }, "
