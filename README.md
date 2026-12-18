@@ -395,4 +395,7 @@ lettered part's clause chain reads "A 1", "A 1.1". It adds the
 `mixed-join-tree` set — the part labeller declaring `" "`, the clause
 template `%h`. The
 full contract (layout, mn112/1 profile schema, vector formats,
-consumption rules) is specified in `RUNTIME-CONTRACT.md`.
+consumption rules) is specified in `RUNTIME-CONTRACT.md`. The contract
+workflow pins the conformance reference revision in `KALEIDL_RS_REF`
+(`.github/workflows/contract.yml`) and re-proves every profile pair,
+labeller coverage and expected map against it.

@@ -28,8 +28,9 @@ bundle exec ruby tools/coverage.rb <profile.yaml> <documents-dir>
 The same guarantees are enforced by the core's bins (`cargo run --bin
 gen_vectors|check_realization|coverage`), which supersede them. CI
 (`contract.yml`) re-proves all three against a pinned revision of the
-reference gem: realization equivalence over every profile pair, coverage
-over every profile, and byte-identical regeneration of every expected map.
+conformance reference (kaleidl-rs, `KALEIDL_RS_REF`): realization
+equivalence over every profile pair, coverage over every profile, and
+byte-identical regeneration of every expected map.
 
 ## Fuzzing
 
