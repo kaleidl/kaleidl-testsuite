@@ -7,6 +7,8 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- CI: the contract workflow pins kaleidl-rs f4194ae (the
+  parent-separator core at testsuite v0.1.8).
 - `vectors/profiles/isa_syntax_label_style.{lml,yaml}` — the ISO/IEC
   profile in the unified grammar's `isa` body-statement spelling; the
   contract workflow checks realization equivalence and golden-tree label
