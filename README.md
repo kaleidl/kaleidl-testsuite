@@ -400,11 +400,12 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.8`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`a20c5be`, the parent-separator tranche):
-`Labeller.parent_separator` joins a figure or subfigure to its parent's
-path, so it reads "1-1", "1-1-1", "A-1-1" while clauses stay dotted. It
-adds the `parent-separator-tree` set. The
+this snapshot is `v0.1.9`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`f4194ae`, the parent-separator tranche):
+the `parent-separator-tree` set pins `Labeller.parent_separator`, and
+the new `isa_syntax_label_style` profile pair writes the ISO/IEC style in
+the unified LML grammar's `isa` body-statement spelling, with a
+golden-tree parity check in the contract workflow. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`. The contract
 workflow pins the conformance reference revision in `KALEIDL_RS_REF`

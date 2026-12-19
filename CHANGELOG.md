@@ -3,7 +3,7 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
-## [Unreleased]
+## [0.1.9] - 2026-12-19
 
 ### Added
 
