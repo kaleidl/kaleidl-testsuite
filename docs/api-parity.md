@@ -16,7 +16,7 @@ Differential fuzzing lives in `tools/fuzz.sh`.
 
 Port revisions audited: kaleidl 0.1.9 (the reference gem, published line
 through 0.1.8), kaleidl-py 0.1.18, kaleidl-rs 0.1.18, kaleidl-ts 0.1.18,
-kaleidl-ruby 0.1.19, testsuite v0.1.7 (December 2026). Re-audited after
+kaleidl-ruby 0.1.24, testsuite v0.1.7 (December 2026). Re-audited after
 the parity-closure wave and the rhoella/CLDR tranche: the Result/Label
 surfaces, the extension-dispatching loaders, the common error bases, the
 public sequence evaluation and the rhoella catalog renderer are in every
@@ -98,13 +98,19 @@ port.
 
 ## kaleidl-ruby — the native runtime gem
 
-kaleidl-ruby 0.1.18 is the magnus extension over the Rust core; its
+kaleidl-ruby 0.1.24 is the magnus extension over the Rust core; its
 public surface is the runtime contract, not the gem's full model API:
-`Kaleidl.load_profile` / `load_yaml` / `load_lml` return the loader's
-instance Hash; `Kaleidl::Engine.new(profile, labels).label(tree)` returns
+`Kaleidl.load_profile` / `load_yaml` / `load_lml` return a
+`Kaleidl::Profile` (`instances` of typed `Kaleidl::Instance` records —
+`name`, `type`, `properties`, `ref(key)` / `refs(key)` — with `style`,
+the `labeller` / `labeller_by_id` / `context` / `template` / `sequence` /
+`element` / `label` lookups and the four `*_names` listings), built
+directly by the native tier (`Kaleidl::Native.load_*`), as is
+`Kaleidl::Native::Engine.label`'s per-element `Kaleidl::Label` structs
+(`value`, `reference`, `hierarchical`, `sequence_value`, `position`,
+`labeller_id`); `Kaleidl::Engine.new(profile, labels).label(tree)` returns
 `self` and exposes `labels_by_element_id` (alias `labels`) of
-`Kaleidl::Label` structs (`value`, `reference`, `hierarchical`,
-`sequence_value`, `position`, `labeller_id`); `Kaleidl::ContentElement`
+`Kaleidl::Label` structs; `Kaleidl::ContentElement`
 is the typed content tree (`id`, `type`, `context` — alias
 `label_context`, `definition`, `number`, `children`; `add_child`,
 `Enumerable`); `Kaleidl.sequence_value` / `lookup_sequence` expose the
