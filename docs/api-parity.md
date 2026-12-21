@@ -14,13 +14,14 @@ Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]`.
 Differential fuzzing lives in `tools/fuzz.sh`.
 
-Port revisions audited: kaleidl 0.1.9 (the reference gem, published line
-through 0.1.8), kaleidl-py 0.1.18, kaleidl-rs 0.1.18, kaleidl-ts 0.1.18,
-kaleidl-ruby 0.1.24, testsuite v0.1.7 (December 2026). Re-audited after
-the parity-closure wave and the rhoella/CLDR tranche: the Result/Label
-surfaces, the extension-dispatching loaders, the common error bases, the
-public sequence evaluation and the rhoella catalog renderer are in every
-port.
+Port revisions audited: kaleidl 0.1.22 (the pure-Ruby reference
+implementation), kaleidl-py 0.1.22, kaleidl-rs 0.1.22, kaleidl-ts 0.1.22,
+kaleidl-ruby 0.1.24, and kaleidl-testsuite v0.1.9 (December 2026). The
+matrix is published as a page of its own at
+https://www.kaleidl.org/reference/. Re-audited after the parity-closure
+wave and the rhoella/CLDR tranche: the Result/Label surfaces, the
+extension-dispatching loaders, the common error bases, the public sequence
+evaluation and the rhoella catalog renderer are in every port.
 
 ## The reference surface (kaleidl, lib/)
 
