@@ -16,11 +16,16 @@ on:
 jobs:
   schemas:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ruby 4.1 rides as experimental until GA.
+        ruby: ["4.0", "4.1"]
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0"
+          ruby-version: ${{ matrix.ruby }}
       - name: Install the schema validator (json_schemer)
         run: bundle install --jobs 4 --retry 3
       - name: Validate every profile, document and expected map against schemas/
