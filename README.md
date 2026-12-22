@@ -11,6 +11,9 @@ implementation).
 
 The fleet's cross-repo guide — repos, commands, the vector sync flow, the
 architecture and the binding conventions — lives in [FLEET.md](FLEET.md).
+The conformance matrix across the runtimes and the way to verify a
+release are published at
+[kaleidl.org/conformance](https://www.kaleidl.org/conformance).
 
 ## Contract
 
