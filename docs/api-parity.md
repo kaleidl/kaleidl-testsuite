@@ -14,9 +14,9 @@ Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]`.
 Differential fuzzing lives in `tools/fuzz.sh`.
 
-Port revisions audited: kaleidl 0.1.22 (the pure-Ruby reference
-implementation), kaleidl-py 0.1.22, kaleidl-rs 0.1.22, kaleidl-ts 0.1.22,
-kaleidl-ruby 0.1.24, and kaleidl-testsuite v0.1.9 (December 2026). The
+Port revisions audited: kaleidl 0.1.23 (the pure-Ruby reference
+implementation), kaleidl-py 0.1.23, kaleidl-rs 0.1.23, kaleidl-ts 0.1.23,
+kaleidl-ruby 0.1.25, and kaleidl-testsuite v0.1.9 (December 2026). The
 matrix is published as a page of its own at
 https://www.kaleidl.org/reference/. Re-audited after the parity-closure
 wave and the rhoella/CLDR tranche: the Result/Label surfaces, the
@@ -99,7 +99,7 @@ evaluation and the rhoella catalog renderer are in every port.
 
 ## kaleidl-ruby — the native runtime gem
 
-kaleidl-ruby 0.1.24 is the magnus extension over the Rust core; its
+kaleidl-ruby 0.1.25 is the magnus extension over the Rust core; its
 public surface is the runtime contract, not the gem's full model API:
 `Kaleidl.load_profile` / `load_yaml` / `load_lml` return a
 `Kaleidl::Profile` (`instances` of typed `Kaleidl::Instance` records —
