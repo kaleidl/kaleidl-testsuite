@@ -14,7 +14,7 @@ This directory is a workspace of seven **independent git repositories** (the par
 | --- | --- | --- |
 | `kaleidl-rs/` | Rust core crate — **the conformance implementation** (owner directive 2026-12-10); its `gen_vectors`/`check_realization`/`coverage` bins generate and verify the testsuite's vectors | Consumed by the runtime repos as a pinned git dependency |
 | `kaleidl-testsuite/` | Cross-runtime conformance vectors + tools | Snapshot published at `v`-prefixed tags; ports vendor it; expected maps regenerate from the kaleidl-rs bins (the `tools/*.rb` Ruby flow is legacy) |
-| `kaleidl/` | Pure-Ruby implementation of MN 112 (LADL) — the original reference implementation (released through 0.1.8) | SSOT `.lml` fixtures flow into the testsuite |
+| `kaleidl/` | Pure-Ruby implementation of MN 112 (LADL) — the original reference implementation (last published to RubyGems as 0.1.22; from 0.1.23 the same `kaleidl` gem record carries the native runtime, and the pure gem continues git/tag-only) | SSOT `.lml` fixtures flow into the testsuite |
 | `kaleidl-py/` | Python port — PyO3 extension built in-repo (maturin, `kaleidl._native`) + pure-Python fallback; PyPI **`kaleidl`** (bare name) | Vendors `vectors/` from testsuite at a pinned tag; core via pinned git rev of kaleidl-rs |
 | `kaleidl-ruby/` | Ruby runtime — magnus extension gem, bare-name **`kaleidl`** on rubygems (publishes new versions of the existing gem record; the native line continues after the reference's 0.1.x) | Vendors `vectors/` from testsuite at a pinned tag; core via pinned git rev of kaleidl-rs |
 | `kaleidl-ts/` | TypeScript port (browser-pure core + `node.ts` fs-loader) | Vendors `vectors/` from testsuite at a pinned tag |
@@ -22,7 +22,11 @@ This directory is a workspace of seven **independent git repositories** (the par
 
 Fleet architecture (owner law): the core repo ships no bindings; each language runtime repo owns its binding (magnus / PyO3) and publishes under the bare package name. Fleet versions move in lockstep — one number across the core crate and all runtimes (e.g. 0.1.9); verify each registry's availability before dispatching.
 
-Never hand-edit vendored copies: the ports' `vectors/` dirs and the site's `src/lib/kaleidl-engine.ts` / `lml.ts` / `lml-artifact.ts` are vendored with provenance headers; re-vendor from the source repo instead.
+Never hand-edit vendored copies: the ports' `vectors/` dirs and the site's `src/lib/kaleidl-engine.ts` / `lml.ts` / `lml-artifact.ts` / `lml-writer.ts` are vendored with provenance headers (the site pins and verifies them against kaleidl-ts through `src/lib/VENDORED.json` and `npm run check:vendored`); re-vendor from the source repo instead.
+
+## Releases
+
+Each repo publishes through its own release workflow (crate to crates.io, wheels to PyPI, package to npm, gems to RubyGems), all by Trusted Publishing and all gated on the maintainer's version bump — never publish by hand or pick a version unasked. The pure `kaleidl` repo is the exception on publishing: merging its `release/*` pull request runs the cimas `rubygems-release` leg with `skip_push: true`, which creates the annotated `vX.Y.Z` tag as `github-actions[bot]` and pushes no gem — the pure line is released by tag only.
 
 ## Commands
 

@@ -20,8 +20,11 @@ kaleidl-ruby 0.1.27, and kaleidl-testsuite v0.1.9 (December 2026). The
 matrix is published as a page of its own at
 https://www.kaleidl.org/reference/. Re-audited after the parity-closure
 wave and the rhoella/CLDR tranche: the Result/Label surfaces, the
-extension-dispatching loaders, the common error bases, the public sequence
-evaluation and the rhoella catalog renderer are in every port.
+extension-dispatching loaders, the public sequence evaluation and the
+rhoella catalog renderer are in every port. The common error bases are
+in every port except the native Ruby runtime, whose 0.1.27 still raises
+plain `RuntimeError` (the typed hierarchy is merged on main and ships
+next — see below).
 
 ## The reference surface (kaleidl, lib/)
 
@@ -116,6 +119,36 @@ is the typed content tree (`id`, `type`, `context` — alias
 `label_context`, `definition`, `number`, `children`; `add_child`,
 `Enumerable`); `Kaleidl.sequence_value` / `lookup_sequence` expose the
 sequence registry.
+
+At the audited 0.1.27 the native runtime raises plain `RuntimeError` for
+every core failure. The typed `Kaleidl::Error` / `ParseError` /
+`ResolutionError` / `SequenceExhaustedError` hierarchy mapped from the
+core's `Error` enum, `Kaleidl::Profile#to_lml` (with
+`Kaleidl::Native.profile_to_lml`) and the `Kaleidl::Label#global_value`
+alias of `reference` are merged on main and ship in the next release.
+
+## Landed on main, shipping in the next fleet release
+
+These close the remaining API-parity gaps; the rows above describe the
+published revisions until then.
+
+- **kaleidl-rs 0.1.25 → next:** `profile_to_lml(profile)` /
+  `write_instance(instance)` (`src/lml.rs`) — the LML serializer, the
+  inverse of `load_lml`; property order preserved via serde_json
+  `preserve_order`.
+- **kaleidl-py 0.1.25 → next:** `profile_to_lml(profile)` and
+  `Profile.to_lml()` over `kaleidl._native.profile_to_lml`, with an
+  identical pure-Python fallback.
+- **kaleidl-ruby 0.1.27 → next:** `Profile#to_lml`,
+  `Kaleidl::Native.profile_to_lml`, the typed error hierarchy, and
+  `Kaleidl::Label#global_value` (alias of `reference`).
+- **kaleidl (pure) 0.1.25 → next:** `Kaleidl.load_lml(source)` /
+  `Kaleidl.load_yaml(source)` module-level loaders (delegating to
+  `ProfileLoader`) and `Kaleidl::Label#reference` (alias of
+  `global_value`) — the same entry points the native runtime exposes,
+  so code moves between the two gem lines unchanged.
+- **kaleidl-ts 0.1.25:** already carries `profileToLml` /
+  `writeInstance` (published 0.1.23).
 
 ## Contract deltas — what remains
 
