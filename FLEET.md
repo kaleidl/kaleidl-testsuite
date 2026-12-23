@@ -22,6 +22,10 @@ This directory is a workspace of seven **independent git repositories** (the par
 
 Fleet architecture (owner law): the core repo ships no bindings; each language runtime repo owns its binding (magnus / PyO3) and publishes under the bare package name. Fleet versions move in lockstep — one number across the core crate and all runtimes (e.g. 0.1.9); verify each registry's availability before dispatching.
 
+Dependency floors are kept at the current published versions across the
+fleet (rhoella, rhoella-cldr, lutaml, parsanol, PyYAML, pyo3, magnus,
+rb-sys, js-yaml); bump them with the rest of a release's PRs.
+
 Never hand-edit vendored copies: the ports' `vectors/` dirs and the site's `src/lib/kaleidl-engine.ts` / `lml.ts` / `lml-artifact.ts` / `lml-writer.ts` are vendored with provenance headers (the site pins and verifies them against kaleidl-ts through `src/lib/VENDORED.json` and `npm run check:vendored`); re-vendor from the source repo instead.
 
 ## Releases

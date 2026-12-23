@@ -144,9 +144,23 @@ published revisions until then.
   `Kaleidl::Label#global_value` (alias of `reference`).
 - **kaleidl (pure) 0.1.25 → next:** `Kaleidl.load_lml(source)` /
   `Kaleidl.load_yaml(source)` module-level loaders (delegating to
-  `ProfileLoader`) and `Kaleidl::Label#reference` (alias of
-  `global_value`) — the same entry points the native runtime exposes,
-  so code moves between the two gem lines unchanged.
+  `ProfileLoader`), `Kaleidl::Label#reference` (alias of `global_value`)
+  — the same entry points the native runtime exposes, so code moves
+  between the two gem lines unchanged — and `Kaleidl.publish_ractor_state!`
+  (the Context split's global read-only publication step: rhoella's Ractor
+  state, shareable builtin caches).
+- **Ractor Context split (all runtimes):** global read-only content is
+  built in the main Ractor and shared; a run's profile, resolver, engine
+  and labels are per-Ractor Context. Worker-side loading on Ruby 4.1 needs
+  the lutaml release carrying lutaml/lutaml#1853 (0.12.37–0.12.39 compile
+  model state from the worker and raise `Ractor::IsolationError` there).
+- **Dependency floors (all repos):** raised to the current published
+  versions — kaleidl-rs `rhoella 0.3.63` / `parsanol 1.8.20`; pure `rhoella
+  ~> 0.3.79` / `rhoella-cldr ~> 0.2.44` / `lutaml ~> 0.12.37`;
+  kaleidl-ruby `magnus 0.9.4` / `rb-sys 0.9.130`; kaleidl-py `PyYAML>=6.0.5`
+  / `rhoella>=0.3.58` / `rhoella-cldr>=0.2.44` (`parsanol~=1.8.19.1` is
+  already the newest PyPI release); kaleidl-ts `js-yaml ^4.3.3` /
+  `parsanol ^1.8.200` / `rhoella ^0.3.61` / `rhoella-cldr ^0.2.44`.
 - **kaleidl-ts 0.1.25:** already carries `profileToLml` /
   `writeInstance` (published 0.1.23).
 
