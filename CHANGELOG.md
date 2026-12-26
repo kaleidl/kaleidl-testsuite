@@ -7,6 +7,10 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `tools/bench.sh`: cross-runtime benchmark over the 20 vector sets —
+  each runtime's own runner (process start-up + profile load + label),
+  wall-clock ms, mean over `--rounds` (kaleidl/kaleidl-rs#78). The
+  in-process core numbers are the kaleidl-rs `bench` bin.
 - `tools/check_version_available.sh <version>`: before a release wave,
   asserts the number is unclaimed on crates.io, PyPI, npm and RubyGems
   (one line per registry; exit 1 when claimed). FLEET.md records the
