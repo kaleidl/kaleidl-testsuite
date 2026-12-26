@@ -3,6 +3,20 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [Unreleased]
+
+### Added
+
+- CI: the `fuzz` workflow runs `tools/fuzz.sh` nightly and on dispatch
+  (cases/seed and the generator's switches as inputs) against the
+  default branches of the five runtime repositories, checked out side
+  by side with every toolchain installed — the pure-Ruby reference
+  bundle, the native Ruby runtime compiled from source, the Python
+  port's extension in a venv, the core's bins and the TypeScript port's
+  runner — so no runtime row is SKIP. A divergence uploads
+  `fuzz-failures/` as an artifact and fails the run
+  (kaleidl/kaleidl-testsuite#79).
+
 ## [0.1.9] - 2026-12-19
 
 ### Added
