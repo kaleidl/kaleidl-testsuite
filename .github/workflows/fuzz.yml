@@ -1,0 +1,163 @@
+name: fuzz
+
+# The seeded differential fuzzer (kaleidl/kaleidl-testsuite#79):
+# tools/fuzz.sh generates one case per seed — an mn112/1 profile plus a
+# content tree — and labels it with every runtime of the fleet: the
+# pure-Ruby reference, the Python port (native extension and pure
+# engine), the Rust core, the TypeScript port and the native Ruby
+# runtime. The label maps are normalized identically and diffed pairwise:
+# the same input must produce the same labels everywhere. A divergence
+# saves the case and every runtime's output under fuzz-failures/<seed>/
+# (uploaded as an artifact) and fails the run naming the seed and the
+# differing pair.
+#
+# Nightly, and on dispatch with the generator's switches. Each runtime
+# is checked out at its default branch — the fuzzer tests what the
+# fleet ships next, not a pinned snapshot (the snapshot is the vectors).
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Seeds 1..N"
+        type: string
+        default: "25"
+      seed:
+        description: "One seed (overrides cases)"
+        type: string
+        default: ""
+      explicit_numbers:
+        description: "--explicit-numbers: explicit element numbers in the trees"
+        type: boolean
+        default: false
+      amended_sequences:
+        description: "--amended-sequences: all 34 MN 112 built-in sequences"
+        type: boolean
+        default: false
+      catalog_messages:
+        description: "--catalog-messages: a host Fluent label catalog per case"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The core's Fluent selectors resolve CLDR cardinal plural
+      # categories from the sealed data package, as in contract.yml.
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+
+      - name: Checkout the pure-Ruby reference (kaleidl/kaleidl)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl
+          path: runtimes/kaleidl
+          fetch-depth: 1
+
+      - name: Checkout the Python port (kaleidl/kaleidl-py)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-py
+          path: runtimes/kaleidl-py
+          fetch-depth: 1
+
+      - name: Checkout the Rust core (kaleidl/kaleidl-rs)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-rs
+          path: runtimes/kaleidl-rs
+          fetch-depth: 1
+
+      - name: Checkout the TypeScript port (kaleidl/kaleidl-ts)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-ts
+          path: runtimes/kaleidl-ts
+          fetch-depth: 1
+
+      - name: Checkout the native Ruby runtime (kaleidl/kaleidl-ruby)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-ruby
+          path: runtimes/kaleidl-ruby
+          fetch-depth: 1
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install the pure-Ruby reference bundle
+        working-directory: runtimes/kaleidl
+        run: bundle install --jobs 4 --retry 3
+
+      # The native Ruby runtime row IS the compiled extension (no pure
+      # fallback); fuzz.sh never builds it, so compile it here.
+      - name: Build the native Ruby runtime extension
+        working-directory: runtimes/kaleidl-ruby
+        run: |
+          bundle install --jobs 4 --retry 3
+          bundle exec rake compile
+
+      - name: Install the Python port (native extension)
+        working-directory: runtimes/kaleidl-py
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install . pytest
+
+      - name: Install the TypeScript port's runner (tsx)
+        working-directory: runtimes/kaleidl-ts
+        run: npm ci
+
+      - name: Run the differential fuzzer
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          IN_CASES: ${{ inputs.cases }}
+          IN_SEED: ${{ inputs.seed }}
+          IN_EXPLICIT: ${{ inputs.explicit_numbers }}
+          IN_AMENDED: ${{ inputs.amended_sequences }}
+          IN_CATALOG: ${{ inputs.catalog_messages }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${IN_SEED:-}" ]; then
+            args+=(--seed "$IN_SEED")
+          else
+            args+=(--cases "${IN_CASES:-25}")
+          fi
+          if [ "${IN_EXPLICIT:-false}" = "true" ]; then args+=(--explicit-numbers); fi
+          if [ "${IN_AMENDED:-false}" = "true" ]; then args+=(--amended-sequences); fi
+          if [ "${IN_CATALOG:-false}" = "true" ]; then args+=(--catalog-messages); fi
+          tools/fuzz.sh "${args[@]}" \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      - name: Upload the diverging cases
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-failures
+          path: fuzz-failures/
+          if-no-files-found: ignore

@@ -337,6 +337,13 @@ verdict — the discovery posture of `tools/parity.sh`. The native Ruby
 runtime needs an ALREADY compiled extension: the fuzzer builds the
 core's bins (`cargo build --release --bins`) and never a gem's.
 
+In CI, `.github/workflows/fuzz.yml` runs the fuzzer nightly and on
+dispatch (the generator's switches are the dispatch inputs) against the
+default branches of the five runtime repositories, checked out side by
+side with every toolchain installed — so no row is SKIP there. A
+failing run uploads `fuzz-failures/` as an artifact and names the seed
+and the differing pair; reproduce it from that seed as below.
+
 ### Reproducing a failure
 
 A case is a pure function of its seed — stdlib only, no clock, no
