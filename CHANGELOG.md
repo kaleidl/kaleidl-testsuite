@@ -7,6 +7,11 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `tools/check_version_available.sh <version>`: before a release wave,
+  asserts the number is unclaimed on crates.io, PyPI, npm and RubyGems
+  (one line per registry; exit 1 when claimed). FLEET.md records the
+  owner's versioning decision — the fleet uses patch versions, each line
+  on its own 0.1.x line (kaleidl/kaleidl-rs#80).
 - CI: the `fuzz` workflow runs `tools/fuzz.sh` nightly and on dispatch
   (cases/seed and the generator's switches as inputs) against the
   default branches of the five runtime repositories, checked out side

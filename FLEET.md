@@ -32,6 +32,15 @@ Never hand-edit vendored copies: the ports' `vectors/` dirs and the site's `src/
 
 Each repo publishes through its own release workflow (crate to crates.io, wheels to PyPI, package to npm, gems to RubyGems), all by Trusted Publishing and all gated on the maintainer's version bump — never publish by hand or pick a version unasked. The pure `kaleidl` repo is the exception on publishing: merging its `release/*` pull request runs the cimas `rubygems-release` leg with `skip_push: true`, which creates the annotated `vX.Y.Z` tag as `github-actions[bot]` and pushes no gem — the pure line is released by tag only.
 
+**Versioning (owner decision 2026-12-26, kaleidl/kaleidl-rs#80): the
+fleet uses patch versions.** Each line — the core crate and the ports on
+crates.io / PyPI / npm, the pure-Ruby gem's tags, the Ruby runtime's
+`kaleidl` gem record — continues on its own 0.1.x line with a patch bump
+(0.1.z → 0.1.z+1); there is no cross-line renumbering. Before dispatching
+a release, `tools/check_version_available.sh <version>` asserts the
+number is unclaimed on crates.io, PyPI, npm and RubyGems (registry
+versions are forever).
+
 ## Commands
 
 ### kaleidl (Ruby gem)
