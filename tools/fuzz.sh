@@ -84,11 +84,15 @@ if [ "$#" -ne 5 ]; then
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
-GEM_DIR=$1
-PY_DIR=$2
-RS_DIR=$3
-TS_DIR=$4
-RUBY_DIR=$5
+# The runners cd into the runtime checkout and then use these paths
+# again (PYCMD, RUBYLIB, KALEIDL_TS_DIR), so a relative checkout path
+# would stop resolving after the cd — canonicalize them up front.
+abspath() { (CDPATH= cd -- "$1" 2>/dev/null && pwd) || printf '%s' "$1"; }
+GEM_DIR=$(abspath "$1")
+PY_DIR=$(abspath "$2")
+RS_DIR=$(abspath "$3")
+TS_DIR=$(abspath "$4")
+RUBY_DIR=$(abspath "$5")
 
 SUITE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 FAILURES_DIR="$SUITE_DIR/fuzz-failures"
