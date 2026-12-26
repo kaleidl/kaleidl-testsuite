@@ -288,6 +288,21 @@ pure-Ruby implementation (run under its bundle, `bundle exec ruby`):
 - `tools/coverage.rb <profile.yaml> <documents-dir>` — reports declared
   labellers never exercised by the vector documents.
 
+## Cross-runtime benchmark
+
+`tools/bench.sh` times the 20 vector sets end to end on every runtime
+the checkouts provide — the runtime's own runner in `tools/runners/`
+(process start-up + profile load + label), wall-clock milliseconds,
+the mean over `--rounds` (default 3):
+
+    tools/bench.sh [--rounds N] ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
+
+Missing toolchains are SKIP with the reason (the fuzzer's discovery
+posture). For in-process engine numbers without process start-up —
+YAML load, LML load, `Engine::new` + `label` — use the core:
+`cargo run --release --bin bench` in kaleidl-rs. The published table
+lives on the site (kaleidl.github.io, Performance page).
+
 ## Differential fuzzing
 
 The vector corpus pins the contract on hand-written documents; the
