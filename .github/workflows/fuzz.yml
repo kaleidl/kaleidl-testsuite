@@ -119,6 +119,14 @@ jobs:
         with:
           node-version: "22"
 
+      # Every runtime is rebuilt from its checkout on every run: cache
+      # the cargo target directories (kaleidl/kaleidl-testsuite#91).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            runtimes/kaleidl-rs/wasm -> runtimes/kaleidl-rs/wasm/target
+            runtimes/kaleidl-ruby/ext/kaleidl -> runtimes/kaleidl-ruby/target
+            runtimes/kaleidl-py -> runtimes/kaleidl-py/target
       - name: Install the pure-Ruby reference bundle
         working-directory: runtimes/kaleidl
         run: bundle install --jobs 4 --retry 3
@@ -144,13 +152,22 @@ jobs:
 
       # The wasm row (kaleidl/kaleidl.github.io#115): the core's
       # kaleidl-wasm package, the module the site playground runs.
-      - name: Build the kaleidl-wasm package (wasm-bindgen --target web)
+      - name: Build the wasm crate
+        working-directory: runtimes/kaleidl-rs
+        run: cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown
+      - name: Cache wasm-bindgen-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-${{ hashFiles('runtimes/kaleidl-rs/wasm/Cargo.lock') }}
+      - name: Generate the kaleidl-wasm package (wasm-bindgen --target web)
         working-directory: runtimes/kaleidl-rs
         run: |
           set -euo pipefail
-          cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown
           version=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/version = |"/, ""); print; exit}' wasm/Cargo.lock)
-          cargo install wasm-bindgen-cli --version "$version" --locked
+          if [ ! -x "$HOME/.cargo/bin/wasm-bindgen" ] || ! "$HOME/.cargo/bin/wasm-bindgen" --version | grep -q "$version"; then
+            cargo install wasm-bindgen-cli --version "$version" --locked
+          fi
           wasm-bindgen --target web --out-dir wasm/pkg \
             wasm/target/wasm32-unknown-unknown/release/kaleidl_wasm.wasm
 

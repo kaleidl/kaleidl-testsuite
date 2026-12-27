@@ -40,10 +40,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
         run: |
-          git clone https://github.com/kaleidl/kaleidl-rs.git ../kaleidl-rs
-          git -C ../kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
+          git clone https://github.com/kaleidl/kaleidl-rs.git kaleidl-rs
+          git -C kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
+      # The reference is rebuilt from KALEIDL_RS_REF on every run: cache
+      # its target directory (kaleidl/kaleidl-testsuite#91).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kaleidl-rs -> kaleidl-rs/target
+          env-vars: KALEIDL_RS_REF
       - name: Build the reference bins
-        working-directory: ../kaleidl-rs
+        working-directory: kaleidl-rs
         run: cargo build --release --bins
       - name: Realization equivalence over all profile pairs
         env:
@@ -53,7 +59,7 @@ jobs:
           for f in vectors/profiles/*.lml; do
             base="${f%.lml}"
             echo "== check_realization $base"
-            ../kaleidl-rs/target/release/check_realization "$f" "$base.yaml"
+            kaleidl-rs/target/release/check_realization "$f" "$base.yaml"
           done
       - name: Coverage — every declared labeller exercised
         env:
@@ -62,7 +68,7 @@ jobs:
           set -e
           for y in vectors/profiles/*.yaml; do
             echo "== coverage $y"
-            ../kaleidl-rs/target/release/coverage "$y" vectors/documents > /tmp/cov.txt
+            kaleidl-rs/target/release/coverage "$y" vectors/documents > /tmp/cov.txt
             if grep -qi unused /tmp/cov.txt; then
               cat /tmp/cov.txt
               echo "profile $y has unused labellers"
@@ -76,7 +82,7 @@ jobs:
           set -e
           mkdir -p /tmp/regen
           regen() {
-            ../kaleidl-rs/target/release/gen_vectors "$1" "$2" "/tmp/regen/$3" "$4"
+            kaleidl-rs/target/release/gen_vectors "$1" "$2" "/tmp/regen/$3" "$4"
           }
           W="$GITHUB_WORKSPACE"
           regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/golden-tree.json" golden-tree-labels.json ""
@@ -101,7 +107,7 @@ jobs:
           regen "$W/vectors/profiles/parent_separator_label_style.lml" "$W/vectors/documents/parent-separator-tree.json" parent-separator-tree-labels.json ""
           # The label manifest (kaleidl/kaleidl-rs#85): the golden tree's
           # full records, document order, from the core's manifest bin.
-          ../kaleidl-rs/target/release/manifest \
+          kaleidl-rs/target/release/manifest \
             "$W/vectors/profiles/iso_iec_label_style.lml" \
             "$W/vectors/documents/golden-tree.json" > /tmp/regen/golden-tree-manifest.json
           diff -r /tmp/regen vectors/expected
@@ -109,7 +115,7 @@ jobs:
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
-          ../kaleidl-rs/target/release/gen_vectors \
+          kaleidl-rs/target/release/gen_vectors \
             vectors/profiles/isa_syntax_label_style.lml \
             vectors/documents/golden-tree.json /tmp/isa-golden-labels.json ""
           diff /tmp/isa-golden-labels.json vectors/expected/golden-tree-labels.json
