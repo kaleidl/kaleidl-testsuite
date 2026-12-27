@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "935325fb3ad2bea21d280fafecfec6417be2a403"
+  KALEIDL_RS_REF: "8ce50797899e4149757eca00b8021fb6374cdd1d"
 
 on:
   push:
@@ -28,6 +28,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One core revision across the fleet (kaleidl/kaleidl-testsuite#90):
+  # the Ruby and Python extension manifests, the TypeScript wasm build
+  # and this workflow's KALEIDL_RS_REF are read and compared.
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the runtime repositories (main)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-ruby
+          path: kaleidl-ruby
+      - uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-py
+          path: kaleidl-py
+      - uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-ts
+          path: kaleidl-ts
+      - name: Every runtime pins the same core revision
+        run: bash tools/check_pins.sh kaleidl-ruby kaleidl-py kaleidl-ts
+
   contract:
     runs-on: ubuntu-latest
     steps:
