@@ -7,6 +7,15 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `tools/bench-external.sh` (kaleidl/kaleidl-testsuite#84): kaleidl
+  against the alternatives — a synthetic 200-clause standard (figure,
+  table, note, list and subclause each, plus an annex; 1,803 labels)
+  generated as AsciiDoc and as the equivalent content tree, converted by
+  Asciidoctor with its built-in `:sectnums:` and with a kaleidl profile
+  through the Asciidoctor adapter in the same Ruby process (only the
+  numbering engine differs), kaleidl's walk alone in the native Ruby and
+  Python runtimes, and one-command-per-run process rows with their
+  caveat stated. Kaleidl rows print their label count.
 - Explainable labels — the label manifest (kaleidl/kaleidl-rs#85):
   `vectors/expected/golden-tree-manifest.json` carries every labeled
   element's full record (`assignment`, `reference`, `hierarchical`,

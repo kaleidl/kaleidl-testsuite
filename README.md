@@ -311,6 +311,37 @@ YAML load, LML load, `Engine::new` + `label` — use the core:
 `cargo run --release --bin bench` in kaleidl-rs. The published table
 lives on the site (kaleidl.github.io, Performance page).
 
+### Compared with the alternatives
+
+`tools/bench-external.sh` (kaleidl/kaleidl-testsuite#84) puts the same
+synthetic standard — 200 clauses, each a figure, a table, a note, an
+ordered list and a subclause, plus an annex (1,803 labels) — through
+Asciidoctor's own `:sectnums:` numbering and through a kaleidl profile:
+
+    tools/bench-external.sh [--clauses N] [--rounds R] [--iterations I] \
+      ../kaleidl-ruby [<kaleidl-rs> [<kaleidl-py>]]
+
+Three kinds of rows, and the differences between them are the point:
+
+- **In-process, same work.** One Ruby process parses the AsciiDoc and
+  converts it to HTML5 — once with Asciidoctor's built-in `:sectnums:`,
+  once numbered by the ISO/IEC profile through the Asciidoctor adapter
+  (kaleidl-ruby `examples/asciidoctor_numbering.rb`). Parse and render
+  are common; only the numbering engine differs.
+- **Labeling alone.** The native Ruby runtime's and the Python port's
+  walk over the already-loaded tree: kaleidl's own cost, nothing else.
+- **One command per run.** Process start-up plus everything — NOT the
+  same work (Asciidoctor renders a document, the kaleidl rows label a
+  pre-parsed tree); they show what an invocation costs, nothing more.
+
+The kaleidl rows print their label count, so a row that labelled nothing
+cannot pass for a fast one. The document generator is part of the
+script (stdlib only): the AsciiDoc and the content tree describe the
+same document, the tree mirroring what the adapter derives from the
+AsciiDoc. The published numbers and the caveat live on the site
+(Performance page, "Compared with the alternatives"); the real-standards
+corpus the issue also asks for is not built yet.
+
 ## Differential fuzzing
 
 The vector corpus pins the contract on hand-written documents; the
