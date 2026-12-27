@@ -1,0 +1,101 @@
+{
+  "name": "iso-guide-en",
+  "description": "Imported from document.adoc by tools/import_asciidoc.rb (kaleidl/kaleidl-testsuite#84, the real-standards corpus).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "_scope",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_normative_references",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_terms_definitions_and_abbreviated_terms",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_terms_and_definitions",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_greenhouse_gas",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_greenhouse_gas_emission",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_greenhouse_gas_removal",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_anthropogenic",
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_abbreviated_terms",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "content",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "general",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_data_models",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_basic_data_types",
+                "children": [
+                  {
+                    "type": "figure",
+                    "id": "kaleidl-1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annex-1",
+        "context": "AnnexContext",
+        "children": []
+      },
+      {
+        "type": "annex",
+        "id": "annex-2",
+        "context": "AnnexContext",
+        "children": []
+      }
+    ]
+  }
+}

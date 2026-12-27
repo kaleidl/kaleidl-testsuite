@@ -21,9 +21,10 @@
 # as front/back matter; once an `[appendix]` section begins, later
 # top-level sections stay annexes (Metanorma numbers them Annex B,
 # Annex C, … without an attribute on every one); a `[%inline-header]`
-# heading is a run-in list term, not a numbered subclause; and only a
-# captioned image is a figure — an untitled image, or an image inside an
-# example, is content the published document leaves unnumbered.
+# heading is a run-in list term, not a numbered subclause; and every
+# block-level image is a figure — Metanorma captions an untitled one
+# "Figure N" — while an image inside an example is the example's
+# content.
 
 require "asciidoctor"
 require "json"
@@ -74,9 +75,12 @@ end
 
 block_element = lambda do |block, annex:, depth:|
   case block.context
-  # An image is a figure only when it is captioned (an untitled image, or
-  # one inside an example block, is content — Metanorma leaves it unnumbered).
-  when :image then block.title? ? register.call(block, "figure", nil) : nil
+  # A block-level image is a figure whether or not it is captioned: for an
+  # untitled image Metanorma publishes the bare caption "Figure N" (the
+  # ISO guide sample's only figure is one). An image inside an example is
+  # the example's content — the example is a leaf and its images are
+  # never visited.
+  when :image then register.call(block, "figure", nil)
   when :table then register.call(block, "table", nil)
   # An example is a leaf: its own images are the example's content.
   when :example then register.call(block, "example", nil)

@@ -39,3 +39,35 @@ jobs:
         run: bundle exec ruby tools/validate_schemas.rb
       - name: Check the real-standards corpus against the published numbering
         run: bundle exec ruby tools/check_real_corpus.rb
+
+  # `kaleidl verify` over every corpus document: the CLI re-labels each
+  # tree with the ISO/IEC profile and checks the labels the corpus
+  # records against what the profile produces (kaleidl/kaleidl-ruby#119).
+  # The gem is built from the kaleidl-ruby main checkout — the released
+  # `kaleidl` gem carries the command from the next patch release on.
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Put libruby on the loader path
+        run: |
+          echo "LD_LIBRARY_PATH=$(ruby -e 'puts RbConfig::CONFIG["libdir"]')${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+      - name: Build and install the kaleidl gem from main
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/kaleidl/kaleidl-ruby "$RUNNER_TEMP/kaleidl-ruby"
+          cd "$RUNNER_TEMP/kaleidl-ruby"
+          bundle install --jobs 4 --retry 3
+          bundle exec rake build
+          gem install --local --no-document pkg/kaleidl-*.gem
+      - name: kaleidl verify over every real-standards document
+        run: |
+          set -euo pipefail
+          for tree in real/*-tree.json; do
+            base="${tree%-tree.json}"
+            kaleidl verify vectors/profiles/iso_iec_label_style.lml "$tree" --labels "$base-labels.json"
+          done
