@@ -2,7 +2,7 @@
  * The fuzz runner of the TypeScript port (kaleidl/kaleidl-ts).
  *
  *   node --experimental-strip-types --import tsx \
- *     tools/runners/runner_ts.mts [--manifest] <profile.yaml> <tree.json> [labels.json]
+ *     tools/runners/runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
  *
  * Loads the profile through kaleidl/node's `loadProfileFile` (the
  * file-system loader over the pure core), labels the document tree and
@@ -17,6 +17,14 @@
  * labeller_id) keyed by element id in document order —
  * `Result.manifestJson()`, the same text the core's `manifest` bin
  * prints.
+ *
+ * With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
+ * the tree is labeled, the fuzzer's deterministic edit is applied (the
+ * root's first child, or the root, plus one appended copy of its first
+ * child, its id suffixed `--added`) and only that subtree is re-labeled
+ * through `Engine#relabel`; the output is the edited tree's labels. The
+ * same edit on every runtime, so tools/fuzz.sh --relabel diffs the
+ * relabels against each other and against the reference's full label.
  *
  * The optional labels JSON is the host label catalog of MN 112 "Label
  * catalog messages": message id -> Fluent pattern, the language selection
@@ -40,9 +48,12 @@ if (!tsDir) {
 }
 const args = process.argv.slice(2);
 const manifest = args.includes("--manifest");
-const [profilePath, treePath, labelsPath] = args.filter((a) => a !== "--manifest");
+const relabel = args.includes("--relabel");
+const [profilePath, treePath, labelsPath] = args.filter(
+  (a) => a !== "--manifest" && a !== "--relabel",
+);
 if (!profilePath || !treePath) {
-  console.error("usage: runner_ts.mts [--manifest] <profile.yaml> <tree.json> [labels.json]");
+  console.error("usage: runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]");
   process.exit(2);
 }
 
@@ -64,6 +75,25 @@ function build(node: any): Element {
   });
 }
 
+// The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the root's
+// first child (or the root when it has none) with one appended copy of
+// its first child, the copy's id suffixed `--added`.
+function fuzzEdit(root: any): { path: number[]; replacement: any } {
+  const children: any[] = root.children ?? [];
+  const hasChildren = children.length > 0;
+  const node = hasChildren ? children[0] : root;
+  const replacement = structuredClone(node);
+  const nodeChildren: any[] = replacement.children ?? [];
+  const template = nodeChildren.length
+    ? nodeChildren[0]
+    : { ...structuredClone(replacement), children: [] };
+  const added = structuredClone(template);
+  added.id = `${template.id ?? ""}--added`;
+  added.children = [];
+  replacement.children = [...nodeChildren, added];
+  return { path: hasChildren ? [0] : [], replacement };
+}
+
 const profile = loadProfileFile(profilePath);
 const document = JSON.parse(fs.readFileSync(treePath, "utf8"));
 const catalog: Record<string, string> = labelsPath
@@ -71,6 +101,10 @@ const catalog: Record<string, string> = labelsPath
   : {};
 const engine = new Engine(profile, catalog);
 engine.label(build(document.root));
+if (relabel) {
+  const { path, replacement } = fuzzEdit(document.root);
+  engine.relabel(path, build(replacement));
+}
 
 if (manifest) {
   process.stdout.write(engine.result.manifestJson());

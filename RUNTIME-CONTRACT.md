@@ -25,9 +25,9 @@ How a runtime consumes this suite, and what every file in it means.
       parity.sh                       # the cross-runtime mutual-parity runner
       bench.sh                        # the cross-runtime benchmark over the 20 vector sets
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
-      fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests)
+      fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
-      runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest; runner_wasm.mjs: the core's wasm package)
+      runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest; --relabel: the relabel of the fuzzer's edit; runner_wasm.mjs: the core's wasm package)
     docs/
       directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
     .github/workflows/ci.yml          # the schema gate (validate_schemas.rb)
@@ -234,6 +234,24 @@ surfaces: the Ruby CLI `kaleidl label --format manifest`, the Python
 `manifest()`, and the runners' `--manifest` mode (`tools/fuzz.sh
 --manifest` diffs them across the seven runtime rows (the wasm row runs
 the same package the site playground loads), key order kept).
+
+## Incremental relabel (`tools/fuzz.sh --relabel`)
+
+The relabel of a replaced subtree is part of the runtime contract
+(kaleidl/kaleidl-rs#91): after a `label`, a runtime's `relabel(path,
+subtree)` produces the labels of the edited document — the same labels a
+full `label` of it produces, forms and manifest alike. The fuzzer's
+`--relabel` pass applies one deterministic edit to every case (the
+root's first child, or the root when it has none, replaced by itself
+plus one appended copy of its first child, the copy's id suffixed
+`--added`) and runs it through every runtime's `relabel` — the core's
+`relabel` bin (which also checks itself against a full label and exits 1
+on drift), the native Ruby runtime's `Engine#relabel`, the Python port's
+`Engine.relabel` (native and pure), the TypeScript port's `Engine#relabel`
+and the wasm `Session`. The pure-Ruby reference has no relabel: its row
+labels the edited tree in full and is the oracle. The outputs are diffed
+like a label run (and, with `--manifest`, the manifests of the edited
+trees), so a relabel that drifts from a full walk is a divergence.
 
 ## Generation
 
