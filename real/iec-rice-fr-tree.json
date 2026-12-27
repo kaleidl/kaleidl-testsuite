@@ -1,0 +1,524 @@
+{
+  "name": "iec-rice-fr",
+  "description": "Imported from iec-rice-fr.adoc by tools/import_asciidoc.rb (kaleidl/kaleidl-testsuite#84, the real-standards corpus).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "_domaine_dapplication",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_références_normatives",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-1",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-2"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-3"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-4"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-5"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-6"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-7"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-8"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "_termes_et_définitions",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-9",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-10"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-11"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "paddy",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "husked_rice",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langenmilled_rice_langfrriz_usiné",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langenparboiled_rice_langfrriz_étuvé",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langenwaxy_rice_langfrriz_gluant",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-12"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_langenextraneous_matter_langfrmatière_étrangère",
+            "children": [
+              {
+                "type": "example",
+                "id": "kaleidl-13"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_hdk",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-14"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_langendamaged_kernel_langfrgrain_endommagé",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langenimmature_kernel_langfrgrain_immature",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langenhusked_rice_yield_langfrrendement_en_riz_décortiqué",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langennitrogen_content_langfrteneur_en_azote",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-15"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_langencrude_protein_content_langfrprotéines_brutes",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-16"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "gelatinization",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-17"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "gel_state",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_langengelatinization_time_langfrtemps_de_gélatinisation",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "_spécifications",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_caractéristiques_générales_organoleptiques_et_sanitaires",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_caractéristiques_physiques_et_chimiques",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "kaleidl-18",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "kaleidl-19"
+                  }
+                ]
+              },
+              {
+                "type": "subclause",
+                "id": "_2",
+                "children": [
+                  {
+                    "type": "table",
+                    "id": "table1"
+                  },
+                  {
+                    "type": "note",
+                    "id": "kaleidl-20"
+                  },
+                  {
+                    "type": "note",
+                    "id": "kaleidl-21"
+                  },
+                  {
+                    "type": "note",
+                    "id": "kaleidl-22"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "clause5",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_méthodes_dessai",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_teneur_en_eau",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_teneur_en_riz_gluant",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_teneur_en_azote_et_en_protéines_brutes",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_temps_de_gélatinisation",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_rendement_en_riz_décortiqué",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_détermination",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_fidélité",
+                "children": [
+                  {
+                    "type": "subclause",
+                    "id": "_essai_interlaboratoires",
+                    "children": []
+                  },
+                  {
+                    "type": "subclause",
+                    "id": "_répétabilité",
+                    "children": []
+                  },
+                  {
+                    "type": "subclause",
+                    "id": "_reproductibilité",
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "clause7",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-23",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-24"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-25"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-26"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-27"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-28"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-29"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-30"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-31"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "_emballage",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_marquage",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "annex",
+        "id": "annexA",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "_principe",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_appareillage",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_échantillonnage",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_mode_opératoire",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "annexA-4-1",
+                "children": [
+                  {
+                    "type": "figure",
+                    "id": "figureA-1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "clause",
+            "id": "_détermination_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_calcul",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_rapport_dessai",
+            "context": "AnnexClauseContext",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annexB",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "_principe_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_appareillage_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_réactifs",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_échantillonnage_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_détermination_3",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_3",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_4",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_5",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_6",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_7",
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "clause",
+            "id": "_calcul_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_rapport_dessai_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annexC",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "figure",
+            "id": "figureC-1"
+          },
+          {
+            "type": "note",
+            "id": "kaleidl-32"
+          },
+          {
+            "type": "example",
+            "id": "figureC-2"
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annexD",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "table",
+            "id": "tableD-1"
+          }
+        ]
+      }
+    ]
+  }
+}

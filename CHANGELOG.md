@@ -7,6 +7,17 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- The real-standards corpus (kaleidl/kaleidl-testsuite#84): `real/`
+  carries the IEC 17301-1 rice sample (metanorma/mn-samples-iec, English
+  and French) imported to the content-tree JSON by
+  `tools/import_asciidoc.rb` (under the kaleidl-ruby bundle), the core's
+  labels, and the numbering extracted from the published HTML
+  (`*-published.json`); `tools/check_real_corpus.rb` compares them. Both
+  documents reproduce all 62 published numbered headings in order, and
+  both tables (`Table 1`, `Table D.1`); two divergences are documented
+  in `real/README.md` (a titled example the sample renders as Figure
+  C.2; the `Appendix 1` run-in heading of Annex E). The trees validate
+  against `schemas/document.schema.json`.
 - The `wasm` fuzz row (kaleidl/kaleidl.github.io#115):
   `tools/runners/runner_wasm.mjs` runs the core's `kaleidl-wasm` package
   in node (the package the site playground loads) through the same

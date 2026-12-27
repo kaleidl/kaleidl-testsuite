@@ -1,0 +1,390 @@
+{
+  "_scope": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "_normative_references": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "kaleidl-1": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "kaleidl-2": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-3": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-4": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-5": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-6": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-7": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-8": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "_terms_and_definitions": {
+    "assignment": "3",
+    "reference": "Clause 3"
+  },
+  "kaleidl-9": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "kaleidl-10": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-11": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "paddy": {
+    "assignment": "3.1",
+    "reference": "3.1"
+  },
+  "husked_rice": {
+    "assignment": "3.2",
+    "reference": "3.2"
+  },
+  "_milled_rice": {
+    "assignment": "3.3",
+    "reference": "3.3"
+  },
+  "_parboiled_rice": {
+    "assignment": "3.4",
+    "reference": "3.4"
+  },
+  "_waxy_rice": {
+    "assignment": "3.5",
+    "reference": "3.5"
+  },
+  "kaleidl-12": {
+    "assignment": "EXAMPLE",
+    "reference": "Clause 3, EXAMPLE"
+  },
+  "HDK": {
+    "assignment": "3.6",
+    "reference": "3.6"
+  },
+  "kaleidl-13": {
+    "assignment": "NOTE 1",
+    "reference": "Clause 3, NOTE 1"
+  },
+  "_damaged_kernel": {
+    "assignment": "3.7",
+    "reference": "3.7"
+  },
+  "_immature_kernel": {
+    "assignment": "3.8",
+    "reference": "3.8"
+  },
+  "_husked_rice_yield": {
+    "assignment": "3.9",
+    "reference": "3.9"
+  },
+  "_nitrogen_content": {
+    "assignment": "3.10",
+    "reference": "3.10"
+  },
+  "kaleidl-14": {
+    "assignment": "NOTE 2",
+    "reference": "Clause 3, NOTE 2"
+  },
+  "_crude_protein_content": {
+    "assignment": "3.11",
+    "reference": "3.11"
+  },
+  "kaleidl-15": {
+    "assignment": "NOTE 3",
+    "reference": "Clause 3, NOTE 3"
+  },
+  "gelatinization": {
+    "assignment": "3.12",
+    "reference": "3.12"
+  },
+  "kaleidl-16": {
+    "assignment": "NOTE 4",
+    "reference": "Clause 3, NOTE 4"
+  },
+  "gel_state": {
+    "assignment": "3.13",
+    "reference": "3.13"
+  },
+  "_gelatinization_time": {
+    "assignment": "3.14",
+    "reference": "3.14"
+  },
+  "_specifications": {
+    "assignment": "4",
+    "reference": "Clause 4"
+  },
+  "_general_organoleptic_and_health_characteristics": {
+    "assignment": "4.1",
+    "reference": "4.1"
+  },
+  "_physical_and_chemical_characteristics": {
+    "assignment": "4.2",
+    "reference": "4.2"
+  },
+  "kaleidl-17": {
+    "assignment": "4.2.1",
+    "reference": "4.2.1"
+  },
+  "kaleidl-18": {
+    "assignment": "NOTE 1",
+    "reference": "Clause 4, NOTE 1"
+  },
+  "_2": {
+    "assignment": "4.2.2",
+    "reference": "4.2.2"
+  },
+  "table1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "kaleidl-19": {
+    "assignment": "NOTE 2",
+    "reference": "Clause 4, NOTE 2"
+  },
+  "kaleidl-20": {
+    "assignment": "NOTE 3",
+    "reference": "Clause 4, NOTE 3"
+  },
+  "kaleidl-21": {
+    "assignment": "NOTE 4",
+    "reference": "Clause 4, NOTE 4"
+  },
+  "clause5": {
+    "assignment": "5",
+    "reference": "Clause 5"
+  },
+  "_test_methods": {
+    "assignment": "6",
+    "reference": "Clause 6"
+  },
+  "_moisture_content": {
+    "assignment": "6.1",
+    "reference": "6.1"
+  },
+  "_waxy_rice_content": {
+    "assignment": "6.2",
+    "reference": "6.2"
+  },
+  "_nitrogen_content_and_crude_protein_content": {
+    "assignment": "6.3",
+    "reference": "6.3"
+  },
+  "_gelatinization_time_2": {
+    "assignment": "6.4",
+    "reference": "6.4"
+  },
+  "_husked_rice_yield_2": {
+    "assignment": "6.5",
+    "reference": "6.5"
+  },
+  "_determination": {
+    "assignment": "6.5.1",
+    "reference": "6.5.1"
+  },
+  "_precision": {
+    "assignment": "6.5.2",
+    "reference": "6.5.2"
+  },
+  "_interlaboratory_test": {
+    "assignment": "6.5.2.1",
+    "reference": "6.5.2.1"
+  },
+  "_repeatability": {
+    "assignment": "6.5.2.2",
+    "reference": "6.5.2.2"
+  },
+  "_reproducibility": {
+    "assignment": "6.5.2.3",
+    "reference": "6.5.2.3"
+  },
+  "clause7": {
+    "assignment": "7",
+    "reference": "Clause 7"
+  },
+  "kaleidl-22": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "kaleidl-23": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "kaleidl-24": {
+    "assignment": "b)",
+    "reference": "b)"
+  },
+  "kaleidl-25": {
+    "assignment": "c)",
+    "reference": "c)"
+  },
+  "kaleidl-26": {
+    "assignment": "d)",
+    "reference": "d)"
+  },
+  "kaleidl-27": {
+    "assignment": "e)",
+    "reference": "e)"
+  },
+  "kaleidl-28": {
+    "assignment": "f)",
+    "reference": "f)"
+  },
+  "kaleidl-29": {
+    "assignment": "g)",
+    "reference": "g)"
+  },
+  "kaleidl-30": {
+    "assignment": "h)",
+    "reference": "h)"
+  },
+  "_packaging": {
+    "assignment": "8",
+    "reference": "Clause 8"
+  },
+  "_marking": {
+    "assignment": "9",
+    "reference": "Clause 9"
+  },
+  "AnnexA": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "_principle": {
+    "assignment": "A.1",
+    "reference": "Clause A.1"
+  },
+  "_apparatus": {
+    "assignment": "A.2",
+    "reference": "Clause A.2"
+  },
+  "_sampling": {
+    "assignment": "A.3",
+    "reference": "Clause A.3"
+  },
+  "_procedure": {
+    "assignment": "A.4",
+    "reference": "Clause A.4"
+  },
+  "AnnexA-4-1": {
+    "assignment": "A.4.1",
+    "reference": "A.4.1"
+  },
+  "figureA-1": {
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1"
+  },
+  "_determination_2": {
+    "assignment": "A.5",
+    "reference": "Clause A.5"
+  },
+  "_calculation": {
+    "assignment": "A.6",
+    "reference": "Clause A.6"
+  },
+  "_test_report": {
+    "assignment": "A.7",
+    "reference": "Clause A.7"
+  },
+  "AnnexB": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  },
+  "_principle_2": {
+    "assignment": "B.1",
+    "reference": "Clause B.1"
+  },
+  "_apparatus_2": {
+    "assignment": "B.2",
+    "reference": "Clause B.2"
+  },
+  "_reagents": {
+    "assignment": "B.3",
+    "reference": "Clause B.3"
+  },
+  "_sampling_2": {
+    "assignment": "B.4",
+    "reference": "Clause B.4"
+  },
+  "_determination_3": {
+    "assignment": "B.5",
+    "reference": "Clause B.5"
+  },
+  "_3": {
+    "assignment": "B.5.1",
+    "reference": "B.5.1"
+  },
+  "_4": {
+    "assignment": "B.5.2",
+    "reference": "B.5.2"
+  },
+  "_5": {
+    "assignment": "B.5.3",
+    "reference": "B.5.3"
+  },
+  "_6": {
+    "assignment": "B.5.4",
+    "reference": "B.5.4"
+  },
+  "_7": {
+    "assignment": "B.5.5",
+    "reference": "B.5.5"
+  },
+  "_calculation_2": {
+    "assignment": "B.6",
+    "reference": "Clause B.6"
+  },
+  "_test_report_2": {
+    "assignment": "B.7",
+    "reference": "Clause B.7"
+  },
+  "AnnexC": {
+    "assignment": "Annex C",
+    "reference": "Annex C"
+  },
+  "figureC-1": {
+    "assignment": "Figure C.1",
+    "reference": "Figure C.1"
+  },
+  "AnnexD": {
+    "assignment": "Annex D",
+    "reference": "Annex D"
+  },
+  "tableD-1": {
+    "assignment": "Table D.1",
+    "reference": "Table D.1"
+  },
+  "_extraneous_information": {
+    "assignment": "Annex E",
+    "reference": "Annex E"
+  },
+  "_appendix_1": {
+    "assignment": "E.1",
+    "reference": "Clause E.1"
+  },
+  "samplecode": {
+    "assignment": "EXAMPLE",
+    "reference": "Clause E.1, EXAMPLE"
+  }
+}

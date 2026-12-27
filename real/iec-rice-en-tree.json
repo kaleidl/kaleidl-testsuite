@@ -1,0 +1,532 @@
+{
+  "name": "iec-rice-en",
+  "description": "Imported from iec-rice-en.adoc by tools/import_asciidoc.rb (kaleidl/kaleidl-testsuite#84, the real-standards corpus).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "_scope",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_normative_references",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-1",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-2"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-3"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-4"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-5"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-6"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-7"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-8"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "_terms_and_definitions",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-9",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-10"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-11"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "paddy",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "husked_rice",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_milled_rice",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_parboiled_rice",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_waxy_rice",
+            "children": [
+              {
+                "type": "example",
+                "id": "kaleidl-12"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "HDK",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-13"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_damaged_kernel",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_immature_kernel",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_husked_rice_yield",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_nitrogen_content",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-14"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_crude_protein_content",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-15"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "gelatinization",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-16"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "gel_state",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_gelatinization_time",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "_specifications",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_general_organoleptic_and_health_characteristics",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_physical_and_chemical_characteristics",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "kaleidl-17",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "kaleidl-18"
+                  }
+                ]
+              },
+              {
+                "type": "subclause",
+                "id": "_2",
+                "children": [
+                  {
+                    "type": "table",
+                    "id": "table1"
+                  },
+                  {
+                    "type": "note",
+                    "id": "kaleidl-19"
+                  },
+                  {
+                    "type": "note",
+                    "id": "kaleidl-20"
+                  },
+                  {
+                    "type": "note",
+                    "id": "kaleidl-21"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "clause5",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_test_methods",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_moisture_content",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_waxy_rice_content",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_nitrogen_content_and_crude_protein_content",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_gelatinization_time_2",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_husked_rice_yield_2",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_determination",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_precision",
+                "children": [
+                  {
+                    "type": "subclause",
+                    "id": "_interlaboratory_test",
+                    "children": []
+                  },
+                  {
+                    "type": "subclause",
+                    "id": "_repeatability",
+                    "children": []
+                  },
+                  {
+                    "type": "subclause",
+                    "id": "_reproducibility",
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "clause7",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-22",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-23"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-24"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-25"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-26"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-27"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-28"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-29"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "kaleidl-30"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "_packaging",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_marking",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "annex",
+        "id": "AnnexA",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "_principle",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_apparatus",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_sampling",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_procedure",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "AnnexA-4-1",
+                "children": [
+                  {
+                    "type": "figure",
+                    "id": "figureA-1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "clause",
+            "id": "_determination_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_calculation",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_test_report",
+            "context": "AnnexClauseContext",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "AnnexB",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "_principle_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_apparatus_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_reagents",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_sampling_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_determination_3",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_3",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_4",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_5",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_6",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_7",
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "clause",
+            "id": "_calculation_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          },
+          {
+            "type": "clause",
+            "id": "_test_report_2",
+            "context": "AnnexClauseContext",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "AnnexC",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "figure",
+            "id": "figureC-1"
+          },
+          {
+            "type": "note",
+            "id": "kaleidl-31"
+          },
+          {
+            "type": "example",
+            "id": "figureC-2"
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "AnnexD",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "table",
+            "id": "tableD-1"
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "_extraneous_information",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "_appendix_1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "example",
+                "id": "samplecode"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
