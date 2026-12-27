@@ -253,6 +253,31 @@ labels the edited tree in full and is the oracle. The outputs are diffed
 like a label run (and, with `--manifest`, the manifests of the edited
 trees), so a relabel that drifts from a full walk is a divergence.
 
+## Live conformance status (`conformance-contract` / `conformance-fuzz` branches)
+
+The suite publishes what its workflows just proved (kaleidl/kaleidl-testsuite#96):
+the contract job runs `tools/contract_matrix.py` (the profile lint, the
+realization equivalence, the twenty golden vector runs, the manifest and
+the ISA parity — one run, one result) and publishes its JSON to the
+`conformance-contract` branch; the nightly fuzz workflow runs
+`tools/fuzz.sh ... --report` and publishes the run's summary to the
+`conformance-fuzz` branch. Each branch carries one commit, replaced by
+the next run. The site's conformance page reads both files at build time
+(`raw.githubusercontent.com/kaleidl/kaleidl-testsuite/conformance-contract/contract.json`
+and `.../conformance-fuzz/fuzz.json`) — live data with no token anywhere.
+
+`contract.json` (`kaleidl-conformance/1`): `generated_at`, `suite`
+(version, commit), `core` (rev), `lint` (profiles, status),
+`realizations` (per profile: `equivalent` | `differs`), `vectors`
+(per expected map: profile, document, catalog, `identical` | `differs`),
+`manifest`, `isa_parity`, `overall` (`pass` | `fail`, with `failures`
+when it fails).
+
+`fuzz.json` (`kaleidl-fuzz-status/1`): `generated_at`, `suite_commit`,
+`cases`, `seed`, `identical`, `refused_by_all`, `divergent`,
+`runtimes`, `modes` (explicit_numbers, amended_sequences,
+catalog_messages, manifest, relabel), `overall`.
+
 ## Generation
 
 Per the owner directive (2026-12-10), the conformance implementation
