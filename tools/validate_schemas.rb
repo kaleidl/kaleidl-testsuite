@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# The schema gate: validates every profile, document and expected map
-# under vectors/ against the JSON Schema artifacts in schemas/, and
-# prints a per-file PASS/FAIL summary. Exits nonzero if any file fails.
+# The schema gate: validates every profile, document, expected map and
+# label manifest under vectors/ against the JSON Schema artifacts in
+# schemas/, and prints a per-file PASS/FAIL summary. Exits nonzero if
+# any file fails.
 #
 #   ruby tools/validate_schemas.rb            # the whole vectors/ tree
 #   ruby tools/validate_schemas.rb <path>...  # only the named vector files
@@ -24,7 +25,10 @@
 # - profile instance names are unique within a document (the loaders
 #   refuse a duplicate);
 # - element ids are unique within a document tree (the expected maps are
-#   keyed by element id).
+#   keyed by element id);
+# - every label manifest (`*-manifest.json`) covers exactly the elements
+#   of its expected labels map (`*-labels.json`) and carries the same two
+#   label forms for each (the manifest is the map plus the provenance).
 
 require "json"
 require "yaml"
@@ -64,10 +68,16 @@ CLASSES = {
     what: "host i18n vocabulary"
   },
   "expected" => {
-    glob: File.join(VECTORS_DIR, "expected", "*.json"),
+    glob: File.join(VECTORS_DIR, "expected", "*-labels*.json"),
     schema: "expected.schema.json",
     reader: ->(text) { JSON.parse(text) },
     what: "expected labels map"
+  },
+  "manifest" => {
+    glob: File.join(VECTORS_DIR, "expected", "*-manifest.json"),
+    schema: "manifest.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "expected label manifest"
   }
 }.freeze
 
@@ -92,6 +102,29 @@ STRUCTURAL = {
 def duplicates(values, what)
   values.tally.select { |_, count| count > 1 }.keys
         .map { |value| "duplicate #{what} #{value.inspect}" }
+end
+
+# Each label manifest against its expected labels map: the same element
+# ids, and the same `assignment` / `reference` per element. Returns the
+# problem strings (empty when the pair agrees).
+def manifest_pair_problems(manifest_path)
+  labels_path = manifest_path.sub(/-manifest\.json\z/, "-labels.json")
+  return ["no expected labels map at #{relative(labels_path)}"] unless File.exist?(labels_path)
+
+  manifest = JSON.parse(File.read(manifest_path))
+  labels = JSON.parse(File.read(labels_path))
+  problems = []
+  problems << "element ids differ from #{relative(labels_path)}" if manifest.keys != labels.keys
+  manifest.each do |id, entry|
+    next if labels[id].nil?
+
+    %w[assignment reference].each do |form|
+      if entry[form] != labels[id][form]
+        problems << "#{id}: #{form} #{entry[form].inspect} differs from the labels map's #{labels[id][form].inspect}"
+      end
+    end
+  end
+  problems
 end
 
 def read_schema(file_name, definition = nil)
@@ -134,12 +167,14 @@ def targets(paths)
 end
 
 # The file class of a path outside vectors/: a profile by extension, a
-# content tree otherwise (the `labels-*.json` vocabulary is the one
-# document-shaped exception).
+# content tree otherwise (the `labels-*.json` vocabulary and the
+# `*-manifest.json` label manifest are the two document-shaped
+# exceptions).
 def classify(path)
   case File.basename(path)
     when /\.ya?ml\z/ then "profile"
     when /\Alabels-.*\.json\z/ then "vocabulary"
+    when /-manifest\.json\z/ then "manifest"
     when /\.json\z/ then "document"
     else
       warn "cannot classify #{path}: not a profile, document or expected map"
@@ -283,6 +318,9 @@ files.each do |path, class_name|
   schemer = schemers.fetch([spec[:schema], spec[:definition]])
   problems = schemer.validate(data).map { |error| describe(error) }
   problems.concat(Array(STRUCTURAL[class_name]&.call(data)))
+  # A manifest of the corpus is held to its labels map; a generated case
+  # validated by name has no sibling map to pair with.
+  problems.concat(manifest_pair_problems(path)) if class_name == "manifest" && path.start_with?(VECTORS_DIR)
   if problems.empty?
     puts "PASS  #{label}"
   else
@@ -293,5 +331,5 @@ files.each do |path, class_name|
 end
 
 puts "#{files.size - failures}/#{files.size} file(s) PASS against schemas/ " \
-     "(profiles, documents, expected)"
+     "(profiles, documents, expected maps, label manifests)"
 exit(failures.zero? && schema_failures.zero? ? 0 : 1)

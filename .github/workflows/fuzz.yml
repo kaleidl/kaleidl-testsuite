@@ -11,6 +11,11 @@ name: fuzz
 # (uploaded as an artifact) and fails the run naming the seed and the
 # differing pair.
 #
+# The label manifests (kaleidl/kaleidl-rs#85) are diffed in a second
+# pass (`--manifest`): every runner prints the full record per element
+# in document order, and the key order is kept, so the six rows must
+# agree on the provenance behind each label, not only on its two forms.
+#
 # Nightly, and on dispatch with the generator's switches. Each runtime
 # is checked out at its default branch — the fuzzer tests what the
 # fleet ships next, not a pinned snapshot (the snapshot is the vectors).
@@ -38,6 +43,10 @@ on:
         description: "--catalog-messages: a host Fluent label catalog per case"
         type: boolean
         default: false
+      manifest:
+        description: "also diff the label manifests (--manifest)"
+        type: boolean
+        default: true
   schedule:
     - cron: "23 4 * * *"
 
@@ -150,7 +159,21 @@ jobs:
           if [ "${IN_EXPLICIT:-false}" = "true" ]; then args+=(--explicit-numbers); fi
           if [ "${IN_AMENDED:-false}" = "true" ]; then args+=(--amended-sequences); fi
           if [ "${IN_CATALOG:-false}" = "true" ]; then args+=(--catalog-messages); fi
+          echo "$args" > /tmp/fuzz-args
           tools/fuzz.sh "${args[@]}" \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      # The same seeds, the full label records (kaleidl/kaleidl-rs#85):
+      # provenance and document order diffed across the six rows.
+      - name: Run the differential fuzzer (label manifests)
+        if: "${{ inputs.manifest != false }}"
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2046
+          tools/fuzz.sh $(cat /tmp/fuzz-args) --manifest \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
