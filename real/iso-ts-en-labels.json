@@ -1,0 +1,90 @@
+{
+  "_scope": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "_normative_references": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "terms": {
+    "assignment": "3",
+    "reference": "Clause 3"
+  },
+  "_accelerant": {
+    "assignment": "3.1",
+    "reference": "3.1"
+  },
+  "_area_of_origin_of_the_fire": {
+    "assignment": "3.2",
+    "reference": "3.2"
+  },
+  "kaleidl-1": {
+    "assignment": "NOTE 1",
+    "reference": "Clause 3, NOTE 1"
+  },
+  "_fuel": {
+    "assignment": "3.3",
+    "reference": "3.3"
+  },
+  "kaleidl-2": {
+    "assignment": "NOTE 2",
+    "reference": "Clause 3, NOTE 2"
+  },
+  "_location_of_the_fire": {
+    "assignment": "3.4",
+    "reference": "3.4"
+  },
+  "kaleidl-3": {
+    "assignment": "NOTE 3",
+    "reference": "Clause 3, NOTE 3"
+  },
+  "_point_of_origin_of_the_fire": {
+    "assignment": "3.5",
+    "reference": "3.5"
+  },
+  "kaleidl-4": {
+    "assignment": "NOTE 4",
+    "reference": "Clause 3, NOTE 4"
+  },
+  "_self_immolation": {
+    "assignment": "3.6",
+    "reference": "3.6"
+  },
+  "_husked_rice": {
+    "assignment": "3.7",
+    "reference": "3.7"
+  },
+  "_gelatinization_time": {
+    "assignment": "3.8",
+    "reference": "3.8"
+  },
+  "content": {
+    "assignment": "4",
+    "reference": "Clause 4"
+  },
+  "general": {
+    "assignment": "4.1",
+    "reference": "4.1"
+  },
+  "_data_models": {
+    "assignment": "4.2",
+    "reference": "4.2"
+  },
+  "_basic_data_types": {
+    "assignment": "4.2.1",
+    "reference": "4.2.1"
+  },
+  "kaleidl-5": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "annex-1": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "annex-2": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  }
+}

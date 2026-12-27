@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "document": "ISO technical-report sample — metanorma/mn-samples-iso sources/technical-report/document.adoc (commit 682dfb7)",
+  "published_html": "https://metanorma.github.io/mn-samples-iso/documents/technical-report/document.html",
+  "sections": [
+    "1",
+    "2",
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.4.1",
+    "3.4.2",
+    "3.4.3",
+    "3.4.4",
+    "4",
+    "4.1",
+    "4.2",
+    "4.2.1",
+    "Annex A",
+    "Annex B"
+  ],
+  "figures": [
+    "1"
+  ],
+  "tables": []
+}

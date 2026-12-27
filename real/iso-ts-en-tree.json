@@ -1,0 +1,130 @@
+{
+  "name": "iso-ts-en",
+  "description": "Imported from document.adoc by tools/import_asciidoc.rb (kaleidl/kaleidl-testsuite#84, the real-standards corpus).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "_scope",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_normative_references",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "terms",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_accelerant",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_area_of_origin_of_the_fire",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-1"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_fuel",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-2"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_location_of_the_fire",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-3"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_point_of_origin_of_the_fire",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-4"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_self_immolation",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_husked_rice",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_gelatinization_time",
+            "children": []
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "content",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "general",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_data_models",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_basic_data_types",
+                "children": [
+                  {
+                    "type": "figure",
+                    "id": "kaleidl-5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annex-1",
+        "context": "AnnexContext",
+        "children": []
+      },
+      {
+        "type": "annex",
+        "id": "annex-2",
+        "context": "AnnexContext",
+        "children": []
+      }
+    ]
+  }
+}

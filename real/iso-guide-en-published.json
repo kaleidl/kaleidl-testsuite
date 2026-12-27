@@ -1,0 +1,26 @@
+{
+  "language": "en",
+  "document": "ISO guide sample — metanorma/mn-samples-iso sources/guide/document.adoc (commit 682dfb7)",
+  "published_html": "https://metanorma.github.io/mn-samples-iso/documents/guide/document.html",
+  "sections": [
+    "1",
+    "2",
+    "3",
+    "3.1",
+    "3.1.1",
+    "3.1.2",
+    "3.1.3",
+    "3.1.4",
+    "3.2",
+    "4",
+    "4.1",
+    "4.2",
+    "4.2.1",
+    "Annex A",
+    "Annex B"
+  ],
+  "figures": [
+    "1"
+  ],
+  "tables": []
+}

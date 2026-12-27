@@ -1,0 +1,192 @@
+{
+  "name": "iso-tr-en",
+  "description": "Imported from document.adoc by tools/import_asciidoc.rb (kaleidl/kaleidl-testsuite#84, the real-standards corpus).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "_scope",
+        "context": "ClauseContext",
+        "children": []
+      },
+      {
+        "type": "clause",
+        "id": "_normative_references",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "kaleidl-1",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-2"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-3"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-4"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-5"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-6"
+              }
+            ]
+          },
+          {
+            "type": "list",
+            "id": "kaleidl-7",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-8"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "kaleidl-9"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "terms",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "_translation_type",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-10"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_translation_fidelity",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-11"
+              },
+              {
+                "type": "note",
+                "id": "kaleidl-12"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_document_property",
+            "children": [
+              {
+                "type": "note",
+                "id": "kaleidl-13"
+              },
+              {
+                "type": "note",
+                "id": "kaleidl-14"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "_general",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_access",
+                "children": []
+              },
+              {
+                "type": "subclause",
+                "id": "_asset",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "kaleidl-15"
+                  }
+                ]
+              },
+              {
+                "type": "subclause",
+                "id": "_records",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "kaleidl-16"
+                  }
+                ]
+              },
+              {
+                "type": "subclause",
+                "id": "_records_system",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "kaleidl-17"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "content",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "general",
+            "children": []
+          },
+          {
+            "type": "subclause",
+            "id": "_data_models",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "_basic_data_types",
+                "children": [
+                  {
+                    "type": "figure",
+                    "id": "kaleidl-18"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annex-1",
+        "context": "AnnexContext",
+        "children": []
+      },
+      {
+        "type": "annex",
+        "id": "annex-2",
+        "context": "AnnexContext",
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "_scope": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "_normative_references": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "kaleidl-1": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "kaleidl-2": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-3": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-4": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-5": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-6": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-7": {
+    "assignment": "List 2",
+    "reference": "List 2"
+  },
+  "kaleidl-8": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "kaleidl-9": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "terms": {
+    "assignment": "3",
+    "reference": "Clause 3"
+  },
+  "_translation_type": {
+    "assignment": "3.1",
+    "reference": "3.1"
+  },
+  "kaleidl-10": {
+    "assignment": "NOTE 1",
+    "reference": "Clause 3, NOTE 1"
+  },
+  "_translation_fidelity": {
+    "assignment": "3.2",
+    "reference": "3.2"
+  },
+  "kaleidl-11": {
+    "assignment": "NOTE 2",
+    "reference": "Clause 3, NOTE 2"
+  },
+  "kaleidl-12": {
+    "assignment": "NOTE 3",
+    "reference": "Clause 3, NOTE 3"
+  },
+  "_document_property": {
+    "assignment": "3.3",
+    "reference": "3.3"
+  },
+  "kaleidl-13": {
+    "assignment": "NOTE 4",
+    "reference": "Clause 3, NOTE 4"
+  },
+  "kaleidl-14": {
+    "assignment": "NOTE 5",
+    "reference": "Clause 3, NOTE 5"
+  },
+  "_general": {
+    "assignment": "3.4",
+    "reference": "3.4"
+  },
+  "_access": {
+    "assignment": "3.4.1",
+    "reference": "3.4.1"
+  },
+  "_asset": {
+    "assignment": "3.4.2",
+    "reference": "3.4.2"
+  },
+  "kaleidl-15": {
+    "assignment": "NOTE 6",
+    "reference": "Clause 3, NOTE 6"
+  },
+  "_records": {
+    "assignment": "3.4.3",
+    "reference": "3.4.3"
+  },
+  "kaleidl-16": {
+    "assignment": "NOTE 7",
+    "reference": "Clause 3, NOTE 7"
+  },
+  "_records_system": {
+    "assignment": "3.4.4",
+    "reference": "3.4.4"
+  },
+  "kaleidl-17": {
+    "assignment": "NOTE 8",
+    "reference": "Clause 3, NOTE 8"
+  },
+  "content": {
+    "assignment": "4",
+    "reference": "Clause 4"
+  },
+  "general": {
+    "assignment": "4.1",
+    "reference": "4.1"
+  },
+  "_data_models": {
+    "assignment": "4.2",
+    "reference": "4.2"
+  },
+  "_basic_data_types": {
+    "assignment": "4.2.1",
+    "reference": "4.2.1"
+  },
+  "kaleidl-18": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "annex-1": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "annex-2": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  }
+}
