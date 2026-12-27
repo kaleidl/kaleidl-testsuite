@@ -342,6 +342,24 @@ AsciiDoc. The published numbers and the caveat live on the site
 (Performance page, "Compared with the alternatives"); the real-standards
 corpus the issue also asks for is not built yet.
 
+## Real-standards corpus
+
+`real/` carries published documents converted to the content-tree JSON
+and checked against the numbering the published document carries
+(kaleidl/kaleidl-testsuite#84): the IEC 17301-1 rice sample in English
+and French from [metanorma/mn-samples-iec](https://github.com/metanorma/mn-samples-iec),
+their labels from the core, and the numbering extracted from the
+published HTML (`*-published.json`). Both reproduce **all 62 published
+numbered headings** (clauses 1–9, every subclause, annexes A–E and their
+clauses) and both tables — see [`real/README.md`](real/README.md) for
+the provenance, the two documented divergences and how to regenerate
+them:
+
+    ruby tools/check_real_corpus.rb
+
+The importer `tools/import_asciidoc.rb` runs under the kaleidl-ruby
+bundle (asciidoctor); the corpus is not part of the conformance matrix.
+
 ## Differential fuzzing
 
 The vector corpus pins the contract on hand-written documents; the

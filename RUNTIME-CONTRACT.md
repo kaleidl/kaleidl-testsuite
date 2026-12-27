@@ -11,6 +11,7 @@ How a runtime consumes this suite, and what every file in it means.
       documents/labels-fr.json        # the host i18n vocabulary for the French runs
       expected/*-labels.json          # expected labels maps (engine-generated)
       expected/*-manifest.json        # expected label manifests (engine-generated, document order)
+    real/                             # the real-standards corpus (kaleidl/kaleidl-testsuite#84): published documents as trees + labels + the numbering extracted from the published HTML
     schemas/
       profile.schema.json             # the mn112/1 profile shape (YAML realization)
       document.schema.json            # the content-tree document and vocabulary shapes
