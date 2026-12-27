@@ -184,7 +184,10 @@ fi
 # The wasm row (kaleidl/kaleidl.github.io#115): the kaleidl-wasm package
 # of the core — its JS glue and .wasm, built from the kaleidl-rs
 # checkout's wasm/ crate. KALEIDL_WASM_PKG names the directory; the
-# build itself is never done here.
+# build itself is never done here. The runner installs the CLDR package
+# from memory out of RHOELLA_CLDR_DATA when the package carries the
+# loader (kaleidl/kaleidl-rs#102), so plural-selector cases label through
+# the core like every other row.
 WASM_PKG=${KALEIDL_WASM_PKG:-$RS_DIR/wasm/pkg}
 if [ ! -f "$WASM_PKG/kaleidl_wasm.js" ] || [ ! -f "$WASM_PKG/kaleidl_wasm_bg.wasm" ]; then
   SKIP_WASM="no wasm pkg at $WASM_PKG (build kaleidl-rs wasm/pkg, or set KALEIDL_WASM_PKG)"

@@ -25,6 +25,14 @@
  * same edit on every runtime, so tools/fuzz.sh --relabel diffs the
  * relabels against each other and against the reference's full label.
  *
+ * The CLDR plural selectors: a browser-side core has no filesystem, so
+ * the package is installed from memory (kaleidl/kaleidl-rs#102) — when
+ * RHOELLA_CLDR_DATA names a rhoella-cldr data directory (tools/fuzz.sh's
+ * discovery, the same directory the native runtimes read) and the package
+ * carries the loader, the manifest and the plural rules are registered
+ * before the run; otherwise a case whose catalog reaches a plural
+ * category is refused by this row (the documented gap before the loader).
+ *
  * The package is not built by this runner: tools/fuzz.sh builds it from
  * the kaleidl-rs checkout when the wasm-bindgen toolchain is there, and
  * skips the row otherwise.
@@ -65,6 +73,15 @@ await pkg.default(
 const profileText = fs.readFileSync(profilePath, "utf8");
 const documentText = fs.readFileSync(treePath, "utf8");
 const labelsText = labelsPath ? fs.readFileSync(labelsPath, "utf8") : null;
+
+// The CLDR package from memory (kaleidl/kaleidl-rs#102).
+const cldrDir = process.env.RHOELLA_CLDR_DATA;
+if (cldrDir && typeof pkg.load_cldr_data_text === "function") {
+  const manifest = fs.readFileSync(path.join(cldrDir, "manifest.json"), "utf8");
+  const pluralRules = fs.readFileSync(path.join(cldrDir, "plural-rules.json"), "utf8");
+  pkg.load_cldr_data_text(manifest);
+  pkg.set_cldr_artifact("plural-rules.json", pluralRules);
+}
 
 // The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the root's
 // first child (or the root when it has none) with one appended copy of
