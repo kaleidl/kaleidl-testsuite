@@ -16,6 +16,12 @@ name: fuzz
 # in document order, and the key order is kept, so the six rows must
 # agree on the provenance behind each label, not only on its two forms.
 #
+# The incremental relabel (kaleidl/kaleidl-rs#91) is a third pass
+# (`--relabel`): every runtime labels the case, applies the fuzzer's
+# deterministic edit and re-labels only that subtree through its
+# `relabel`; the pure-Ruby reference labels the edited tree in full, so
+# every relabeling row is diffed against a full walk of the same tree.
+#
 # Nightly, and on dispatch with the generator's switches. Each runtime
 # is checked out at its default branch — the fuzzer tests what the
 # fleet ships next, not a pinned snapshot (the snapshot is the vectors).
@@ -45,6 +51,10 @@ on:
         default: false
       manifest:
         description: "also diff the label manifests (--manifest)"
+        type: boolean
+        default: true
+      relabel:
+        description: "also diff the incremental relabel (--relabel)"
         type: boolean
         default: true
   schedule:
@@ -207,6 +217,21 @@ jobs:
           set -euo pipefail
           # shellcheck disable=SC2046
           tools/fuzz.sh $(cat /tmp/fuzz-args) --manifest \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      # The same seeds, the incremental relabel (kaleidl/kaleidl-rs#91):
+      # the edited tree's labels through every runtime's `relabel`,
+      # diffed against each other and against the reference's full label.
+      - name: Run the differential fuzzer (incremental relabel)
+        if: "${{ inputs.relabel != false }}"
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2046
+          tools/fuzz.sh $(cat /tmp/fuzz-args) --relabel --manifest \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 

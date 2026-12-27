@@ -7,6 +7,18 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `tools/fuzz.sh --relabel`: the incremental relabel (kaleidl/kaleidl-rs#91)
+  diffed across the fleet. Every runner labels the case, applies the
+  fuzzer's deterministic edit (the root's first child, or the root, plus
+  one appended copy of its first child, the copy's id suffixed `--added`)
+  and re-labels only that subtree through its `relabel`; the core goes
+  through its `relabel` bin (self-checked against a full label), the wasm
+  row through the package's `Session`, and the pure-Ruby reference —
+  which has no relabel — labels the edited tree in full as the oracle.
+  Combines with `--manifest`; the nightly workflow runs it as a third
+  pass (`relabel` dispatch input). The contract reference moves to
+  5e7bf9a (the core `Session`), so every runtime pins agree.
+
 - The real-standards corpus (kaleidl/kaleidl-testsuite#84): `real/`
   carries the IEC 17301-1 rice sample (metanorma/mn-samples-iec, English
   and French) imported to the content-tree JSON by

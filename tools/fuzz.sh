@@ -2,7 +2,7 @@
 # tools/fuzz.sh — the seeded differential fuzzer across the kaleidl fleet.
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
-#     [--amended-sequences] [--catalog-messages] [--manifest] \
+#     [--amended-sequences] [--catalog-messages] [--manifest] [--relabel] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
 # Five implementations across seven runtime rows — the pure-Ruby
@@ -62,6 +62,18 @@
 # diffed like the numbering scheme: all six runtimes implement the
 # clause, the reference included.
 #
+# --relabel diffs the incremental relabel (kaleidl/kaleidl-rs#91) against
+# the fleet: every runtime labels the case, then replaces one subtree —
+# the root's first child (or the root when it has none) by itself plus one
+# appended copy of its first child, the copy's id suffixed `--added` — and
+# re-labels ONLY that subtree through its `relabel` (the core through its
+# `relabel` bin, which also checks itself against a full label). The pure
+# Ruby reference has no relabel: its row labels the EDITED tree in full —
+# the oracle every relabeling row is diffed against. The labels of the
+# edited tree must be identical everywhere, so a relabel that drifts from
+# a full walk shows up as a divergence like any other. Combines with
+# --manifest (the manifests of the edited trees).
+#
 # --manifest compares the label manifests (kaleidl/kaleidl-rs#85)
 # instead of the two-form label maps: every runner prints the full
 # record per element (assignment, reference, hierarchical,
@@ -77,6 +89,7 @@ EXPLICIT=0
 AMENDED=0
 CATALOG=0
 MANIFEST=0
+RELABEL=0
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
     --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
@@ -85,13 +98,14 @@ while [ "$#" -gt 0 ]; do
     --amended-sequences) AMENDED=1; shift ;;
     --catalog-messages) CATALOG=1; shift ;;
     --manifest) MANIFEST=1; shift ;;
+    --relabel) RELABEL=1; shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
   esac
 done
 if [ "$#" -ne 5 ]; then
   echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
-       "[--amended-sequences] [--catalog-messages] [--manifest]" \
+       "[--amended-sequences] [--catalog-messages] [--manifest] [--relabel]" \
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
@@ -188,6 +202,8 @@ if [ -z "$SKIP_RS" ]; then
     SKIP_RS="no gen_vectors binary after the build"
   elif [ "$MANIFEST" -eq 1 ] && [ ! -x "$RS_DIR/target/release/manifest" ]; then
     SKIP_RS="no manifest binary in $RS_DIR (the core's manifest bin, kaleidl/kaleidl-rs#85)"
+  elif [ "$RELABEL" -eq 1 ] && [ ! -x "$RS_DIR/target/release/relabel" ]; then
+    SKIP_RS="no relabel binary in $RS_DIR (the core's relabel bin, kaleidl/kaleidl-rs#91)"
   fi
 fi
 
@@ -219,7 +235,10 @@ active_for() {
 # The catalog path expands to nothing when the case has none, so every
 # runtime is invoked with the same argument list either way. In
 # --manifest mode every runner is asked for the label manifest instead
-# (`--manifest`), and the core's manifest bin stands in for gen_vectors.
+# (`--manifest`), and the core's manifest bin stands in for gen_vectors;
+# in --relabel mode every runner relabels the fuzzer's edit (`--relabel`,
+# the reference gem labeling the edited tree in full), and the core's
+# relabel bin stands in.
 run_runtime() {
   local profile="$2/profile.yaml"
   local tree="$2/tree.json"
@@ -227,6 +246,11 @@ run_runtime() {
   [ -f "$2/labels.json" ] && labels="$2/labels.json"
   local flag=""
   [ "$MANIFEST" -eq 1 ] && flag="--manifest"
+  [ "$RELABEL" -eq 1 ] && flag="$flag --relabel"
+  # The core's bins take --manifest only: the relabel bin relabels by
+  # its nature.
+  local bin_flag=""
+  [ "$MANIFEST" -eq 1 ] && bin_flag="--manifest"
   case "$1" in
     gem)
       (cd "$GEM_DIR" && bundle exec ruby "$SUITE_DIR/tools/runners/runner_gem.rb" \
@@ -239,7 +263,9 @@ run_runtime() {
         "$SUITE_DIR/tools/runners/runner_py.py" $flag "$profile" "$tree" \
         $labels) >"$3" ;;
     rs)
-      if [ "$MANIFEST" -eq 1 ]; then
+      if [ "$RELABEL" -eq 1 ]; then
+        "$RS_DIR/target/release/relabel" $bin_flag "$profile" "$tree" $labels >"$3"
+      elif [ "$MANIFEST" -eq 1 ]; then
         "$RS_DIR/target/release/manifest" "$profile" "$tree" $labels >"$3"
       else
         "$RS_DIR/target/release/gen_vectors" "$profile" "$tree" "$3" $labels \
@@ -311,7 +337,7 @@ if [ -z "$ACTIVE" ]; then
   exit 2
 fi
 
-echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off)) ==="
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off), relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off)) ==="
 report_matrix
 echo
 
@@ -392,6 +418,8 @@ while [ "$seed" -le "$LAST_SEED" ]; do
       echo "explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)"
       echo "amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off)"
       echo "catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off)"
+      echo "manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off)"
+      echo "relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off)"
       echo "divergent pairs:$DIVERGED"
       [ -n "$FAILED_NAMES" ] && echo "refused by:$FAILED_NAMES"
       echo

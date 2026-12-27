@@ -1,6 +1,6 @@
 """The fuzz runner of the Python port (kaleidl/kaleidl-py).
 
-    python tools/runners/runner_py.py [--manifest] <profile.yaml> <tree.json> [labels.json]
+    python tools/runners/runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
 
 Loads the profile, labels the document tree and writes the labels map
 to stdout as JSON: element id -> {"assignment":, "reference":}, the two
@@ -12,6 +12,14 @@ With --manifest it writes the label manifest instead
 (assignment, reference, hierarchical, sequence_value, position,
 labeller_id) keyed by element id in document order —
 `Result.manifest_json()`, the same text the core's `manifest` bin prints.
+
+With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
+the tree is labeled, the fuzzer's deterministic edit is applied (the
+root's first child, or the root, plus one appended copy of its first
+child, its id suffixed `--added`) and only that subtree is re-labeled
+through `Engine.relabel`; the output is the edited tree's labels. The
+same edit on every runtime, so tools/fuzz.sh --relabel diffs the
+relabels against each other and against the reference's full label.
 
 The optional labels JSON is the host label catalog of MN 112 "Label
 catalog messages": message id -> Fluent pattern, the language selection
@@ -26,6 +34,7 @@ contract and must agree with each other too.
 
 from __future__ import annotations
 
+import copy
 import json
 import sys
 
@@ -43,12 +52,36 @@ def build(node: dict) -> kaleidl.Element:
     )
 
 
+def fuzz_edit(root: dict):
+    """The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the
+    root's first child (or the root when it has none) with one appended
+    copy of its first child, the copy's id suffixed `--added`. Returns
+    the replaced node's path and its replacement."""
+    children = root.get("children") or []
+    has_children = bool(children)
+    path = [0] if has_children else []
+    node = children[0] if has_children else root
+    replacement = copy.deepcopy(node)
+    node_children = replacement.get("children") or []
+    if node_children:
+        template = node_children[0]
+    else:
+        template = copy.deepcopy(replacement)
+        template["children"] = []
+    added = copy.deepcopy(template)
+    added["id"] = f"{template.get('id') or ''}--added"
+    added["children"] = []
+    replacement["children"] = [*node_children, added]
+    return path, replacement
+
+
 def main(argv: list[str]) -> int:
     manifest = "--manifest" in argv
-    args = [arg for arg in argv if arg != "--manifest"]
+    relabel = "--relabel" in argv
+    args = [arg for arg in argv if arg not in ("--manifest", "--relabel")]
     if len(args) not in (3, 4):
         print(
-            "usage: runner_py.py [--manifest] <profile.yaml> <tree.json> [labels.json]",
+            "usage: runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]",
             file=sys.stderr,
         )
         return 2
@@ -61,6 +94,9 @@ def main(argv: list[str]) -> int:
             catalog = json.load(handle)
     engine = kaleidl.Engine(profile, catalog)
     engine.label(build(document["root"]))
+    if relabel:
+        path, replacement = fuzz_edit(document["root"])
+        engine.relabel(path, build(replacement))
     if manifest:
         sys.stdout.write(engine.result.manifest_json())
         return 0

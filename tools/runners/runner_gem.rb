@@ -3,7 +3,7 @@
 # The fuzz runner of the pure-Ruby reference implementation
 # (kaleidl/kaleidl, the gem released through 0.1.8).
 #
-#   bundle exec ruby tools/runners/runner_gem.rb [--manifest] \
+#   bundle exec ruby tools/runners/runner_gem.rb [--manifest] [--relabel] \
 #     <profile.yaml> <tree.json> [labels.json]
 #
 # Loads the profile, labels the document tree and writes the labels map
@@ -28,8 +28,36 @@ require_relative "manifest"
 
 args = ARGV.dup
 manifest = !args.delete("--manifest").nil?
+relabel = !args.delete("--relabel").nil?
 profile_path, tree_path, labels_path = args
-abort "usage: runner_gem.rb [--manifest] <profile.yaml> <tree.json> [labels.json]" if tree_path.nil?
+abort "usage: runner_gem.rb [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]" if tree_path.nil?
+
+# With --relabel the reference has no relabel of its own: it labels the
+# EDITED tree in full — the fuzzer's deterministic edit (tools/fuzz.sh
+# --relabel: the root's first child, or the root, plus one appended copy
+# of its first child, the copy's id suffixed `--added`) applied here —
+# so every relabeling row is diffed against a full walk of the same tree.
+def fuzz_edit(root)
+  children = root["children"] || []
+  has_children = !children.empty?
+  node = has_children ? children[0] : root
+  replacement = Marshal.load(Marshal.dump(node))
+  node_children = replacement["children"] || []
+  template = if node_children.empty?
+               Marshal.load(Marshal.dump(replacement)).merge("children" => [])
+             else
+               Marshal.load(Marshal.dump(node_children[0]))
+             end
+  added = Marshal.load(Marshal.dump(template))
+  added["id"] = "#{template['id']}--added"
+  added["children"] = []
+  replacement["children"] = node_children + [added]
+  return Marshal.load(Marshal.dump(replacement)) unless has_children
+
+  edited = Marshal.load(Marshal.dump(root))
+  edited["children"][0] = replacement
+  edited
+end
 
 def build(node)
   Kaleidl::ContentElement.new(
@@ -47,7 +75,9 @@ def load_catalog(path)
 end
 
 profile = Kaleidl.load_profile(profile_path)
-root = build(JSON.parse(File.read(tree_path))["root"])
+root_json = JSON.parse(File.read(tree_path))["root"]
+root_json = fuzz_edit(root_json) if relabel
+root = build(root_json)
 labels = Kaleidl::Runtime::Engine.new(profile, labels: load_catalog(labels_path))
   .label(root).labels_by_element_id
 
