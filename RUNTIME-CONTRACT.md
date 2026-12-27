@@ -22,6 +22,8 @@ How a runtime consumes this suite, and what every file in it means.
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
       parity.sh                       # the cross-runtime mutual-parity runner
+      bench.sh                        # the cross-runtime benchmark over the 20 vector sets
+      bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
       fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
       runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest)
