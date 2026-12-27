@@ -5,9 +5,10 @@
 #     [--amended-sequences] [--catalog-messages] [--manifest] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
-# Five implementations across six runtime rows — the pure-Ruby
-# reference, the Python port (native and pure), the Rust core, the
-# TypeScript port and the native Ruby runtime — differentially tested
+# Five implementations across seven runtime rows — the pure-Ruby
+# reference, the Python port (native and pure), the Rust core (native
+# and the kaleidl-wasm package in node), the TypeScript port and the
+# native Ruby runtime — differentially tested
 # on generated inputs. For every seed 1..N the generator
 # (tools/gen_fuzz_case.py) derives ONE case — an mn112/1 profile plus a
 # content tree — and each runtime labels it through its own runner
@@ -66,7 +67,7 @@
 # record per element (assignment, reference, hierarchical,
 # sequence_value, position, labeller_id) in document order — the core
 # through its `manifest` bin, the runtimes through their runners'
-# `--manifest` mode — and the order-preserving diff holds all six rows
+# `--manifest` mode — and the order-preserving diff holds all seven rows
 # to the same provenance, not just the same two strings.
 set -u
 
@@ -114,7 +115,7 @@ PY=""
 # ---- toolchain discovery ----------------------------------------------------
 # Each probe leaves SKIP_<name> empty when the runtime can run, or sets
 # it to the reason it cannot.
-SKIP_GEM=""; SKIP_PY=""; SKIP_PY_PURE=""; SKIP_RS=""; SKIP_TS=""; SKIP_RUBY=""
+SKIP_GEM=""; SKIP_PY=""; SKIP_PY_PURE=""; SKIP_RS=""; SKIP_TS=""; SKIP_RUBY=""; SKIP_WASM=""
 PYCMD=""
 
 [ -d "$GEM_DIR" ] || SKIP_GEM="checkout not found: $GEM_DIR"
@@ -166,6 +167,17 @@ elif have python3; then PY=python3
 else echo "no python3 on PATH: the case generator needs it" >&2; exit 2
 fi
 
+# The wasm row (kaleidl/kaleidl.github.io#115): the kaleidl-wasm package
+# of the core — its JS glue and .wasm, built from the kaleidl-rs
+# checkout's wasm/ crate. KALEIDL_WASM_PKG names the directory; the
+# build itself is never done here.
+WASM_PKG=${KALEIDL_WASM_PKG:-$RS_DIR/wasm/pkg}
+if [ ! -f "$WASM_PKG/kaleidl_wasm.js" ] || [ ! -f "$WASM_PKG/kaleidl_wasm_bg.wasm" ]; then
+  SKIP_WASM="no wasm pkg at $WASM_PKG (build kaleidl-rs wasm/pkg, or set KALEIDL_WASM_PKG)"
+elif ! have node; then
+  SKIP_WASM="node not on PATH"
+fi
+
 # The core's bins: built once, used per case. Everything else is taken
 # as found.
 if [ -z "$SKIP_RS" ]; then
@@ -188,6 +200,7 @@ skip_reason() {
     rs) printf '%s' "$SKIP_RS" ;;
     ts) printf '%s' "$SKIP_TS" ;;
     ruby) printf '%s' "$SKIP_RUBY" ;;
+    wasm) printf '%s' "$SKIP_WASM" ;;
   esac
 }
 
@@ -240,6 +253,9 @@ run_runtime() {
       (cd "$RUBY_DIR" && RUBYLIB="$RUBY_DIR/lib" ruby \
         "$SUITE_DIR/tools/runners/runner_ruby.rb" $flag "$profile" "$tree" \
         $labels) >"$3" ;;
+    wasm)
+      KALEIDL_WASM_PKG="$WASM_PKG" node "$SUITE_DIR/tools/runners/runner_wasm.mjs" \
+        $flag "$profile" "$tree" $labels >"$3" ;;
   esac
 }
 
@@ -270,7 +286,7 @@ with open(sys.argv[2], "w", encoding="utf-8") as out:
 }
 
 report_matrix() {
-  for name in gem py py-pure rs ts ruby; do
+  for name in gem py py-pure rs ts ruby wasm; do
     reason=$(skip_reason "$name")
     if [ -n "$reason" ]; then printf '%-9s SKIP  %s\n' "$name" "$reason"
     else printf '%-9s RUN\n' "$name"; fi
@@ -283,7 +299,7 @@ refusal() {
 }
 
 ACTIVE=""
-for name in gem py py-pure rs ts ruby; do
+for name in gem py py-pure rs ts ruby wasm; do
   reason=$(skip_reason "$name")
   [ -n "$reason" ] && continue
   ACTIVE="$ACTIVE $name"

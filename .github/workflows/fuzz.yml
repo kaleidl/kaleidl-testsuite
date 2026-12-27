@@ -110,6 +110,8 @@ jobs:
         with:
           ruby-version: "4.1"
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -140,9 +142,22 @@ jobs:
         working-directory: runtimes/kaleidl-ts
         run: npm ci
 
+      # The wasm row (kaleidl/kaleidl.github.io#115): the core's
+      # kaleidl-wasm package, the module the site playground runs.
+      - name: Build the kaleidl-wasm package (wasm-bindgen --target web)
+        working-directory: runtimes/kaleidl-rs
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown
+          version=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/version = |"/, ""); print; exit}' wasm/Cargo.lock)
+          cargo install wasm-bindgen-cli --version "$version" --locked
+          wasm-bindgen --target web --out-dir wasm/pkg \
+            wasm/target/wasm32-unknown-unknown/release/kaleidl_wasm.wasm
+
       - name: Run the differential fuzzer
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
           IN_CASES: ${{ inputs.cases }}
           IN_SEED: ${{ inputs.seed }}
           IN_EXPLICIT: ${{ inputs.explicit_numbers }}
@@ -170,6 +185,7 @@ jobs:
         if: "${{ inputs.manifest != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
         run: |
           set -euo pipefail
           # shellcheck disable=SC2046

@@ -7,6 +7,14 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- The `wasm` fuzz row (kaleidl/kaleidl.github.io#115):
+  `tools/runners/runner_wasm.mjs` runs the core's `kaleidl-wasm` package
+  in node (the package the site playground loads) through the same
+  seeded cases as the other rows, labels and `--manifest` alike;
+  `tools/fuzz.sh` discovers the package at `KALEIDL_WASM_PKG` (default
+  `<kaleidl-rs>/wasm/pkg`) and skips the row when it is not built. The
+  fuzz workflow builds the package (wasm-bindgen `--target web` at the
+  lock's version) so no row is SKIP there. Seven runtime rows now.
 - `tools/bench-external.sh` (kaleidl/kaleidl-testsuite#84): kaleidl
   against the alternatives — a synthetic 200-clause standard (figure,
   table, note, list and subclause each, plus an annex; 1,803 labels)

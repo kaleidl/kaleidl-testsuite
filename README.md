@@ -348,13 +348,17 @@ The vector corpus pins the contract on hand-written documents; the
 fuzzer hunts for disagreements everywhere else. `tools/fuzz.sh`
 generates seeded cases and labels each one with every runtime it can
 find in the five checkouts, then diffs the label maps pairwise — five
-implementations of one language across six runtime rows (the pure-Ruby
-reference, the Rust core, the Python port native and pure, the
-TypeScript port and the native Ruby runtime), differentially tested on
+implementations of one language across seven runtime rows (the pure-Ruby
+reference, the Rust core native and as the `kaleidl-wasm` package in
+node, the Python port native and pure, the TypeScript port and the
+native Ruby runtime), differentially tested on
 generated inputs. The Python port is run
 twice, once on its PyO3 extension and once on `KALEIDL_PURE=1`: that
 row re-tests the core through its binding, which is how a binding that
-drops a field would surface.
+drops a field would surface. The `wasm` row runs the core's browser
+package (`tools/runners/runner_wasm.mjs`): it needs the built
+`kaleidl-wasm` pkg — the `KALEIDL_WASM_PKG` directory, default
+`<kaleidl-rs>/wasm/pkg` — and reports SKIP when it is not there.
 
     tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
       [--amended-sequences] [--catalog-messages] [--manifest] \
@@ -364,7 +368,7 @@ drops a field would surface.
 of the two-form maps: every runner is asked for the full record per
 element — the core through its `manifest` bin, the runtimes through
 their runners' `--manifest` mode — and the diff keeps the key order, so
-all six rows must agree on the provenance (hierarchical path, sequence
+all seven rows must agree on the provenance (hierarchical path, sequence
 value, position, labeller id) in document order, not only on
 assignment and reference.
 

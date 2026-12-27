@@ -26,7 +26,7 @@ How a runtime consumes this suite, and what every file in it means.
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
       fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
-      runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest)
+      runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest; runner_wasm.mjs: the core's wasm package)
     docs/
       directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
     .github/workflows/ci.yml          # the schema gate (validate_schemas.rb)
@@ -231,7 +231,8 @@ surfaces: the Ruby CLI `kaleidl label --format manifest`, the Python
 `Result.manifest()` / `manifest_json()`, the TypeScript
 `Result.manifest()` / `manifestJson()`, the wasm
 `manifest()`, and the runners' `--manifest` mode (`tools/fuzz.sh
---manifest` diffs them across the six runtime rows, key order kept).
+--manifest` diffs them across the seven runtime rows (the wasm row runs
+the same package the site playground loads), key order kept).
 
 ## Generation
 
