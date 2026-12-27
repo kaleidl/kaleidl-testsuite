@@ -2,7 +2,7 @@
  * The fuzz runner of the TypeScript port (kaleidl/kaleidl-ts).
  *
  *   node --experimental-strip-types --import tsx \
- *     tools/runners/runner_ts.mts <profile.yaml> <tree.json> [labels.json]
+ *     tools/runners/runner_ts.mts [--manifest] <profile.yaml> <tree.json> [labels.json]
  *
  * Loads the profile through kaleidl/node's `loadProfileFile` (the
  * file-system loader over the pure core), labels the document tree and
@@ -10,6 +10,13 @@
  * { assignment, reference }, the two forms of the suite's expected maps.
  * Elements the engine labeled not at all are absent, exactly as in the
  * expected maps.
+ *
+ * With --manifest it writes the label manifest instead
+ * (kaleidl/kaleidl-rs#85): every labeled element's full record
+ * (assignment, reference, hierarchical, sequence_value, position,
+ * labeller_id) keyed by element id in document order —
+ * `Result.manifestJson()`, the same text the core's `manifest` bin
+ * prints.
  *
  * The optional labels JSON is the host label catalog of MN 112 "Label
  * catalog messages": message id -> Fluent pattern, the language selection
@@ -31,9 +38,11 @@ if (!tsDir) {
   console.error("KALEIDL_TS_DIR is not set: the kaleidl-ts checkout to fuzz");
   process.exit(2);
 }
-const [, , profilePath, treePath, labelsPath] = process.argv;
+const args = process.argv.slice(2);
+const manifest = args.includes("--manifest");
+const [profilePath, treePath, labelsPath] = args.filter((a) => a !== "--manifest");
 if (!profilePath || !treePath) {
-  console.error("usage: runner_ts.mts <profile.yaml> <tree.json> [labels.json]");
+  console.error("usage: runner_ts.mts [--manifest] <profile.yaml> <tree.json> [labels.json]");
   process.exit(2);
 }
 
@@ -63,8 +72,12 @@ const catalog: Record<string, string> = labelsPath
 const engine = new Engine(profile, catalog);
 engine.label(build(document.root));
 
-const out: Record<string, { assignment: string; reference: string }> = {};
-for (const [id, label] of Object.entries(engine.result.labelsByElementId())) {
-  out[id] = { assignment: label.value, reference: label.reference };
+if (manifest) {
+  process.stdout.write(engine.result.manifestJson());
+} else {
+  const out: Record<string, { assignment: string; reference: string }> = {};
+  for (const [id, label] of Object.entries(engine.result.labelsByElementId())) {
+    out[id] = { assignment: label.value, reference: label.reference };
+  }
+  process.stdout.write(JSON.stringify(out));
 }
-process.stdout.write(JSON.stringify(out));

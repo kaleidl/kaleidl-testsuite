@@ -3,9 +3,9 @@ name: contract
 # The testsuite IS the cross-runtime conformance contract. This job
 # re-proves the contract server-side against the pinned conformance
 # reference (the kaleidl-rs core): every LML/YAML profile pair derives
-# identical instance data, every committed expected map regenerates
-# byte-identically from the reference engine's bins, and every declared
-# labeller is exercised by the vectors.
+# identical instance data, every committed expected map and the label
+# manifest regenerate byte-identically from the reference engine's bins,
+# and every declared labeller is exercised by the vectors.
 #
 # Bump KALEIDL_RS_REF deliberately with each reference tranche. The
 # reference bins resolve Fluent selectors through the CLDR cardinal
@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "f4194aee054fbcdc296e9c6974f403744a154b07"
+  KALEIDL_RS_REF: "935325fb3ad2bea21d280fafecfec6417be2a403"
 
 on:
   push:
@@ -69,7 +69,7 @@ jobs:
               exit 1
             fi
           done
-      - name: Golden vector runs — every expected map regenerates identically
+      - name: Golden vector runs — every expected map and the label manifest regenerate identically
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
@@ -99,6 +99,11 @@ jobs:
           regen "$W/vectors/profiles/i18n_sota_label_style.lml" "$W/vectors/documents/i18n-sota-tree.json" i18n-sota-tree-labels.json "$W/vectors/documents/i18n-sota-labels.json"
           regen "$W/vectors/profiles/mixed_join_label_style.lml" "$W/vectors/documents/mixed-join-tree.json" mixed-join-tree-labels.json ""
           regen "$W/vectors/profiles/parent_separator_label_style.lml" "$W/vectors/documents/parent-separator-tree.json" parent-separator-tree-labels.json ""
+          # The label manifest (kaleidl/kaleidl-rs#85): the golden tree's
+          # full records, document order, from the core's manifest bin.
+          ../kaleidl-rs/target/release/manifest \
+            "$W/vectors/profiles/iso_iec_label_style.lml" \
+            "$W/vectors/documents/golden-tree.json" > /tmp/regen/golden-tree-manifest.json
           diff -r /tmp/regen vectors/expected
       - name: ISA-spelling profile parity — golden tree labels identical
         env:

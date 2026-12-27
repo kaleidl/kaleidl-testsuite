@@ -2,7 +2,7 @@
 # tools/fuzz.sh — the seeded differential fuzzer across the kaleidl fleet.
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
-#     [--amended-sequences] [--catalog-messages] \
+#     [--amended-sequences] [--catalog-messages] [--manifest] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
 # Five implementations across six runtime rows — the pure-Ruby
@@ -60,6 +60,14 @@
 # extra argument, so the designation structure a language chooses is
 # diffed like the numbering scheme: all six runtimes implement the
 # clause, the reference included.
+#
+# --manifest compares the label manifests (kaleidl/kaleidl-rs#85)
+# instead of the two-form label maps: every runner prints the full
+# record per element (assignment, reference, hierarchical,
+# sequence_value, position, labeller_id) in document order — the core
+# through its `manifest` bin, the runtimes through their runners'
+# `--manifest` mode — and the order-preserving diff holds all six rows
+# to the same provenance, not just the same two strings.
 set -u
 
 CASES=25
@@ -67,6 +75,7 @@ SEED=""
 EXPLICIT=0
 AMENDED=0
 CATALOG=0
+MANIFEST=0
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
     --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
@@ -74,13 +83,14 @@ while [ "$#" -gt 0 ]; do
     --explicit-numbers) EXPLICIT=1; shift ;;
     --amended-sequences) AMENDED=1; shift ;;
     --catalog-messages) CATALOG=1; shift ;;
+    --manifest) MANIFEST=1; shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
   esac
 done
 if [ "$#" -ne 5 ]; then
   echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
-       "[--amended-sequences] [--catalog-messages]" \
+       "[--amended-sequences] [--catalog-messages] [--manifest]" \
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
@@ -164,6 +174,8 @@ if [ -z "$SKIP_RS" ]; then
     tail -n 20 "$WORKDIR/rs-build.log" >&2
   elif [ ! -x "$RS_DIR/target/release/gen_vectors" ]; then
     SKIP_RS="no gen_vectors binary after the build"
+  elif [ "$MANIFEST" -eq 1 ] && [ ! -x "$RS_DIR/target/release/manifest" ]; then
+    SKIP_RS="no manifest binary in $RS_DIR (the core's manifest bin, kaleidl/kaleidl-rs#85)"
   fi
 fi
 
@@ -192,40 +204,61 @@ active_for() {
 # labels.json host catalog when it carries one (--catalog-messages): the
 # runners write it to stdout, the core's bin writes the file it is given.
 # The catalog path expands to nothing when the case has none, so every
-# runtime is invoked with the same argument list either way.
+# runtime is invoked with the same argument list either way. In
+# --manifest mode every runner is asked for the label manifest instead
+# (`--manifest`), and the core's manifest bin stands in for gen_vectors.
 run_runtime() {
   local profile="$2/profile.yaml"
   local tree="$2/tree.json"
   local labels=""
   [ -f "$2/labels.json" ] && labels="$2/labels.json"
+  local flag=""
+  [ "$MANIFEST" -eq 1 ] && flag="--manifest"
   case "$1" in
     gem)
       (cd "$GEM_DIR" && bundle exec ruby "$SUITE_DIR/tools/runners/runner_gem.rb" \
-        "$profile" "$tree" $labels) >"$3" ;;
+        $flag "$profile" "$tree" $labels) >"$3" ;;
     py)
       (cd "$PY_DIR" && "$PYCMD" "$SUITE_DIR/tools/runners/runner_py.py" \
-        "$profile" "$tree" $labels) >"$3" ;;
+        $flag "$profile" "$tree" $labels) >"$3" ;;
     py-pure)
       (cd "$PY_DIR" && KALEIDL_PURE=1 "$PYCMD" \
-        "$SUITE_DIR/tools/runners/runner_py.py" "$profile" "$tree" \
+        "$SUITE_DIR/tools/runners/runner_py.py" $flag "$profile" "$tree" \
         $labels) >"$3" ;;
     rs)
-      "$RS_DIR/target/release/gen_vectors" "$profile" "$tree" "$3" $labels \
-        >/dev/null ;;
+      if [ "$MANIFEST" -eq 1 ]; then
+        "$RS_DIR/target/release/manifest" "$profile" "$tree" $labels >"$3"
+      else
+        "$RS_DIR/target/release/gen_vectors" "$profile" "$tree" "$3" $labels \
+          >/dev/null
+      fi ;;
     ts)
       (cd "$TS_DIR" && KALEIDL_TS_DIR="$TS_DIR" node --experimental-strip-types \
         --import tsx "$SUITE_DIR/tools/runners/runner_ts.mts" \
-        "$profile" "$tree" $labels) >"$3" ;;
+        $flag "$profile" "$tree" $labels) >"$3" ;;
     ruby)
       (cd "$RUBY_DIR" && RUBYLIB="$RUBY_DIR/lib" ruby \
-        "$SUITE_DIR/tools/runners/runner_ruby.rb" "$profile" "$tree" \
+        "$SUITE_DIR/tools/runners/runner_ruby.rb" $flag "$profile" "$tree" \
         $labels) >"$3" ;;
   esac
 }
 
 # normalize <infile> <outfile> — the one comparison shape: parsed JSON,
-# keys sorted, so the labels decide and not a runtime's layout.
+# keys sorted, so the labels decide and not a runtime's layout. In
+# --manifest mode the key order IS part of the contract (document
+# order), so the keys are kept as printed.
 normalize() {
+  if [ "$MANIFEST" -eq 1 ]; then
+    "$PY" -c '
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as handle:
+    data = json.load(handle)
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    json.dump(data, out, indent=1, ensure_ascii=False)
+    out.write("\n")
+' "$1" "$2"
+    return
+  fi
   "$PY" -c '
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as handle:
@@ -262,7 +295,7 @@ if [ -z "$ACTIVE" ]; then
   exit 2
 fi
 
-echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off)) ==="
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off)) ==="
 report_matrix
 echo
 
