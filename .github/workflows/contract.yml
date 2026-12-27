@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "8ce50797899e4149757eca00b8021fb6374cdd1d"
+  KALEIDL_RS_REF: "3c1cc1dbd6dcdca42d7283ad3c62e90aad9e3b9e"
 
 on:
   push:
@@ -74,6 +74,12 @@ jobs:
       - name: Build the reference bins
         working-directory: kaleidl-rs
         run: cargo build --release --bins
+      - name: Profile lint — no vector profile carries an error finding
+        run: |
+          set -e
+          for f in vectors/profiles/*.yaml; do
+            kaleidl-rs/target/release/lint "$f"
+          done
       - name: Realization equivalence over all profile pairs
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
