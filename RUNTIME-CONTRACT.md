@@ -83,6 +83,28 @@ profile and the twin derive equivalent instance data and label
 `modules-tree.json` identically to `expected/modules-tree-labels.json`.
 The YAML realization stays a single file (it is the flattened form).
 
+### Collection cross-references (`kaleidl/kaleidl-rs#103`)
+
+A collection is one content tree — a `collection` root whose `part`
+children declare a label context — and a cross-reference is a label
+lookup by element id. An element may carry an optional `target` (the id
+of another element of the same tree); its labeller's templates read the
+target's forms through the `%target` placeholders: `%target` — the
+target's reference form (`Clause 2.1`), `%target_assignment` — its
+assignment form, `%target_h` — its hierarchical path, `%target_parent` —
+the global label of the target's carrier (`Part 1`). The placeholders
+resolve after the whole walk from the id-keyed label map, so forward
+references (the target is labeled later in the walk) and references
+across parts resolve identically; a chained reference resolves
+recursively, and a cycle, an unknown target id, `%target` on an element
+with no target, and `%target_h` on a sequence-less target are errors.
+`vectors/profiles/collection_label_style.lml` (and its YAML twin)
+carries a two-part collection profile; `vectors/documents/collection-tree.json`
+cites a clause of the other part, a cross-part citation, and a citation
+reading a part's assignment and hierarchical forms;
+`vectors/expected/collection-tree-labels.json` is the map
+`contract_matrix.py` regenerates and checks under `collection`.
+
 ### The profile shape, as a schema
 
 A profile is a compatibility surface, so the YAML realization's shape is

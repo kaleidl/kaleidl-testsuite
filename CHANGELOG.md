@@ -7,6 +7,15 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- The collection cross-reference vector (kaleidl/kaleidl-rs#103): a
+  collection is one content tree — `vectors/profiles/collection_label_style.lml`
+  (and its YAML twin) is a two-part collection profile (parts, per-part
+  clauses, citations through `%target` / `%target_parent` /
+  `%target_assignment` / `%target_h`); `vectors/documents/collection-tree.json`
+  cites a clause of the other part, makes a cross-part citation and
+  reads a part's forms; `vectors/expected/collection-tree-labels.json`
+  is the map `contract_matrix.py` regenerates under `collection`. The
+  document schema's element gains the optional `target` id.
 - Live conformance status (kaleidl/kaleidl-testsuite#96): the contract
   job runs `tools/contract_matrix.py` — lint, realization equivalence,
   the twenty golden vector runs, the manifest and the ISA parity in one
