@@ -5,7 +5,9 @@
  *     tools/runners/runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
  *
  * Loads the profile through kaleidl/node's `loadProfileFile` (the
- * file-system loader over the pure core), labels the document tree and
+ * file-system loader over the pure core) — or, for an `.lml` path, the
+ * async `loadProfile` dispatcher (LML realization and modules) — labels
+ * the document tree and
  * writes the labels map to stdout as JSON: element id ->
  * { assignment, reference }, the two forms of the suite's expected maps.
  * Elements the engine labeled not at all are absent, exactly as in the
@@ -61,7 +63,7 @@ const source = (entry: string) =>
   pathToFileURL(path.join(tsDir, "src", entry)).href;
 // The checkout's own entries, imported as source: kaleidl/node for the
 // file-system loaders, the browser-pure core for the engine.
-const { loadProfileFile } = await import(source("node.ts"));
+const { loadProfile, loadProfileFile } = await import(source("node.ts"));
 const { Engine, Element } = await import(source("index.ts"));
 
 function build(node: any): Element {
@@ -94,7 +96,9 @@ function fuzzEdit(root: any): { path: number[]; replacement: any } {
   return { path: hasChildren ? [0] : [], replacement };
 }
 
-const profile = loadProfileFile(profilePath);
+const profile = profilePath.toLowerCase().endsWith(".lml")
+  ? await loadProfile(profilePath)
+  : loadProfileFile(profilePath);
 const document = JSON.parse(fs.readFileSync(treePath, "utf8"));
 const catalog: Record<string, string> = labelsPath
   ? JSON.parse(fs.readFileSync(labelsPath, "utf8"))

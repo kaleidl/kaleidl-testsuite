@@ -3,7 +3,7 @@
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
 #     [--amended-sequences] [--catalog-messages] [--manifest] [--relabel] \
-#     [--report FILE] \
+#     [--modules] [--report FILE] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
 # --report writes the run's summary as JSON (kaleidl/kaleidl-testsuite#96,
@@ -88,6 +88,16 @@
 # through its `manifest` bin, the runtimes through their runners'
 # `--manifest` mode — and the order-preserving diff holds all seven rows
 # to the same provenance, not just the same two strings.
+#
+# --modules labels every case from an LML module (kaleidl/kaleidl-rs#87):
+# tools/gen_fuzz_module.py writes the case's profile as its LML
+# realization (base.lml) and a child module — `import "base.lml"` plus a
+# whole-instance `override` whose definition text changed — and every
+# runtime loads child.lml instead of profile.yaml. The core's
+# gen_vectors on the flat profile is the oracle: the composed module must
+# label the tree exactly as the profile it was composed from. The wasm
+# row is skipped (it takes profile text, and imports resolve from the
+# filesystem). Combines only with the case-variant flags.
 set -u
 
 CASES=25
@@ -97,6 +107,7 @@ AMENDED=0
 CATALOG=0
 MANIFEST=0
 RELABEL=0
+MODULES=0
 REPORT=""
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
@@ -107,6 +118,7 @@ while [ "$#" -gt 0 ]; do
     --catalog-messages) CATALOG=1; shift ;;
     --manifest) MANIFEST=1; shift ;;
     --relabel) RELABEL=1; shift ;;
+    --modules) MODULES=1; shift ;;
     --report) REPORT=${2:?--report needs a value}; shift 2 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
@@ -191,6 +203,17 @@ elif have python3; then PY=python3
 else echo "no python3 on PATH: the case generator needs it" >&2; exit 2
 fi
 
+if [ "$MODULES" -eq 1 ]; then
+  if [ "$RELABEL" -eq 1 ] || [ "$MANIFEST" -eq 1 ]; then
+    echo "--modules combines only with the case-variant flags (not --manifest/--relabel)" >&2
+    exit 2
+  fi
+  if [ -z "$PYCMD" ]; then
+    echo "--modules needs the Python port (it writes the module's LML): no python imports kaleidl" >&2
+    exit 2
+  fi
+fi
+
 # The wasm row (kaleidl/kaleidl.github.io#115): the kaleidl-wasm package
 # of the core — its JS glue and .wasm, built from the kaleidl-rs
 # checkout's wasm/ crate. KALEIDL_WASM_PKG names the directory; the
@@ -203,6 +226,9 @@ if [ ! -f "$WASM_PKG/kaleidl_wasm.js" ] || [ ! -f "$WASM_PKG/kaleidl_wasm_bg.was
   SKIP_WASM="no wasm pkg at $WASM_PKG (build kaleidl-rs wasm/pkg, or set KALEIDL_WASM_PKG)"
 elif ! have node; then
   SKIP_WASM="node not on PATH"
+fi
+if [ "$MODULES" -eq 1 ]; then
+  SKIP_WASM="modules resolve imports from the filesystem; the wasm row loads profile text"
 fi
 
 # The core's bins: built once, used per case. Everything else is taken
@@ -254,6 +280,7 @@ active_for() {
 # relabel bin stands in.
 run_runtime() {
   local profile="$2/profile.yaml"
+  [ "$MODULES" -eq 1 ] && profile="$2/module/child.lml"
   local tree="$2/tree.json"
   local labels=""
   [ -f "$2/labels.json" ] && labels="$2/labels.json"
@@ -350,7 +377,7 @@ if [ -z "$ACTIVE" ]; then
   exit 2
 fi
 
-echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off), relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off)) ==="
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off), relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off), modules: $([ "$MODULES" -eq 1 ] && echo on || echo off)) ==="
 report_matrix
 echo
 
@@ -380,6 +407,19 @@ while [ "$seed" -le "$LAST_SEED" ]; do
   fi
   summary=$(sed 's/^seed [0-9]*: //; s/ -> .*//' "$WORKDIR/gen.log")
 
+  if [ "$MODULES" -eq 1 ]; then
+    if ! "$PYCMD" "$SUITE_DIR/tools/gen_fuzz_module.py" "$CASE_DIR" \
+        >"$WORKDIR/module.log" 2>&1; then
+      echo "seed $seed: MODULE GENERATION FAILED"
+      tail -n 20 "$WORKDIR/module.log"
+      mkdir -p "$FAILURES_DIR/$seed"
+      cp "$WORKDIR/module.log" "$FAILURES_DIR/$seed/module.log"
+      DIVERGENT=$((DIVERGENT + 1))
+      seed=$((seed + 1))
+      continue
+    fi
+  fi
+
   ACTIVE_CASE=$(active_for "$CASE_DIR")
   OKAY=0; FAILED_NAMES=""
   for name in $ACTIVE_CASE; do
@@ -404,7 +444,25 @@ while [ "$seed" -le "$LAST_SEED" ]; do
     continue
   fi
 
-  DIVERGED=""
+  ORACLE_DIVERGED=""
+  if [ "$MODULES" -eq 1 ] && [ -f "$CASE_DIR/module/child.lml" ] && \
+     [ -x "$RS_DIR/target/release/gen_vectors" ]; then
+    oracle_labels=""
+    [ -f "$CASE_DIR/labels.json" ] && oracle_labels="$CASE_DIR/labels.json"
+    if "$RS_DIR/target/release/gen_vectors" "$CASE_DIR/profile.yaml" \
+        "$CASE_DIR/tree.json" "$WORKDIR/oracle.json" $oracle_labels >/dev/null 2>&1; then
+      normalize "$WORKDIR/oracle.json" "$WORKDIR/oracle.norm" || true
+      for name in $ACTIVE_CASE; do
+        [ -f "$WORKDIR/$name.norm" ] || continue
+        if ! diff -u "$WORKDIR/$name.norm" "$WORKDIR/oracle.norm" \
+            >"$WORKDIR/$name-vs-oracle.diff"; then
+          ORACLE_DIVERGED="$ORACLE_DIVERGED $name:oracle"
+        fi
+      done
+    fi
+  fi
+
+  DIVERGED="$ORACLE_DIVERGED"
   for left in $ACTIVE_CASE; do
     [ -f "$WORKDIR/$left.norm" ] || continue
     for right in $ACTIVE_CASE; do
@@ -426,6 +484,7 @@ while [ "$seed" -le "$LAST_SEED" ]; do
     # the designations under test are language data in labels.json.
     [ -f "$CASE_DIR/labels.json" ] && \
       cp "$CASE_DIR/labels.json" "$FAILURES_DIR/$seed/"
+    [ -d "$CASE_DIR/module" ] && cp -R "$CASE_DIR/module" "$FAILURES_DIR/$seed/"
     {
       echo "seed $seed — $summary"
       echo "explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)"
@@ -433,6 +492,7 @@ while [ "$seed" -le "$LAST_SEED" ]; do
       echo "catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off)"
       echo "manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off)"
       echo "relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off)"
+      echo "modules: $([ "$MODULES" -eq 1 ] && echo on || echo off)"
       echo "divergent pairs:$DIVERGED"
       [ -n "$FAILED_NAMES" ] && echo "refused by:$FAILED_NAMES"
       echo
@@ -469,11 +529,11 @@ done
 if [ -n "$REPORT" ]; then
   "$PY" - "$REPORT" "$IDENTICAL" "$REFUSED" "$DIVERGENT" \
     "$((LAST_SEED - FIRST_SEED + 1))" "$ACTIVE" "${SEED:-}" \
-    "$EXPLICIT" "$AMENDED" "$CATALOG" "$MANIFEST" "$RELABEL" <<'PY_REPORT'
+    "$EXPLICIT" "$AMENDED" "$CATALOG" "$MANIFEST" "$RELABEL" "$MODULES" <<'PY_REPORT'
 import datetime, json, os, sys
 
 (out, identical, refused, divergent, cases, active, seed,
- explicit, amended, catalog, manifest, relabel) = sys.argv[1:13]
+ explicit, amended, catalog, manifest, relabel, modules) = sys.argv[1:14]
 report = {
     "schema": "kaleidl-fuzz-status/1",
     "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -490,6 +550,7 @@ report = {
         "catalog_messages": catalog == "1",
         "manifest": manifest == "1",
         "relabel": relabel == "1",
+        "modules": modules == "1",
     },
 }
 report["overall"] = "pass" if report["divergent"] == 0 else "fail"

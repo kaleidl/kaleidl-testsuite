@@ -22,6 +22,12 @@ name: fuzz
 # `relabel`; the pure-Ruby reference labels the edited tree in full, so
 # every relabeling row is diffed against a full walk of the same tree.
 #
+# The LML module (kaleidl/kaleidl-rs#87) is a fourth pass (`--modules`):
+# tools/gen_fuzz_module.py writes the case's profile as its LML
+# realization (base.lml) and a child module importing it with a
+# whole-instance override; every runtime labels child.lml and the result
+# is diffed against the core's gen_vectors on the flat profile.
+#
 # Nightly, and on dispatch with the generator's switches. Each runtime
 # is checked out at its default branch — the fuzzer tests what the
 # fleet ships next, not a pinned snapshot (the snapshot is the vectors).
@@ -55,6 +61,10 @@ on:
         default: true
       relabel:
         description: "also diff the incremental relabel (--relabel)"
+        type: boolean
+        default: true
+      modules:
+        description: "also diff the LML module form (--modules)"
         type: boolean
         default: true
   schedule:
@@ -239,6 +249,23 @@ jobs:
           set -euo pipefail
           # shellcheck disable=SC2046
           tools/fuzz.sh $(cat /tmp/fuzz-args) --relabel --manifest \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      # The same seeds, the LML module form (kaleidl/kaleidl-rs#87): the
+      # profile as its LML realization (base.lml) plus a child module
+      # importing it with a whole-instance override; every runtime loads
+      # child.lml and is diffed against the core's gen_vectors on the flat
+      # profile.
+      - name: Run the differential fuzzer (LML modules)
+        if: "${{ inputs.modules != false }}"
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2046
+          tools/fuzz.sh $(cat /tmp/fuzz-args) --modules \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
