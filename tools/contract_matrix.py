@@ -117,6 +117,42 @@ def main() -> int:
     equal = sum(1 for item in realizations if item["status"] == "equivalent")
     print(f"realizations: {equal}/{len(realizations)} equivalent")
 
+    # The LML module set (kaleidl/kaleidl-rs#87): `modules/child.lml`
+    # imports `modules/base.lml` and overrides its clause templates. The
+    # composed profile and its flattened twin `modules/child.flat.lml`
+    # realize equivalent instance data, and both label the modules-tree
+    # document identically — the expected map the composed run produces.
+    modules = {"status": "pass"}
+    composed = VECTORS / "profiles" / "modules" / "child.lml"
+    flat = VECTORS / "profiles" / "modules" / "child.flat.lml"
+    if not composed.is_file() or not flat.is_file():
+        modules["status"] = "missing"
+        failures.append("modules: the module vector files are missing")
+    else:
+        result = run([str(bins / "check_realization"), str(composed), str(flat)])
+        if result.returncode != 0:
+            modules["status"] = "differs"
+            failures.append(f"modules: {result.stderr.strip()[:200]}")
+        with tempfile.TemporaryDirectory() as scratch:
+            composed_out = Path(scratch) / "modules-composed.json"
+            flat_out = Path(scratch) / "modules-flat.json"
+            document = str(VECTORS / "documents" / "modules-tree.json")
+            for profile, out in ((composed, composed_out), (flat, flat_out)):
+                result = run([str(bins / "gen_vectors"), str(profile), document, str(out)])
+                if result.returncode != 0:
+                    modules["status"] = "differs"
+                    failures.append(f"modules: gen_vectors failed: {result.stderr.strip()[:200]}")
+            if modules["status"] == "pass":
+                want = (VECTORS / "expected" / "modules-tree-labels.json").read_bytes()
+                if composed_out.read_bytes() != want:
+                    modules["status"] = "differs"
+                    failures.append("modules: the composed labels differ from the expected map")
+                if flat_out.read_bytes() != want:
+                    modules["status"] = "differs"
+                    failures.append("modules: the flattened twin labels differ from the expected map")
+    report["modules"] = modules
+    print(f"modules: {modules['status']}")
+
     # The golden vector runs: the regenerated maps equal the expected ones.
     vectors = []
     with tempfile.TemporaryDirectory() as scratch:
