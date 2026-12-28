@@ -7,6 +7,7 @@ How a runtime consumes this suite, and what every file in it means.
     vectors/
       profiles/*.lml                  # label style profiles, LML realization (the SSOT)
       profiles/*.yaml                 # the same profiles, YAML realization (equivalent)
+      profiles/modules/*.lml          # the LML module set (kaleidl/kaleidl-rs#87): child.lml imports base.lml and overrides its clause templates; child.flat.lml is the flattened twin
       documents/*.json                # content trees: { "root": { type, id, ... } }
       documents/labels-fr.json        # the host i18n vocabulary for the French runs
       expected/*-labels.json          # expected labels maps (engine-generated)
@@ -63,6 +64,24 @@ The engine consumes either realization through
 `Kaleidl.load_profile(path)` (dispatching on the extension) and must
 label identically under both — the `golden-tree` vector set exists to
 pin that guarantee.
+
+### LML modules (`kaleidl/kaleidl-rs#87`)
+
+An LML profile may be a module: a top-level `import "path"` directive
+(the path resolved relative to the importing file's directory) adopts
+another LML file's instances, and an `override Type "Name" { ... }`
+block replaces the same-named imported instance at its position (same
+instance type required). Imported instances come first in import
+order; the file's own instances follow in file order; a duplicate
+name without `override` is an error; a cycle is an error; a diamond
+import loads once. The composed profile must label identically to its
+flattened form (`profile_to_lml` output): `vectors/profiles/modules/`
+holds the two-file module (`child.lml` importing `base.lml`, with a
+template override that changes the labels) and its flattened twin
+`child.flat.lml`, and `contract_matrix.py` checks that the composed
+profile and the twin derive equivalent instance data and label
+`modules-tree.json` identically to `expected/modules-tree-labels.json`.
+The YAML realization stays a single file (it is the flattened form).
 
 ### The profile shape, as a schema
 
