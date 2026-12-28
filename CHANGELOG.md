@@ -7,6 +7,14 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- `tools/fuzz.sh --modules` (kaleidl/kaleidl-rs#87): every case is
+  labelled from an LML module — `tools/gen_fuzz_module.py` writes the
+  case's profile as its LML realization (`base.lml`) and a child module
+  (`import "base.lml"` plus a whole-instance `override` whose definition
+  text changed) — and each runtime loads `child.lml`; the core's
+  `gen_vectors` on the flat profile is the oracle. The wasm row is
+  skipped (it takes profile text; imports resolve from the filesystem),
+  and the fuzz workflow runs the pass as its fourth mode.
 - The collection cross-reference vector (kaleidl/kaleidl-rs#103): a
   collection is one content tree — `vectors/profiles/collection_label_style.lml`
   (and its YAML twin) is a two-part collection profile (parts, per-part
