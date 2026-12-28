@@ -153,6 +153,32 @@ def main() -> int:
     report["modules"] = modules
     print(f"modules: {modules['status']}")
 
+    # The collection vector (kaleidl/kaleidl-rs#103): a collection is one
+    # content tree whose citations resolve their target's label by
+    # element id (the `%target` placeholders). The regenerated labels
+    # equal the expected map.
+    collection = {"status": "pass"}
+    collection_profile = VECTORS / "profiles" / "collection_label_style.lml"
+    collection_document = VECTORS / "documents" / "collection-tree.json"
+    if not collection_profile.is_file() or not collection_document.is_file():
+        collection["status"] = "missing"
+        failures.append("collection: the collection vector files are missing")
+    else:
+        with tempfile.TemporaryDirectory() as scratch:
+            out = Path(scratch) / "collection-tree-labels.json"
+            result = run([
+                str(bins / "gen_vectors"),
+                str(collection_profile),
+                str(collection_document),
+                str(out),
+            ])
+            want = (VECTORS / "expected" / "collection-tree-labels.json").read_bytes()
+            if result.returncode != 0 or out.read_bytes() != want:
+                collection["status"] = "differs"
+                failures.append(f"collection: {result.stderr.strip()[:200] or 'labels differ'}")
+    report["collection"] = collection
+    print(f"collection: {collection['status']}")
+
     # The golden vector runs: the regenerated maps equal the expected ones.
     vectors = []
     with tempfile.TemporaryDirectory() as scratch:

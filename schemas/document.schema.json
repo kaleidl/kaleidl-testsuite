@@ -52,6 +52,10 @@
           "description": "The element's prose definition, when the host supplies one.",
           "$ref": "#/$defs/nonEmptyString"
         },
+        "target": {
+          "description": "The id of another element of the content tree this element refers to (kaleidl/kaleidl-rs#103). A template renders the target's label through the %target placeholders — `%target` (its reference form), `%target_assignment`, `%target_h`, `%target_parent` — resolved after the whole walk from the id-keyed label map.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "children": {
           "description": "The element's children, in document order.",
           "type": "array",
