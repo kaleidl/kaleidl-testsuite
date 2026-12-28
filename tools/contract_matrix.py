@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""tools/contract_matrix.py — the contract, computed once and published.
+
+Runs the reference core's bins over the suite (kaleidl/kaleidl-testsuite#96,
+the live conformance status) and writes the result as JSON:
+
+* the profile lint over every vector profile (no error finding);
+* the LML/YAML realization equivalence over every profile pair;
+* the twenty golden vector runs, the ISA-spelling parity and the label
+  manifest — the regenerated maps must equal `vectors/expected/`.
+
+    python3 tools/contract_matrix.py --core <kaleidl-rs checkout> \
+        [--json <out.json>]
+
+Exit 1 on any failure. `RHOELLA_CLDR_DATA` (the CLDR plural tables) is
+read from the environment, as by the bins themselves. `--json` writes the
+status the site's conformance page reads from the `conformance` branch.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SUITE = Path(__file__).resolve().parent.parent
+VECTORS = SUITE / "vectors"
+
+# The golden vector sets: (profile.lml, document, expected map, catalog).
+GOLDEN = [
+    ("iso_iec_label_style.lml", "golden-tree.json", "golden-tree-labels.json", None),
+    ("iso_iec_label_style.lml", "multi-annex-tree.json", "multi-annex-tree-labels.json", None),
+    ("iso_iec_label_style.lml", "list-levels-tree.json", "list-levels-tree-labels.json", None),
+    ("iso_iec_label_style.lml", "directives-rules-tree.json", "directives-rules-tree-labels.json", None),
+    ("vocab-label-style.lml", "vocab-tree.json", "vocab-tree-labels.json", None),
+    ("vocab-label-style.lml", "vocab-tree.json", "vocab-tree-labels-fr.json", "labels-fr.json"),
+    ("mn112a-label-style.lml", "mn112a-tree.json", "mn112a-tree-labels.json", None),
+    ("mn112a-label-style.lml", "mn112a-tree.json", "mn112a-tree-labels-fr.json", "labels-fr.json"),
+    ("mn112-sequences.lml", "sequences-tree.json", "sequences-tree-labels.json", None),
+    ("sequence_zoo_label_style.lml", "zoo-tree.json", "zoo-tree-labels.json", None),
+    ("gb_2020_label_style.lml", "gb-tree.json", "gb-tree-labels.json", None),
+    ("gb_2020_label_style.lml", "gb-terms-tree.json", "gb-terms-tree-labels.json", None),
+    ("jis_2019_label_style.lml", "jis-tree.json", "jis-tree-labels.json", None),
+    ("iso_iec_label_style.lml", "explicit-number-tree.json", "explicit-number-tree-labels.json", None),
+    ("numerals_2_label_style.lml", "numerals-2-tree.json", "numerals-2-tree-labels.json", None),
+    ("chinese_ledger_financial_label_style.lml", "ledger-financial-tree.json",
+     "ledger-financial-tree-labels.json", None),
+    ("cldr_plurals_label_style.lml", "cldr-plurals-tree.json",
+     "cldr-plurals-tree-labels.json", "cldr-plurals-labels.json"),
+    ("i18n_sota_label_style.lml", "i18n-sota-tree.json",
+     "i18n-sota-tree-labels.json", "i18n-sota-labels.json"),
+    ("mixed_join_label_style.lml", "mixed-join-tree.json", "mixed-join-tree-labels.json", None),
+    ("parent_separator_label_style.lml", "parent-separator-tree.json",
+     "parent-separator-tree-labels.json", None),
+]
+
+
+def run(argv: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(argv, capture_output=True, text=True)
+
+
+def git_rev(directory: Path) -> str | None:
+    result = run(["git", "-C", str(directory), "rev-parse", "HEAD"])
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--core", required=True, help="the kaleidl-rs checkout (bins under target/release)")
+    parser.add_argument("--json", help="write the status JSON here")
+    opts = parser.parse_args()
+
+    core = Path(opts.core).resolve()
+    bins = core / "target" / "release"
+    failures: list[str] = []
+    report: dict = {
+        "schema": "kaleidl-conformance/1",
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "suite": {
+            "version": (SUITE / "VERSION").read_text(encoding="utf-8").strip()
+            if (SUITE / "VERSION").is_file() else None,
+            "commit": os.environ.get("GITHUB_SHA"),
+        },
+        "core": {"rev": os.environ.get("KALEIDL_RS_REF") or git_rev(core)},
+    }
+
+    # The profile lint: no vector profile carries an error finding.
+    lint = {"profiles": 0, "status": "pass"}
+    for profile in sorted((VECTORS / "profiles").glob("*.yaml")):
+        lint["profiles"] += 1
+        result = run([str(bins / "lint"), str(profile)])
+        if result.returncode != 0:
+            lint["status"] = "fail"
+            failures.append(f"lint {profile.name}: {result.stderr.strip() or result.stdout.strip()}")
+    report["lint"] = lint
+    print(f"lint: {lint['profiles']} profiles, {lint['status']}")
+
+    # The realization equivalence over every LML/YAML profile pair.
+    realizations = []
+    for lml in sorted((VECTORS / "profiles").glob("*.lml")):
+        yaml = lml.with_suffix(".yaml")
+        status = "equivalent"
+        if not yaml.is_file():
+            status = "missing-yaml"
+        else:
+            result = run([str(bins / "check_realization"), str(lml), str(yaml)])
+            if result.returncode != 0:
+                status = "differs"
+                failures.append(f"realization {lml.stem}: {result.stderr.strip()[:200]}")
+        realizations.append({"profile": lml.stem, "status": status})
+    report["realizations"] = realizations
+    equal = sum(1 for item in realizations if item["status"] == "equivalent")
+    print(f"realizations: {equal}/{len(realizations)} equivalent")
+
+    # The golden vector runs: the regenerated maps equal the expected ones.
+    vectors = []
+    with tempfile.TemporaryDirectory() as scratch:
+        for profile, document, expected, catalog in GOLDEN:
+            out = Path(scratch) / expected
+            argv = [
+                str(bins / "gen_vectors"),
+                str(VECTORS / "profiles" / profile),
+                str(VECTORS / "documents" / document),
+                str(out),
+            ]
+            if catalog:
+                argv.append(str(VECTORS / "documents" / catalog))
+            result = run(argv)
+            want = (VECTORS / "expected" / expected).read_bytes()
+            status = "identical" if result.returncode == 0 and out.read_bytes() == want else "differs"
+            if status != "identical":
+                failures.append(f"vector {expected}: {result.stderr.strip()[:200] or 'differs'}")
+            vectors.append({
+                "profile": Path(profile).stem,
+                "document": document,
+                "expected": expected,
+                "catalog": catalog,
+                "status": status,
+            })
+    report["vectors"] = vectors
+    identical = sum(1 for item in vectors if item["status"] == "identical")
+    print(f"vectors: {identical}/{len(vectors)} identical")
+
+    # The label manifest of the golden tree.
+    with tempfile.TemporaryDirectory() as scratch:
+        out = Path(scratch) / "golden-tree-manifest.json"
+        result = run([
+            str(bins / "manifest"),
+            str(VECTORS / "profiles" / "iso_iec_label_style.lml"),
+            str(VECTORS / "documents" / "golden-tree.json"),
+        ])
+        want = (VECTORS / "expected" / "golden-tree-manifest.json").read_bytes()
+        manifest_status = "identical" if result.returncode == 0 and result.stdout.encode() == want else "differs"
+        if manifest_status != "identical":
+            failures.append("manifest: differs")
+        report["manifest"] = {"status": manifest_status}
+        print(f"manifest: {manifest_status}")
+
+    # The ISA-spelling profile: the golden tree labels identical.
+    with tempfile.TemporaryDirectory() as scratch:
+        out = Path(scratch) / "isa-golden-labels.json"
+        result = run([
+            str(bins / "gen_vectors"),
+            str(VECTORS / "profiles" / "isa_syntax_label_style.lml"),
+            str(VECTORS / "documents" / "golden-tree.json"),
+            str(out),
+        ])
+        want = (VECTORS / "expected" / "golden-tree-labels.json").read_bytes()
+        isa_status = "identical" if result.returncode == 0 and out.read_bytes() == want else "differs"
+        if isa_status != "identical":
+            failures.append("isa parity: differs")
+        report["isa_parity"] = {"status": isa_status}
+        print(f"isa parity: {isa_status}")
+
+    report["overall"] = "pass" if not failures else "fail"
+    if failures:
+        report["failures"] = failures
+        for line in failures:
+            print(line, file=sys.stderr)
+    if opts.json:
+        out = Path(opts.json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    print(f"overall: {report['overall']}")
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

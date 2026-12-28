@@ -202,9 +202,16 @@ jobs:
           if [ "${IN_AMENDED:-false}" = "true" ]; then args+=(--amended-sequences); fi
           if [ "${IN_CATALOG:-false}" = "true" ]; then args+=(--catalog-messages); fi
           echo "$args" > /tmp/fuzz-args
-          tools/fuzz.sh "${args[@]}" \
+          tools/fuzz.sh "${args[@]}" --report conformance/fuzz.json \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
+      - name: Upload the fuzz status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: conformance-fuzz
+          path: conformance/fuzz.json
+          if-no-files-found: ignore
 
       # The same seeds, the full label records (kaleidl/kaleidl-rs#85):
       # provenance and document order diffed across the six rows.
@@ -242,3 +249,35 @@ jobs:
           name: fuzz-failures
           path: fuzz-failures/
           if-no-files-found: ignore
+
+  # The live fuzz status (kaleidl/kaleidl-testsuite#96): the run's summary
+  # JSON is published to the `conformance-fuzz` branch — one commit,
+  # replaced each run — where the site's conformance page reads it at
+  # build time. The commit is the platform's own actor.
+  publish:
+    needs: fuzz
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: conformance-fuzz
+          path: status
+      - name: Publish to the conformance-fuzz branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          cp status/fuzz.json "$dir/fuzz.json"
+          cd "$dir"
+          git init -q -b conformance-fuzz
+          git add fuzz.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Publish the fuzz status"
+          git push -q --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:conformance-fuzz

@@ -74,22 +74,22 @@ jobs:
       - name: Build the reference bins
         working-directory: kaleidl-rs
         run: cargo build --release --bins
-      - name: Profile lint — no vector profile carries an error finding
-        run: |
-          set -e
-          for f in vectors/profiles/*.yaml; do
-            kaleidl-rs/target/release/lint "$f"
-          done
-      - name: Realization equivalence over all profile pairs
+      # The contract in one place (kaleidl/kaleidl-testsuite#96): the
+      # profile lint, the realization equivalence, the twenty golden
+      # vector runs, the ISA-spelling parity and the label manifest —
+      # tools/contract_matrix.py runs the bins and records each result,
+      # so the same run that proves the contract publishes its status.
+      - name: The contract matrix — lint, realizations, vectors, manifest, ISA parity
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
-          set -e
-          for f in vectors/profiles/*.lml; do
-            base="${f%.lml}"
-            echo "== check_realization $base"
-            kaleidl-rs/target/release/check_realization "$f" "$base.yaml"
-          done
+          python3 tools/contract_matrix.py --core kaleidl-rs --json conformance/contract.json
+      - name: Upload the contract status
+        uses: actions/upload-artifact@v7
+        with:
+          name: conformance-contract
+          path: conformance/contract.json
+          if-no-files-found: error
       - name: Coverage — every declared labeller exercised
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
@@ -104,47 +104,33 @@ jobs:
               exit 1
             fi
           done
-      - name: Golden vector runs — every expected map and the label manifest regenerate identically
+
+  # The live conformance status (kaleidl/kaleidl-testsuite#96): the
+  # contract JSON is published to the `conformance-contract` branch —
+  # one commit, replaced each run — where the site's conformance page
+  # reads it at build time. Main only: a pull request proves the
+  # contract but publishes nothing. The commit is the platform's own
+  # actor.
+  publish:
+    needs: contract
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: conformance-contract
+          path: status
+      - name: Publish to the conformance-contract branch
         env:
-          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          mkdir -p /tmp/regen
-          regen() {
-            kaleidl-rs/target/release/gen_vectors "$1" "$2" "/tmp/regen/$3" "$4"
-          }
-          W="$GITHUB_WORKSPACE"
-          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/golden-tree.json" golden-tree-labels.json ""
-          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/multi-annex-tree.json" multi-annex-tree-labels.json ""
-          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/list-levels-tree.json" list-levels-tree-labels.json ""
-          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/directives-rules-tree.json" directives-rules-tree-labels.json ""
-          regen "$W/vectors/profiles/vocab-label-style.lml" "$W/vectors/documents/vocab-tree.json" vocab-tree-labels.json ""
-          regen "$W/vectors/profiles/vocab-label-style.lml" "$W/vectors/documents/vocab-tree.json" vocab-tree-labels-fr.json "$W/vectors/documents/labels-fr.json"
-          regen "$W/vectors/profiles/mn112a-label-style.lml" "$W/vectors/documents/mn112a-tree.json" mn112a-tree-labels.json ""
-          regen "$W/vectors/profiles/mn112a-label-style.lml" "$W/vectors/documents/mn112a-tree.json" mn112a-tree-labels-fr.json "$W/vectors/documents/labels-fr.json"
-          regen "$W/vectors/profiles/mn112-sequences.lml" "$W/vectors/documents/sequences-tree.json" sequences-tree-labels.json ""
-          regen "$W/vectors/profiles/sequence_zoo_label_style.lml" "$W/vectors/documents/zoo-tree.json" zoo-tree-labels.json ""
-          regen "$W/vectors/profiles/gb_2020_label_style.lml" "$W/vectors/documents/gb-tree.json" gb-tree-labels.json ""
-          regen "$W/vectors/profiles/gb_2020_label_style.lml" "$W/vectors/documents/gb-terms-tree.json" gb-terms-tree-labels.json ""
-          regen "$W/vectors/profiles/jis_2019_label_style.lml" "$W/vectors/documents/jis-tree.json" jis-tree-labels.json ""
-          regen "$W/vectors/profiles/iso_iec_label_style.lml" "$W/vectors/documents/explicit-number-tree.json" explicit-number-tree-labels.json ""
-          regen "$W/vectors/profiles/numerals_2_label_style.lml" "$W/vectors/documents/numerals-2-tree.json" numerals-2-tree-labels.json ""
-          regen "$W/vectors/profiles/chinese_ledger_financial_label_style.lml" "$W/vectors/documents/ledger-financial-tree.json" ledger-financial-tree-labels.json ""
-          regen "$W/vectors/profiles/cldr_plurals_label_style.lml" "$W/vectors/documents/cldr-plurals-tree.json" cldr-plurals-tree-labels.json "$W/vectors/documents/cldr-plurals-labels.json"
-          regen "$W/vectors/profiles/i18n_sota_label_style.lml" "$W/vectors/documents/i18n-sota-tree.json" i18n-sota-tree-labels.json "$W/vectors/documents/i18n-sota-labels.json"
-          regen "$W/vectors/profiles/mixed_join_label_style.lml" "$W/vectors/documents/mixed-join-tree.json" mixed-join-tree-labels.json ""
-          regen "$W/vectors/profiles/parent_separator_label_style.lml" "$W/vectors/documents/parent-separator-tree.json" parent-separator-tree-labels.json ""
-          # The label manifest (kaleidl/kaleidl-rs#85): the golden tree's
-          # full records, document order, from the core's manifest bin.
-          kaleidl-rs/target/release/manifest \
-            "$W/vectors/profiles/iso_iec_label_style.lml" \
-            "$W/vectors/documents/golden-tree.json" > /tmp/regen/golden-tree-manifest.json
-          diff -r /tmp/regen vectors/expected
-      - name: ISA-spelling profile parity — golden tree labels identical
-        env:
-          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
-        run: |
-          kaleidl-rs/target/release/gen_vectors \
-            vectors/profiles/isa_syntax_label_style.lml \
-            vectors/documents/golden-tree.json /tmp/isa-golden-labels.json ""
-          diff /tmp/isa-golden-labels.json vectors/expected/golden-tree-labels.json
+          set -euo pipefail
+          dir=$(mktemp -d)
+          cp status/contract.json "$dir/contract.json"
+          cd "$dir"
+          git init -q -b conformance-contract
+          git add contract.json
+          git -c user.name="github-actions[bot]"               -c user.email="41898282+github-actions[bot]@users.noreply.github.com"               commit -q -m "Publish the contract status"
+          git push -q --force             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"             HEAD:conformance-contract

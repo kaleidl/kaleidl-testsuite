@@ -7,6 +7,14 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 
 ### Added
 
+- Live conformance status (kaleidl/kaleidl-testsuite#96): the contract
+  job runs `tools/contract_matrix.py` — lint, realization equivalence,
+  the twenty golden vector runs, the manifest and the ISA parity in one
+  script, emitting `conformance/contract.json` — and publishes it to the
+  `conformance-contract` branch; the nightly fuzz workflow runs
+  `tools/fuzz.sh --report <file>` and publishes its summary JSON to the
+  `conformance-fuzz` branch. The site's conformance page reads both at
+  build time. `RUNTIME-CONTRACT.md` documents the two schemas.
 - `tools/fuzz.sh --relabel`: the incremental relabel (kaleidl/kaleidl-rs#91)
   diffed across the fleet. Every runner labels the case, applies the
   fuzzer's deterministic edit (the root's first child, or the root, plus

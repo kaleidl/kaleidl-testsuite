@@ -3,7 +3,14 @@
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
 #     [--amended-sequences] [--catalog-messages] [--manifest] [--relabel] \
+#     [--report FILE] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
+#
+# --report writes the run's summary as JSON (kaleidl/kaleidl-testsuite#96,
+# the live conformance status): the case count, identical / refused /
+# divergent, the rows that ran, the modes — the fuzz workflow publishes it
+# to the `conformance-fuzz` branch, where the site's conformance page
+# reads it.
 #
 # Five implementations across seven runtime rows — the pure-Ruby
 # reference, the Python port (native and pure), the Rust core (native
@@ -90,6 +97,7 @@ AMENDED=0
 CATALOG=0
 MANIFEST=0
 RELABEL=0
+REPORT=""
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
     --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
@@ -99,6 +107,7 @@ while [ "$#" -gt 0 ]; do
     --catalog-messages) CATALOG=1; shift ;;
     --manifest) MANIFEST=1; shift ;;
     --relabel) RELABEL=1; shift ;;
+    --report) REPORT=${2:?--report needs a value}; shift 2 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
   esac
@@ -106,6 +115,7 @@ done
 if [ "$#" -ne 5 ]; then
   echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
        "[--amended-sequences] [--catalog-messages] [--manifest] [--relabel]" \
+       "[--report FILE]" \
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
@@ -456,6 +466,39 @@ while [ "$seed" -le "$LAST_SEED" ]; do
 done
 
 # ---- verdict ----------------------------------------------------------------
+if [ -n "$REPORT" ]; then
+  "$PY" - "$REPORT" "$IDENTICAL" "$REFUSED" "$DIVERGENT" \
+    "$((LAST_SEED - FIRST_SEED + 1))" "$ACTIVE" "${SEED:-}" \
+    "$EXPLICIT" "$AMENDED" "$CATALOG" "$MANIFEST" "$RELABEL" <<'PY_REPORT'
+import datetime, json, os, sys
+
+(out, identical, refused, divergent, cases, active, seed,
+ explicit, amended, catalog, manifest, relabel) = sys.argv[1:13]
+report = {
+    "schema": "kaleidl-fuzz-status/1",
+    "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "suite_commit": os.environ.get("GITHUB_SHA"),
+    "cases": int(cases),
+    "seed": int(seed) if seed else None,
+    "identical": int(identical),
+    "refused_by_all": int(refused),
+    "divergent": int(divergent),
+    "runtimes": sorted(active.split()),
+    "modes": {
+        "explicit_numbers": explicit == "1",
+        "amended_sequences": amended == "1",
+        "catalog_messages": catalog == "1",
+        "manifest": manifest == "1",
+        "relabel": relabel == "1",
+    },
+}
+report["overall"] = "pass" if report["divergent"] == 0 else "fail"
+os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(report, handle, indent=1)
+    handle.write("\n")
+PY_REPORT
+fi
 echo
 echo "=== fuzz matrix ==="
 report_matrix
