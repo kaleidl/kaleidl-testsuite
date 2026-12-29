@@ -274,6 +274,22 @@ key by element id with `assignment` and `reference` forms.
   clauses stay `1.1` and `A.1`. The table pair declares nothing and
   keeps the default join (`1.1-1`). The reference form of the assets is
   the `%h` path, pinning the hierarchical label.
+- `collection-tree` (`collection_label_style`) — the **collection
+  cross-references** set (kaleidl/kaleidl-rs#103): a collection is one
+  content tree — two parts, each numbering its clauses through the
+  part-scoped clause labeller, and three citations whose `target` names
+  another element of the tree: a forward reference to a clause of the
+  other part (`%target` → `see Clause 2.1`), a cross-part citation
+  adding the target carrier's global label (`%target_parent` → `see
+  Clause 1.2 of Part 1`), and a citation reading the target's own
+  forms (`%target_assignment`, `%target_h`). The document schema's
+  element carries the optional `target` id.
+- `modules-tree` (`profiles/modules/child.lml`, importing `base.lml`) —
+  the **LML module** set (kaleidl/kaleidl-rs#87): the child module
+  overrides two clause templates (so the clauses read `§1` /
+  `Clause §1` instead of the base's) and appends one template; the
+  composed profile labels `modules-tree.json` identically to its
+  flattened twin `profiles/modules/child.flat.lml`.
 
 ## Tools
 
@@ -494,12 +510,14 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.9`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`f4194ae`, the parent-separator tranche):
-the `parent-separator-tree` set pins `Labeller.parent_separator`, and
-the new `isa_syntax_label_style` profile pair writes the ISO/IEC style in
-the unified LML grammar's `isa` body-statement spelling, with a
-golden-tree parity check in the contract workflow. The
+this snapshot is `v0.1.10`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`8f0c630`): it adds the LML module set
+(`vectors/profiles/modules/child.lml` importing `base.lml` with a
+whole-instance `override`, its flattened twin and the `modules` contract
+check), the collection cross-reference set (`collection-tree` and its
+`%target` placeholders, the `collection` contract check), the label
+manifest and its schema, the relabel and module fuzz passes, the
+real-standards corpus and the published conformance status. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`. The contract
 workflow pins the conformance reference revision in `KALEIDL_RS_REF`

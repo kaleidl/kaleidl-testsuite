@@ -226,7 +226,10 @@ are enumerated in the README: `golden-tree`, `multi-annex-tree`,
 `sequences-tree`, `zoo-tree`, `gb-tree`, `gb-terms-tree`, `jis-tree`,
 `explicit-number-tree`, `ledger-financial-tree`, `i18n-sota-tree`,
 `cldr-plurals-tree`, `numerals-2-tree`, `mixed-join-tree` and
-`parent-separator-tree`.
+`parent-separator-tree`. Two further vector sets are contract checks of
+their own — the collection cross-references (`collection-tree`, the
+`collection` check) and the LML modules (`modules-tree`, the `modules`
+check); see the sections above.
 
 ## Label manifests (`vectors/expected/*-manifest.json`)
 
@@ -356,8 +359,8 @@ re-syncing from a published tag of this repository.
 
 ## Versioning
 
-- `VERSION` — the current suite version (`0.1.9` at this snapshot).
-- Tags — `v`-prefixed (`v0.1.9`), annotated, one per content tranche.
+- `VERSION` — the current suite version (`0.1.10` at this snapshot).
+- Tags — `v`-prefixed (`v0.1.10`), annotated, one per content tranche.
 - Consumers pin a tag (`TESTSUITE_REF`) and bump it deliberately with
   each adopted tranche; a tag is immutable once published.
 - Content flows from the kaleidl/kaleidl monorepo (the generating
