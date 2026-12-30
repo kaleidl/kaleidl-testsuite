@@ -14,26 +14,33 @@ Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]`.
 Differential fuzzing lives in `tools/fuzz.sh`.
 
-Port revisions audited: kaleidl 0.1.29 (the pure-Ruby reference
-implementation), kaleidl-py 0.1.26, kaleidl-rs 0.1.26, kaleidl-ts 0.1.26,
-kaleidl-ruby 0.1.38, and kaleidl-testsuite v0.1.10 (December 2026). The
+Port revisions audited: kaleidl 0.1.30 (the pure-Ruby reference
+implementation), kaleidl-py 0.1.28, kaleidl-rs 0.1.28, kaleidl-ts 0.1.28,
+kaleidl-ruby 0.1.39, and kaleidl-testsuite v0.1.10 (December 2026). The
 matrix is published as a page of its own at
 https://www.kaleidl.org/reference/. Re-audited after the parity-closure
 wave, the rhoella/CLDR tranche, the cross-reference and LML-module
 tranche (kaleidl/kaleidl-rs#103, #87), the label manifest
 (kaleidl/kaleidl-rs#85), the profile lint (kaleidl/kaleidl-rs#101), the
-compiled-profile cache (kaleidl/kaleidl-rs#86) and the Precono
-diagnostics adoption (kaleidl/kaleidl#114): the Result/Label surfaces,
-the extension-dispatching loaders, the cross-reference placeholders,
-the LML module loaders, the public sequence evaluation and the rhoella
-catalog renderer are in every port. The common error bases are in every
-port (the native Ruby runtime's typed hierarchy shipped in 0.1.28),
-every runtime carries the LML serialization (`profile_to_lml` /
-`Profile#to_lml` / `profileToLml`), and the surfaces beyond the
-pure-Ruby reference (the label manifest, the profile lint, the
-compiled-profile cache, the incremental relabel, the wasm `Session`),
-together with the Ruby-only Precono diagnostics contract, are listed
-under "Beyond the reference" below.
+compiled-profile cache (kaleidl/kaleidl-rs#86), the Precono diagnostics
+adoption in all five runtimes (kaleidl/kaleidl#114;
+kaleidl/kaleidl-rs#121, kaleidl/kaleidl-py#100, kaleidl/kaleidl-ts#102,
+kaleidl/kaleidl-ruby#114), Precono 0.1.2 classification, lint fixes and
+SARIF (kaleidl/kaleidl-rs#127, kaleidl/kaleidl-py#103,
+kaleidl/kaleidl-ts#107, kaleidl/kaleidl-ruby#143, kaleidl/kaleidl#118)
+and the command lines (kaleidl/kaleidl-rs#130, kaleidl/kaleidl-ts#109,
+kaleidl/kaleidl-py#104): the Result/Label surfaces, the
+extension-dispatching loaders, the cross-reference placeholders, the LML
+module loaders, the public sequence evaluation, the rhoella catalog
+renderer, the profile lint and the Precono diagnostics contract are in
+every runtime — the pure-Ruby reference included. The common error bases
+are in every port (the native Ruby runtime's typed hierarchy shipped in
+0.1.28), every runtime carries the LML serialization (`profile_to_lml` /
+`Profile#to_lml` / `profileToLml`), and the surfaces still beyond the
+pure-Ruby reference (the label manifest, the compiled-profile cache, the
+incremental relabel, the wasm `Session`) are listed under "Beyond the
+reference" below. The command lines are listed under "Command line"
+below.
 
 ## The reference surface (kaleidl, lib/)
 
@@ -52,6 +59,8 @@ under "Beyond the reference" below.
 | Resolver | `Runtime::Resolver` — `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller?`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`, `profile` | `lib/kaleidl/runtime/resolver.rb` |
 | Renderer | `Runtime::Renderer.render(pattern, bindings)` — `%n` `%pn` `%h` `%parent` `%self` and the cross-reference placeholders `%target` (the target's reference form), `%target_assignment`, `%target_h` (its hierarchical path) and `%target_parent` (the target carrier's global label), resolved from the completed label map after the whole walk + `{key}` Fluent catalog (rhoella semantics: refs, selectors, CLDR plural categories via `_locale`); `Runtime::Defaults::LABEL_VOCABULARY` (English default vocabulary) | `lib/kaleidl/runtime/renderer.rb`, `lib/kaleidl/runtime/engine.rb` (`resolve_targets`), `lib/kaleidl/runtime/defaults.rb` |
 | Errors | `Error` (common base), `ParseError`, `ResolutionError`, `SequenceExhaustedError` | `lib/kaleidl/errors.rb` |
+| Profile lint | `Kaleidl.lint(profile)` / `Profile#lint` — the five checks, most severe first; `Kaleidl.lint_diagnostics(profile)` / `Kaleidl.diagnostic_for_finding(finding)` return `Precono::Diagnostic` values (an `unreachable_instance` finding carries a safe-deletion `Precono` fix) — see "Profile lint" below | `lib/kaleidl/lint.rb`, `lib/kaleidl.rb` (`lint`, `lint_diagnostics`, `diagnostic_for_finding`), `lib/kaleidl/profile.rb` (`lint`) |
+| Diagnostics (Precono) | `Kaleidl.precono_profile` / `Kaleidl.precono_channels` (the `kaleidl` profile fragment, schema 0.3.0, nine `KALEIDL_*` codes, the `kaleidl.instance` / `kaleidl.path` extensions and the `kaleidl.profile` channel); `Kaleidl.diagnostic_for(error)` / `Kaleidl::Error#diagnostic`; per-Ractor `Kaleidl.channel_logger`, `Kaleidl.channel_handler=` / `Kaleidl.channel_handler`, `Kaleidl.log`; SARIF through `Precono.to_sarif` — see "Diagnostics (Precono)" below | `lib/kaleidl/precono.rb`, `lib/kaleidl.rb`, `lib/kaleidl/errors.rb` (`Error#diagnostic`) |
 
 ## kaleidl-py — `python/kaleidl/__init__.py` (single module)
 
@@ -70,17 +79,19 @@ under "Beyond the reference" below.
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `LABEL_VOCABULARY` — rhoella Fluent semantics (references, selectors, CLDR plural categories) and the `%target` placeholders (`%target`, `%target_assignment`, `%target_h`, `%target_parent`) resolved from the completed label map after the walk. |
 | Sequences | HAVE | `value_for`, `Registry.defaults` / `.lookup`, `BUILTIN_SEQUENCE_SPECS` (34 built-ins: the 15 published, 15 amended, 4 national character sequences), `Formatters`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError`; unknown condition types raise. |
+| Profile lint | HAVE | `lint(profile)` / `Profile.lint()` return the five findings with the same codes, severities, messages and ordering as the core's `kaleidl::lint` (pure Python, both backends); `Finding`; `diagnostic_for_finding(finding)` / `Finding.diagnostic`; `lint_diagnostics(profile \| findings)`; `diagnostics_sarif` / `lint_sarif`; `kaleidl lint [--format text\|json\|sarif] [--json] [--sarif]` and `python -m kaleidl lint` (kaleidl/kaleidl-py#103). |
+| Diagnostics (Precono) | HAVE | `PRECONO_PROFILE` / `precono_profile()` / `precono_channels()` (schema 0.3.0, nine codes — four failure and five lint), `diagnostic_for(error)` / `KaleidlError.diagnostic`; classification derived from the fragment declarations; `ChannelLogger` / `NullHandler` / `channel_logger()` / `set_channel_handler` / `with_channel_handler` / `log`; profile loading emits on `kaleidl.profile`; an `unreachable_instance` diagnostic carries a Precono `fix` — see "Diagnostics (Precono)" below. |
 
-**Counts:** HAVE 12, PARTIAL 0, MISSING 1.
+**Counts:** HAVE 14, PARTIAL 0, MISSING 1.
 
-## kaleidl-rs — `src/lib.rs` + `src/lml.rs`
+## kaleidl-rs — `src/lib.rs` + `src/lml.rs` (+ `src/lint.rs`, `src/diagnostics.rs`)
 
 | Area | Status | Delta |
 | --- | --- | --- |
 | `load_profile` | HAVE | `load_profile(path)` dispatches `.yaml`/`.yml` (case-insensitive) via serde_yaml, everything else through the LML path; `load_yaml(source)` also public. Also `profile_to_compiled` / `load_profile_compiled` (`COMPILED_PROFILE_SCHEMA`, kaleidl/kaleidl-rs#86 — see "Beyond the reference" below). |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `load_lml_with_base(source, base_path)`, `load_lml_file_with_imports(path) -> Result<(Profile, Vec<String>)>`, `profile_from_lml_tree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM`, `LmlError` (`src/lml.rs`, re-exported from `src/lib.rs`). The LML modules (`import "path"` + `override`, kaleidl/kaleidl-rs#87) resolve in `load_lml_file` and `load_lml_with_base`; `load_lml(source)` refuses imports. |
 | LML serialization | HAVE | `profile_to_lml(profile)` / `write_instance(instance)` (`src/lml.rs`) — the inverse of `load_lml`, property order preserved. |
-| Profile | HAVE | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four `*_names` listings; `Profile::lint()` (kaleidl/kaleidl-rs#101 — see "Beyond the reference" below). |
+| Profile | HAVE | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four `*_names` listings; `Profile::lint()` (kaleidl/kaleidl-rs#101 — see "Profile lint" below). |
 | Core models | MISSING | No typed model classes; `Instance { name, instance_type, properties }` with `ref_`, `refs`, `prop_str`, `pattern`, `condition`. |
 | ContentElement | HAVE | `pub struct Element { etype, id, context, definition, number, target, children }` — `add_child`, `iter` (`DepthFirst`); field named `etype` for `type`, with the `label_context()` accessor; carries the explicit `number` and the optional cross-reference `target: Option<String>` (kaleidl/kaleidl-rs#103). |
 | Label | HAVE | `value`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`, `content_element`; identity association is in `Result`. `Label::manifest()` is the explainable-labels record (see "Beyond the reference"). |
@@ -90,17 +101,19 @@ under "Beyond the reference" below.
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `label_vocabulary` — rhoella semantics and the `%target` placeholders (`%target`, `%target_assignment`, `%target_h`, `%target_parent`) resolved from the completed label map after the walk (`Engine::resolve_targets`). |
 | Sequences | HAVE | `sequence_value`, `builtin_sequence`, `format_number`, `digits`, `condition_holds`; 34 built-ins. |
 | Errors | HAVE | `Error` enum (`Parse` / `Resolution` / `SequenceExhausted` / `Other`) over `ParseError` / `ResolutionError` / `SequenceExhaustedError`; `LmlError` converts into `Error::Parse`. |
+| Profile lint | HAVE | `kaleidl::lint(&Profile) -> Vec<Finding>`, `Profile::lint()`, `Finding` (`src/lint.rs`); `Finding::diagnostic()` / `diagnostic_for_finding`; `lint_diagnostics`, `lint_sarif`; the `lint` bin (`--format text\|json\|sarif`, `--sarif`) and the unified `kaleidl lint` (`--format text\|json`) — see "Profile lint" below. |
+| Diagnostics (Precono) | HAVE | `precono_profile()` / `precono_channels()`, `diagnostic_for(&Error)` / `Error::diagnostic()`, `LmlError::diagnostic()`, `Finding::diagnostic()`; `ChannelLogger` / `ChannelHandler` / `NullHandler` / `channel_handler` / `set_channel_handler` / `clear_channel_handler` / `log`; `diagnostics_sarif(&[Diagnostic])` / `lint_sarif(&Profile)`; schema 0.3.0, nine codes, classification from the fragment declarations, the `unreachable_instance` fix and the `kaleidl.profile` channel — see "Diagnostics (Precono)" below. |
 
-**Counts:** HAVE 12, PARTIAL 0, MISSING 1.
+**Counts:** HAVE 14, PARTIAL 0, MISSING 1.
 
-## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`)
+## kaleidl-ts — `src/index.ts` (+ `src/node.ts`, `src/node-loaders.ts`, `src/lml.ts`, `src/lint.ts`, `src/sarif.ts`)
 
 | Area | Status | Delta |
 | --- | --- | --- |
 | `load_profile` | HAVE | Node-entry `loadProfile(path)` (async) dispatches on the lowercased extension — `.yaml`/`.yml` → the YAML loader, anything else → LML via the sealed artifact; `loadProfileFile` (sync YAML), `loadLml`, `loadLmlFile`, `loadLmlWithBase` via `src/node-loaders.ts`; the core `loadProfile(text)` keeps text-level YAML parsing; `src/node.ts` wires the sealed rhoella-cldr tables (`useNodeCldrData(artifactsPath())`). Also `profileToCompiled` / `loadProfileCompiled` (`COMPILED_PROFILE_SCHEMA`, kaleidl/kaleidl-rs#86 — see "Beyond the reference" below). |
 | LML loading | HAVE | `profileFromLmlTree`, `lmlModuleFromTree`, `LmlModule`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM` (`src/lml.ts`); `loadLml` / `loadLmlFile` / `loadLmlWithBase(source, basePath)` (async, wasm) via `src/node-loaders.ts`. The LML modules (`import "path"` + `override`, kaleidl/kaleidl-rs#87) resolve in `loadLmlFile` and `loadLmlWithBase`; `loadLml` / `profileFromLmlTree` refuse imports. |
 | LML serialization | HAVE | `profileToLml` / `writeInstance` (`src/lml-writer.ts`, re-exported from `src/index.ts`) — the canonical LML writer. |
-| Profile | HAVE | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four name getters; `instances`; `lint(profile)` + `Finding` (`src/lint.ts`, kaleidl/kaleidl-rs#101 — see "Beyond the reference" below). |
+| Profile | HAVE | `Profile` class with `labeller`, `labellerById`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four name getters; `instances`; `lint(profile)` + `Finding` (`src/lint.ts`, kaleidl/kaleidl-rs#101 — see "Profile lint" below). |
 | Core models | MISSING | No typed model classes; `Instance` interface (`name`, `type`, `properties`) with `ref` / `refs` helpers. |
 | ContentElement | HAVE | `Element` class (`type`, `id`, `context`, `children`, `definition`, `number`, `target`) — `addChild`, iterable (`Symbol.iterator`); constructor `labelContext` init and `labelContext` getter/setter alias; carries the explicit `number` and the optional cross-reference `target` id (kaleidl/kaleidl-rs#103). |
 | Label | HAVE | `Label` interface: `value`, `reference`, `hierarchical`, `sequenceValue`, `position`, `labellerId`, `contentElement`. `labelManifest(label)` produces the explainable-labels record (see "Beyond the reference"). |
@@ -110,12 +123,14 @@ under "Beyond the reference" below.
 | Renderer + vocabulary | HAVE | `render`, `resolveMessage`, `ref` / `refs`, `LABEL_VOCABULARY` — rhoella semantics and the `%target` placeholders (`%target`, `%target_assignment`, `%target_h`, `%target_parent`) resolved from the completed label map after the walk (`Engine#resolveTargets`). |
 | Sequences | HAVE | `lookupSequence`, `valueFor`, `DEFAULT_SEQUENCES`, `BUILTIN_SEQUENCE_SPECS` (34), `Formatters`, `SequenceLookup`. |
 | Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError`; profile-shape failures throw `ParseError`; unknown condition types raise. |
+| Profile lint | HAVE | `lint(profile)` + `Finding` (`src/lint.ts`, re-exported from `src/index.ts`); `diagnosticForFinding` / `lintDiagnostics`; `lintSarif` (`kaleidl/sarif`); `kaleidl lint [--format text\|json\|sarif]` (`--json`, `--sarif`); the language server exposes the Precono fix as a quick-fix code action. |
+| Diagnostics (Precono) | HAVE | `PRECONO_PROFILE` / `preconoProfile()` / `preconoChannels()`, `PRECONO_SCHEMA_VERSION` (`0.3.0`), `diagnosticFor(error)` / `Error#diagnostic`; classification from the fragment declarations; `ChannelLogger` / `NullHandler` / `channelLogger()` / `channelHandler()` / `setChannelHandler` / `withChannelHandler` / `log` / `logProfileLoaded`; profile loading emits on `kaleidl.profile`; `diagnosticsSarif` / `lintSarif` in the ESM-only `kaleidl/sarif` subpath — see "Diagnostics (Precono)" below. |
 
-**Counts:** HAVE 12, PARTIAL 0, MISSING 1.
+**Counts:** HAVE 14, PARTIAL 0, MISSING 1.
 
 ## kaleidl-ruby — the native runtime gem
 
-kaleidl-ruby 0.1.38 is the magnus extension over the Rust core; its
+kaleidl-ruby 0.1.39 is the magnus extension over the Rust core; its
 public surface is the runtime contract, not the gem's full model API:
 `Kaleidl.load_profile` / `load_yaml` / `load_lml` return a
 `Kaleidl::Profile` (`instances` of typed `Kaleidl::Instance` records —
@@ -137,7 +152,7 @@ expose the sequence registry. Every operation runs against a
 `register_sequence` / `load_profile` / `load_yaml` / `load_lml` /
 `profile_to_lml` / `sequence_value` / `engine`), and accepts `context:`.
 
-At 0.1.38 the native runtime raises the typed `Kaleidl::Error` /
+At 0.1.39 the native runtime raises the typed `Kaleidl::Error` /
 `ParseError` / `ResolutionError` / `SequenceExhaustedError` hierarchy
 mapped from the core's `Error` enum (0.1.28), carries
 `Kaleidl::Profile#to_lml` (with `Kaleidl::Native.profile_to_lml`) and the
@@ -157,7 +172,9 @@ mapped from the core's `Error` enum (0.1.28), carries
   findings as Hashes: `code`, `severity`, `instance`, `message`, most
   severe first), `Kaleidl.lint_diagnostics(profile)` (the same findings
   as `Precono::Diagnostic` values) and `kaleidl lint [--format
-  text|json] PROFILE...` (kaleidl/kaleidl-rs#101);
+  text|json] [--sarif] PROFILE...` (kaleidl/kaleidl-rs#101;
+  `--sarif` emits SARIF 2.1.0 through `Precono.to_sarif`, see
+  "Profile lint" below);
 - the compiled-profile cache — `Profile#to_compiled`,
   `Kaleidl.profile_to_compiled(profile)`,
   `Kaleidl.load_profile_compiled(source)`, `kaleidl compile PROFILE
@@ -166,22 +183,90 @@ mapped from the core's `Error` enum (0.1.28), carries
 - the label manifest through the CLI — `kaleidl label --format manifest`
   (kaleidl/kaleidl-rs#85); the `Kaleidl::Engine` exposes the
   `labels_by_element_id` map, not a manifest method;
-- the Precono diagnostics contract (kaleidl/kaleidl#114) — see
-  "Precono diagnostics" below;
+- the Precono diagnostics contract (kaleidl/kaleidl#114; Precono 0.1.2
+  classification, fixes and SARIF in kaleidl/kaleidl-ruby#143) — see
+  "Diagnostics (Precono)" below;
 - the CLI (`label`, `verify`, `compile`, `to-lml`, `validate`, `lint`,
   `version`) and the Asciidoctor adapter
   (`lib/kaleidl/asciidoctor_numbering.rb`: `KaleidlAsciidoctor.registry(profile)`
   / `KaleidlAsciidoctor.register!`).
 
+## Profile lint (kaleidl/kaleidl-rs#101)
+
+Computed from the profile alone: instances no path from the style
+reaches (`unreachable_instance`), contexts no labeller labels in
+(`context_without_labeller`), labellers without a template
+(`labeller_without_template`, an error), duplicate labeller ids
+(`duplicate_labeller_id`) and sequences shadowing a built-in
+(`sequence_shadows_builtin`), most severe first. All five runtimes
+carry the lint with the same codes, severities, messages and ordering;
+an `unreachable_instance` diagnostic carries a Precono safe-deletion fix
+(see "Diagnostics (Precono)" below).
+
+| Runtime | Surface |
+| --- | --- |
+| kaleidl-rs | `kaleidl::lint(&Profile) -> Vec<Finding>`, `Profile::lint()`, `Finding` (`src/lint.rs`); `Finding::diagnostic()` / `diagnostic_for_finding`, `lint_diagnostics`, `lint_sarif`; the `lint` bin (`--format text\|json\|sarif`, `--sarif`) and the unified `kaleidl lint [--format text\|json]`. |
+| kaleidl-ruby | `Kaleidl.lint(profile)` / `Profile#lint` (Array of `{code, severity, instance, message}` Hashes), `Kaleidl.lint_diagnostics(profile)` (`Precono::Diagnostic` values), `kaleidl lint [--format text\|json] [--sarif] PROFILE...`. |
+| kaleidl-ts | `lint(profile)` and `Finding` (`src/lint.ts`, exported from `src/index.ts`); `diagnosticForFinding` / `lintDiagnostics`; `lintSarif` (`kaleidl/sarif`); `kaleidl lint [--format text\|json\|sarif]` (`--json`, `--sarif`); the language server maps the Precono fix to a quick-fix code action. |
+| kaleidl-py | `lint(profile)` / `Profile.lint()` (pure Python on both backends), `Finding`, `diagnostic_for_finding` / `Finding.diagnostic`, `lint_diagnostics`, `diagnostics_sarif` / `lint_sarif`; `kaleidl lint [--format text\|json\|sarif]` (`--json`, `--sarif`). |
+| kaleidl (pure) | `Kaleidl.lint(profile)` / `Profile#lint` (Array of `{code, severity, instance, message}` Hashes), `Kaleidl.lint_diagnostics(profile)` / `Kaleidl.diagnostic_for_finding(finding)` (`Precono::Diagnostic` values), SARIF through `Precono.to_sarif(Kaleidl.lint_diagnostics(profile))`; no CLI. |
+
+## Diagnostics (Precono) (kaleidl/kaleidl#114)
+
+The diagnostic contract follows Precono (Precono P4; schema 0.3.0 since
+Precono 0.1.2 — kaleidl/kaleidl-rs#127, kaleidl/kaleidl-py#103,
+kaleidl/kaleidl-ts#107, kaleidl/kaleidl-ruby#143, kaleidl/kaleidl#118):
+diagnostics are `Precono::Diagnostic` values with stable `KALEIDL_*`
+codes declared by each runtime's `kaleidl` profile fragment, telemetry
+flows through the declared `kaleidl.profile` channel, and SARIF 2.1.0
+is projected through the SDK's `to_sarif`. All five runtimes carry the
+contract.
+
+Every fragment declares the two extensions `kaleidl.instance` (public,
+on a diagnostic) and `kaleidl.path` (internal, on a diagnostic or log
+event), and the `kaleidl.profile` channel (internal). Since Precono
+0.1.2 every diagnostic and log event carries a `classification` derived
+from those declarations — a message naming the profile path or
+travelling on `kaleidl.profile` is internal, everything else public
+(the two Ruby lines mark every diagnostic `internal`) — and an
+`unreachable_instance` lint finding carries a Precono `fix`: a `safe`
+deletion of the instance, anchored on an abstract `Location` whose
+`symbol` names the instance and with no replacement text; the other four
+lint findings need a human choice and carry no fix. The default handler
+is a no-op — the libraries print nothing unless a host installs one.
+
+| Runtime | Fragment and provider API | Codes | Channel and diagnostics | SARIF |
+| --- | --- | --- | --- | --- |
+| kaleidl-rs | `src/diagnostics.rs`; `precono_profile()` / `precono_channels()` | nine — `KALEIDL_ERROR`, `KALEIDL_PARSE_ERROR`, `KALEIDL_RESOLUTION_ERROR`, `KALEIDL_SEQUENCE_EXHAUSTED` and the five lint codes | channel `kaleidl.profile` (info, internal); `ChannelLogger`, `ChannelHandler` / `NullHandler`, `channel_handler` / `set_channel_handler` / `clear_channel_handler`, `log`; `diagnostic_for(&Error)` / `Error::diagnostic()`, `LmlError::diagnostic()`, `diagnostic_for_finding` / `Finding::diagnostic()`, `lint_diagnostics`; profile loading emits on `kaleidl.profile` | `diagnostics_sarif(&[Diagnostic])`, `lint_sarif(&Profile)`; the `lint` bin `--sarif` / `--format sarif` |
+| kaleidl-py | `python/kaleidl/__init__.py`; `PRECONO_PROFILE` / `precono_profile()` / `precono_channels()` | nine — the four failure codes and the five lint codes | channel `kaleidl.profile` (debug, internal); `ChannelLogger`, `NullHandler`, `channel_logger()`, `set_channel_handler` / `with_channel_handler`, `log`; `diagnostic_for(error)` / `KaleidlError.diagnostic`, `diagnostic_for_finding(finding)` / `Finding.diagnostic`, `lint_diagnostics`; `load_profile` emits on `kaleidl.profile` | `diagnostics_sarif`, `lint_sarif`; CLI `kaleidl lint --sarif` / `--format sarif` |
+| kaleidl-ts | `src/index.ts`; `PRECONO_PROFILE` / `preconoProfile()` / `preconoChannels()`, `PRECONO_SCHEMA_VERSION`, `PRECONO_PROFILE_CHANNEL` | nine — the four failure codes and the five lint codes | channel `kaleidl.profile` (info, internal); `ChannelLogger`, `NullHandler`, `channelLogger()`, `channelHandler()` / `setChannelHandler` / `withChannelHandler`, `log`, `logProfileLoaded`; `diagnosticFor(error)` / `Error#diagnostic`, `diagnosticForFinding(finding)` / `lintDiagnostics`; loading emits on `kaleidl.profile` | `diagnosticsSarif` / `lintSarif` from the ESM-only `kaleidl/sarif` subpath (`src/sarif.ts`); CLI `kaleidl lint --sarif` / `--format sarif`; the language server maps the fix to a quick-fix code action |
+| kaleidl-ruby (native) | `lib/kaleidl/diagnostics/profile.json`; `Kaleidl.precono_profile` / `Kaleidl.precono_channels`; `Kaleidl::Diagnostics.profile` / `.channels` | eight — the five lint codes, `KALEIDL_NO_PROFILE_ATTRIBUTE` (Asciidoctor), `KALEIDL_PROFILE_INVALID`, `KALEIDL_CLI_ERROR` | channel `kaleidl.profile` (info, internal); `Kaleidl::Diagnostics` — per-Ractor diagnostic sink (default `StderrHandler`, `handler=` / `with_handler`), channel handler (default `NullHandler`, `channel_handler=` / `with_channel_handler`), `diagnostic` / `emit` / `warn` / `lint_diagnostics` / `log`; `Kaleidl.lint_diagnostics(profile)` returns one diagnostic per lint finding; CLI and Asciidoctor warnings are `Precono::Diagnostic` values; profile loading emits telemetry on `kaleidl.profile` | `Precono.to_sarif` over `Kaleidl.lint_diagnostics(profile)`; CLI `kaleidl lint --sarif` |
+| kaleidl (pure) | `lib/kaleidl/precono.rb`; `Kaleidl.precono_profile` / `Kaleidl.precono_channels`, `PRECONO_PROFILE` / `PRECONO_CHANNELS` | nine — the four failure codes and the five lint codes | channel `kaleidl.profile` (debug, internal); `Kaleidl::Error#diagnostic` / `Kaleidl.diagnostic_for(error)`, `Kaleidl.diagnostic_for_finding(finding)` / `Kaleidl.lint_diagnostics(profile)`; per-Ractor `Kaleidl.channel_logger` emitting `Precono::LogEvent` values to the installed handler (default `Kaleidl::NullHandler`), `Kaleidl.channel_handler=` / `Kaleidl.channel_handler` / `Kaleidl.log`; profile loading logs on `kaleidl.profile` | `Precono.to_sarif(Kaleidl.lint_diagnostics(profile))` (the SDK directly; no wrapper and no CLI) |
+
+## Command line
+
+Every runtime except the pure-Ruby reference ships a `kaleidl` command
+line over its public API:
+
+| Runtime | Entry point | Subcommands |
+| --- | --- | --- |
+| kaleidl-rs | unified `kaleidl` bin (`src/bin/kaleidl.rs`, kaleidl/kaleidl-rs#130) | `label` (json/text/manifest, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json), `manifest`, `relabel`, `version`, `help`; the standalone `lint` bin adds `--sarif` / `--format sarif` |
+| kaleidl-ts | `kaleidl` npm bin (`dist/cli.js`, `src/cli.ts` → `src/cli-core.ts`, kaleidl/kaleidl-ts#109) | `label`, `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `version`, `help` |
+| kaleidl-py | console script `kaleidl` (`kaleidl.cli:main`) and `python -m kaleidl` (kaleidl/kaleidl-py#104) | `label`, `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `version`, `help` |
+| kaleidl-ruby (native) | `exe/kaleidl` (`Kaleidl::CLI`) | `label` (json/text/manifest, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json, `--sarif`), `version`, `help` |
+| kaleidl (pure) | none | — (library only; the gemspec ships no executable) |
+
+The manifest is available through `label --format manifest` on each of
+those command lines, and on kaleidl-rs also as the `manifest` subcommand.
+
 ## Beyond the reference
 
-The pure-Ruby reference (kaleidl 0.1.29) is the baseline of the matrix
-above; the surfaces in the first five subsections were added to the
-other runtimes beyond it and are held to the core by the conformance
-contract (`RUNTIME-CONTRACT.md`) and the testsuite runners. Where a
-surface is absent in the pure-Ruby reference, its full label of the
-edited tree (or its own loader) is the oracle. The last subsection, the
-Precono diagnostics contract, is carried by the two Ruby lines only.
+The pure-Ruby reference (kaleidl 0.1.30) is the baseline of the matrix
+above; the surfaces in the subsections below were added to the other
+runtimes beyond it and are held to the core by the conformance contract
+(`RUNTIME-CONTRACT.md`) and the testsuite runners. Where a surface is
+absent in the pure-Ruby reference, its full label of the edited tree
+(or its own loader) is the oracle.
 
 ### Incremental relabel (kaleidl/kaleidl-rs#91)
 
@@ -212,23 +297,6 @@ specified in `RUNTIME-CONTRACT.md` ("Label manifests"):
 | kaleidl-py | `Result.manifest() -> dict`, `Result.manifest_json() -> str`, `Label.manifest()` (both backends). |
 | kaleidl-ts | `Result.manifest()`, `Result.manifestJson()`, `labelManifest(label)`; `WasmCore#manifest` / `#manifestJson`. |
 | kaleidl-wasm | `manifest(profile, document, labels)`, `manifest_compiled(compiled, document, labels)`; `Session#manifest()`. |
-
-### Profile lint (kaleidl/kaleidl-rs#101)
-
-Computed from the profile alone: instances no path from the style
-reaches (`unreachable_instance`), contexts no labeller labels in
-(`context_without_labeller`), labellers without a template
-(`labeller_without_template`, an error), duplicate labeller ids
-(`duplicate_labeller_id`) and sequences shadowing a built-in
-(`sequence_shadows_builtin`), most severe first.
-
-| Runtime | Surface |
-| --- | --- |
-| kaleidl-rs | `kaleidl::lint(&Profile) -> Vec<Finding>`, `Profile::lint()`, `Finding`, the `lint` bin (`--format text|json`). |
-| kaleidl-ruby | `Kaleidl.lint(profile)` / `Profile#lint` (Array of `{code, severity, instance, message}` Hashes), `Kaleidl.lint_diagnostics(profile)` (`Precono::Diagnostic` values), `kaleidl lint [--format text|json] PROFILE...`. |
-| kaleidl-ts | `lint(profile)` and `Finding` (`src/lint.ts`, exported from `src/index.ts`). |
-| kaleidl-py | Not exposed. |
-| kaleidl (pure) | Not carried (the reference has no lint). |
 
 ### Compiled profile (kaleidl/kaleidl-rs#86)
 
@@ -261,31 +329,17 @@ TypeScript wrappers are `WasmCore` and `WasmSession` (exported from
 kaleidl-ts). The wasm row takes profile text (imports resolve from the
 filesystem), so the LML module vectors run on the native runtimes.
 
-### Precono diagnostics (Ruby-only, kaleidl/kaleidl#114)
-
-The diagnostic contract follows Precono (Precono P4): diagnostics are
-`Precono::Diagnostic` values with stable `KALEIDL_*` codes declared by a
-profile fragment, and telemetry flows through the declared
-`kaleidl.profile` channel. The contract is carried by the two Ruby lines
-only — kaleidl-ruby 0.1.37+ (audited at 0.1.38) and the pure-Ruby
-reference 0.1.29; the Python, Rust and TypeScript runtimes do not declare
-a Precono profile yet (the matrix above does not count the contract).
-
-| Line | Definition | Codes | Channel and API |
-| --- | --- | --- | --- |
-| kaleidl-ruby (native) | `lib/kaleidl/diagnostics/profile.json`; `Kaleidl.precono_profile` / `Kaleidl.precono_channels` | `KALEIDL_UNREACHABLE_INSTANCE`, `KALEIDL_CONTEXT_WITHOUT_LABELLER`, `KALEIDL_LABELLER_WITHOUT_TEMPLATE`, `KALEIDL_DUPLICATE_LABELLER_ID`, `KALEIDL_SEQUENCE_SHADOWS_BUILTIN` (the lint findings); `KALEIDL_NO_PROFILE_ATTRIBUTE` (Asciidoctor), `KALEIDL_PROFILE_INVALID`, `KALEIDL_CLI_ERROR`; extensions `kaleidl.instance`, `kaleidl.path` | channel `kaleidl.profile` (info); `Kaleidl::Diagnostics` — per-Ractor diagnostic sink (default `StderrHandler`, `handler=` / `with_handler`), channel handler (default `NullHandler`, `channel_handler=` / `with_channel_handler`), `diagnostic` / `emit` / `warn` / `lint_diagnostics` / `log`; `Kaleidl.lint_diagnostics(profile)` returns one diagnostic per lint finding; CLI and Asciidoctor warnings are `Precono::Diagnostic` values; profile loading emits telemetry on `kaleidl.profile` |
-| kaleidl (pure) | `lib/kaleidl/precono.rb`; `Kaleidl.precono_profile` / `Kaleidl.precono_channels` | `KALEIDL_ERROR`, `KALEIDL_PARSE_ERROR`, `KALEIDL_RESOLUTION_ERROR`, `KALEIDL_SEQUENCE_EXHAUSTED` | channel `kaleidl.profile` (debug); `Kaleidl::Error#diagnostic` / `Kaleidl.diagnostic_for(error)` return the `Precono::Diagnostic`; per-Ractor `Kaleidl.channel_logger` emitting `Precono::LogEvent` values to the installed handler (default `NullHandler`), `Kaleidl.channel_handler=` / `Kaleidl.log`; profile loading logs on `kaleidl.profile` |
-
 ## Fleet notes
 
 - **Dependency floors (all repos):** kept at the current published
-  versions — kaleidl-rs `rhoella 0.3.63` / `parsanol 1.8.20`; pure
-  `precono ~> 0.1` / `rhoella ~> 0.3.83` / `rhoella-cldr ~> 0.2.44` /
-  `lutaml ~> 0.12.48`; kaleidl-ruby `precono ~> 0.1` / `rb_sys ~> 0.9.130`
-  / `magnus 0.9.5`; kaleidl-py `PyYAML>=6.0.5` / `rhoella>=0.3.58` /
-  `rhoella-cldr>=0.2.44` (`parsanol~=1.8.19.1` is already the newest
-  PyPI release); kaleidl-ts `js-yaml ^5.6.1` / `parsanol ^1.8.200` /
-  `rhoella ^0.3.61` / `rhoella-cldr ^0.2.44`.
+  versions — kaleidl-rs `precono 0.1` / `rhoella 0.3.63` / `parsanol
+  1.8.20`; pure `precono ~> 0.1` / `rhoella ~> 0.3.83` / `rhoella-cldr
+  ~> 0.2.44` / `lutaml ~> 0.12.48`; kaleidl-ruby `precono ~> 0.1` /
+  `rb_sys ~> 0.9.130` / `magnus 0.9.5`; kaleidl-py `PyYAML>=6.0.5` /
+  `precono~=0.1.1` / `rhoella>=0.3.58` / `rhoella-cldr>=0.2.44`
+  (`parsanol~=1.8.19.1` is already the newest PyPI release); kaleidl-ts
+  `js-yaml ^5.6.1` / `parsanol ^1.8.200` / `precono ^0.1.1` / `rhoella
+  ^0.3.61` / `rhoella-cldr ^0.2.44`.
 - **Ractor Context split (Ruby lines):** global read-only content is
   built in the main Ractor and shared; a run's profile, resolver, engine
   and labels are per-Ractor Context. The pure-Ruby reference publishes
@@ -295,9 +349,9 @@ a Precono profile yet (the matrix above does not count the contract).
   in `Kaleidl::Context` and `Kaleidl::Diagnostics`, and `Kaleidl.warm!`
   resolves the autoload tree for worker Ractors.
 - **Fleet versions:** the core crate and the runtimes move in lockstep at
-  0.1.x (audited here at 0.1.26); the pure-Ruby reference continues the
-  pure gem line (0.1.29) and the native kaleidl-ruby runtime continues
-  the bare-name `kaleidl` gem record (0.1.38).
+  0.1.x (audited here at 0.1.28); the pure-Ruby reference continues the
+  pure gem line (0.1.30) and the native kaleidl-ruby runtime continues
+  the bare-name `kaleidl` gem record (0.1.39).
 
 ## Contract deltas — what remains
 
@@ -364,9 +418,10 @@ a Precono profile yet (the matrix above does not count the contract).
    a sequence-less target and a placeholder on an element with no target
    are errors. The testsuite's `collection-tree` vector pins parity.
 10. **Beyond-reference surfaces — see "Beyond the reference" above.** The
-    pure-Ruby reference carries no label manifest, lint, compiled profile
-    or relabel; every runtime except the pure reference has a relabel,
-    the manifest is exposed by rs, py, ts, the wasm core and the native
-    Ruby CLI, the lint by rs, ts and native Ruby, and the compiled
-    profile by rs, py, ts, the wasm core and native Ruby. Precono
-    diagnostics are declared by the two Ruby lines only.
+    pure-Ruby reference carries no label manifest, compiled profile or
+    relabel; every runtime except the pure reference has a relabel, the
+    manifest is exposed by rs, py, ts, the wasm core and the native Ruby
+    CLI, and the compiled profile by rs, py, ts, the wasm core and native
+    Ruby. The profile lint and the Precono diagnostics contract
+    (fragment, classification, lint fixes, channels and SARIF) are in
+    all five runtimes; the pure gem ships no command line.
