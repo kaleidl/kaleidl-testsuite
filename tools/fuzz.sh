@@ -160,10 +160,17 @@
 # skipped for the rest of the pass with its reason, like a missing
 # toolchain. A fault-injection or target-case failure is reported like a
 # generator failure.
+#
+# --cases and --seed take positive base-10 integers; any other value —
+# including a flag such as the `--cases --manifest` an argument list
+# truncated to its first element produces (kaleidl/kaleidl-testsuite#149)
+# — is a usage error (exit 2). A run that would check no case fails
+# instead of reporting overall: OK.
 set -u
 
 CASES=25
 SEED=""
+SEED_SET=0
 EXPLICIT=0
 AMENDED=0
 CATALOG=0
@@ -176,8 +183,12 @@ LABEL_REPORT=0
 REPORT=""
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
-    --cases) CASES=${2:?--cases needs a value}; shift 2 ;;
-    --seed) SEED=${2:?--seed needs a value}; shift 2 ;;
+    --cases)
+      if [ "$#" -lt 2 ]; then echo "--cases needs a value" >&2; exit 2; fi
+      CASES=$2; shift 2 ;;
+    --seed)
+      if [ "$#" -lt 2 ]; then echo "--seed needs a value" >&2; exit 2; fi
+      SEED=$2; SEED_SET=1; shift 2 ;;
     --explicit-numbers) EXPLICIT=1; shift ;;
     --amended-sequences) AMENDED=1; shift ;;
     --catalog-messages) CATALOG=1; shift ;;
@@ -192,6 +203,24 @@ while [ "$#" -gt 0 ]; do
     *) break ;;
   esac
 done
+# --cases and --seed are the bounds of the seed loop: a non-numeric
+# value would make `[ "$seed" -le "$LAST_SEED" ]` fail, run the loop
+# zero times and still report overall: OK (kaleidl/kaleidl-testsuite#149).
+# Accept a positive base-10 integer without leading zeros only.
+positive_int() {
+  case "$1" in
+    ''|0|[!1-9]*|*[!0-9]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+if ! positive_int "$CASES"; then
+  echo "--cases needs a positive integer: got '$CASES'" >&2
+  exit 2
+fi
+if [ "$SEED_SET" -eq 1 ] && ! positive_int "$SEED"; then
+  echo "--seed needs a positive integer: got '$SEED'" >&2
+  exit 2
+fi
 if [ "$LINT_DOCUMENT" -eq 1 ] && [ "$LABEL_REPORT" -eq 1 ]; then
   echo "--lint-document and --label-report are separate passes: run them one at a time" >&2
   exit 2
@@ -681,6 +710,10 @@ REFUSED=0
 DIVERGENT=0
 FIRST_SEED=${SEED:-1}
 LAST_SEED=${SEED:-$CASES}
+if [ "$FIRST_SEED" -gt "$LAST_SEED" ]; then
+  echo "the seed range is empty: first seed $FIRST_SEED > last seed $LAST_SEED" >&2
+  exit 2
+fi
 GEN_SCRIPT="$SUITE_DIR/tools/gen_fuzz_case.py"
 MODE_FLAG=""
 if [ "$FLAVORS" -eq 1 ]; then
@@ -929,6 +962,14 @@ while [ "$seed" -le "$LAST_SEED" ]; do
 done
 
 # ---- verdict ----------------------------------------------------------------
+# Never report OK over zero cases: the seed loop is guarded above, and
+# this check keeps any path that checks nothing from printing
+# `overall: OK` (kaleidl/kaleidl-testsuite#149).
+CHECKED=$((IDENTICAL + REFUSED + DIVERGENT))
+if [ "$CHECKED" -eq 0 ]; then
+  echo "no cases were checked (seeds $FIRST_SEED..$LAST_SEED): refusing to report OK" >&2
+  exit 2
+fi
 if [ -n "$REPORT" ]; then
   # The rows that could run this pass: a runtime that answered exit 3
   # (unsupported mode) is not a row of the pass.

@@ -560,6 +560,12 @@ package (`tools/runners/runner_wasm.mjs`): it needs the built
       [--label-report] \
       ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
 
+`--cases` and `--seed` take positive integers: any other value
+(including a flag-looking one such as the `--cases --manifest` a
+truncated argument list produces) is a usage error (exit 2), and a run
+that checks no case fails instead of reporting `overall: OK`
+(kaleidl/kaleidl-testsuite#149).
+
 `--manifest` diffs the label manifests (kaleidl/kaleidl-rs#85) instead
 of the two-form maps: every runner is asked for the full record per
 element — the core through its `manifest` bin, the runtimes through
