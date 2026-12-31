@@ -6,7 +6,9 @@ the live conformance status) and writes the result as JSON:
 
 * the profile lint over every vector profile (no error finding);
 * the LML/YAML realization equivalence over every profile pair;
-* the twenty golden vector runs, the ISA-spelling parity and the label
+* the labeller coverage over every vector profile (no unused labeller);
+* the twenty golden vector runs, the seven convention vector runs
+  (kaleidl/kaleidl-testsuite#121), the ISA-spelling parity and the label
   manifest — the regenerated maps must equal `vectors/expected/`.
 
     python3 tools/contract_matrix.py --core <kaleidl-rs checkout> \
@@ -23,6 +25,7 @@ import argparse
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -58,6 +61,31 @@ GOLDEN = [
     ("parent_separator_label_style.lml", "parent-separator-tree.json",
      "parent-separator-tree-labels.json", None),
 ]
+
+# The convention profile library (kaleidl/kaleidl-testsuite#121): each
+# convention profile is exercised by its own tree, and the regenerated
+# labels must equal the committed expected map.
+CONVENTIONS = [
+    ("ietf_rfc_label_style.lml", "conventions/ietf-rfc-tree.json",
+     "conventions/ietf-rfc-labels.json"),
+    ("ieee_sa_label_style.lml", "conventions/ieee-sa-tree.json",
+     "conventions/ieee-sa-labels.json"),
+    ("legal_label_style.lml", "conventions/legal-tree.json",
+     "conventions/legal-labels.json"),
+    ("patents_label_style.lml", "conventions/patents-tree.json",
+     "conventions/patents-labels.json"),
+    ("academic_label_style.lml", "conventions/academic-tree.json",
+     "conventions/academic-labels.json"),
+    ("book_label_style.lml", "conventions/book-tree.json",
+     "conventions/book-labels.json"),
+    ("markdown_docs_label_style.lml", "conventions/markdown-docs-tree.json",
+     "conventions/markdown-docs-labels.json"),
+]
+
+# The vector runs the matrix re-proves: the golden sets plus the
+# convention library.
+VECTOR_RUNS = GOLDEN + [(profile, document, expected, None)
+                        for profile, document, expected in CONVENTIONS]
 
 
 def run(argv: list[str]) -> subprocess.CompletedProcess:
@@ -179,11 +207,12 @@ def main() -> int:
     report["collection"] = collection
     print(f"collection: {collection['status']}")
 
-    # The golden vector runs: the regenerated maps equal the expected ones.
+    # The golden and convention vector runs: the regenerated maps equal
+    # the expected ones.
     vectors = []
     with tempfile.TemporaryDirectory() as scratch:
-        for profile, document, expected, catalog in GOLDEN:
-            out = Path(scratch) / expected
+        for profile, document, expected, catalog in VECTOR_RUNS:
+            out = Path(scratch) / Path(expected).name
             argv = [
                 str(bins / "gen_vectors"),
                 str(VECTORS / "profiles" / profile),
@@ -207,6 +236,31 @@ def main() -> int:
     report["vectors"] = vectors
     identical = sum(1 for item in vectors if item["status"] == "identical")
     print(f"vectors: {identical}/{len(vectors)} identical")
+
+    # The labeller coverage: every declared labeller is exercised by the
+    # vector documents. A convention profile is exercised by its own tree
+    # only — the other conventions' trees use different element types and
+    # would otherwise mask a missing labeller.
+    convention_trees = {Path(profile).stem: document for profile, document, _ in CONVENTIONS}
+    coverage = {"profiles": 0, "status": "pass"}
+    for profile in sorted((VECTORS / "profiles").glob("*.yaml")):
+        coverage["profiles"] += 1
+        with tempfile.TemporaryDirectory() as scratch:
+            if profile.stem in convention_trees:
+                documents = Path(scratch)
+                source = VECTORS / "documents" / convention_trees[profile.stem]
+                shutil.copyfile(source, documents / source.name)
+            else:
+                documents = VECTORS / "documents"
+            result = run([str(bins / "coverage"), str(profile), str(documents)])
+        output = result.stdout + result.stderr
+        if result.returncode != 0 or "unused" in output.lower():
+            coverage["status"] = "fail"
+            failures.append(
+                f"coverage {profile.name}: {output.strip()[:200] or 'unused labeller'}"
+            )
+    report["coverage"] = coverage
+    print(f"coverage: {coverage['profiles']} profiles, {coverage['status']}")
 
     # The label manifest of the golden tree.
     with tempfile.TemporaryDirectory() as scratch:

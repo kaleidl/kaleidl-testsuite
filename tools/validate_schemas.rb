@@ -56,7 +56,7 @@ CLASSES = {
     what: "mn112/1 profile, YAML realization"
   },
   "document" => {
-    glob: File.join(VECTORS_DIR, "documents", "*-tree.json"),
+    glob: File.join(VECTORS_DIR, "documents", "**", "*-tree.json"),
     schema: "document.schema.json",
     reader: ->(text) { JSON.parse(text) },
     what: "content tree document"
@@ -69,7 +69,7 @@ CLASSES = {
     what: "host i18n vocabulary"
   },
   "expected" => {
-    glob: File.join(VECTORS_DIR, "expected", "*-labels*.json"),
+    glob: File.join(VECTORS_DIR, "expected", "**", "*-labels*.json"),
     schema: "expected.schema.json",
     reader: ->(text) { JSON.parse(text) },
     what: "expected labels map"

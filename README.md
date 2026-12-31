@@ -34,6 +34,20 @@ outputs:
   the same instance data); the contract checks the pair is equivalent and
   that its labels on `golden-tree.json` equal
   `vectors/expected/golden-tree-labels.json`.
+- **Convention profile library** (kaleidl/kaleidl-testsuite#121): seven
+  representative convention profiles — `ietf_rfc_label_style`,
+  `ieee_sa_label_style`, `legal_label_style`, `patents_label_style`,
+  `academic_label_style`, `book_label_style` and
+  `markdown_docs_label_style` — each with a tree under
+  `vectors/documents/conventions/<id>-tree.json` and an expected map
+  under `vectors/expected/conventions/<id>-labels.json`. They are
+  starting points, not normative reproductions of any organization's
+  style manual; see [docs/conventions.md](docs/conventions.md). The
+  machine-readable catalogue `data/conventions.json` (schema
+  `kaleidl-conventions/1`, generated from the profiles by
+  `tools/build_conventions_json.py`, checked in CI) carries each
+  convention's full LML and YAML source for the `kaleidl init` CLIs and
+  the website.
 - `vectors/documents/golden-tree.json` — the MN 112 worked golden
   document: an element tree with `type`, `id`, optional `context`
   (label-context name) and `children`.
@@ -312,6 +326,19 @@ key by element id with `assignment` and `reference` forms.
   `Clause §1` instead of the base's) and appends one template; the
   composed profile labels `modules-tree.json` identically to its
   flattened twin `profiles/modules/child.flat.lml`.
+- `conventions/<id>-tree` (the seven convention profiles) — the
+  **convention profile library** (kaleidl/kaleidl-testsuite#121):
+  `ietf-rfc-tree`, `ieee-sa-tree`, `legal-tree`, `patents-tree`,
+  `academic-tree`, `book-tree` and `markdown-docs-tree`. Each tree
+  exercises every labeller of its profile — sections, clauses, claims,
+  theorems, chapters, headings, figures, tables, equations, listings,
+  footnotes, appendices and enumerators — and a `target` reference where
+  the convention has one (section/appendix xref, legal citation, patent
+  dependent claim and claim citation, theorem cross-reference, heading
+  xref). The real-world basis, hierarchy and assignment/reference forms
+  of each convention are documented in
+  [docs/conventions.md](docs/conventions.md); `data/conventions.json` is
+  their catalogue.
 
 ## Tools
 
@@ -333,6 +360,21 @@ pure-Ruby implementation (run under its bundle, `bundle exec ruby`):
   forms).
 - `tools/coverage.rb <profile.yaml> <documents-dir>` — reports declared
   labellers never exercised by the vector documents.
+
+Python tooling (standard library only):
+
+- `tools/contract_matrix.py --core <kaleidl-rs checkout>` — the
+  contract in one run: the profile lint, the LML/YAML realization
+  equivalence, the labeller coverage, the 27 vector runs (20 golden +
+  7 convention), the label manifest and the ISA parity; `--json` writes
+  the published status (`kaleidl-conformance/1`).
+- `tools/build_conventions_json.py` — regenerates the convention
+  catalogue `data/conventions.json` from `vectors/profiles/`;
+  `--check` is the CI up-to-date gate.
+
+`tools/validate_schemas.rb` covers every profile, tree and expected map
+under `vectors/` (including `documents/conventions/` and
+`expected/conventions/`).
 
 ## Cross-runtime benchmark
 
