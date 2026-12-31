@@ -3,6 +3,32 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [Unreleased]
+
+### Added
+
+- Metanorma flavor profile corpus (docs/flavors.md): the 36 real LADL
+  label-style profiles the Metanorma flavors ship — 17 from the flavor
+  gems, 11 taste-data profiles, the two IALA S-doctype variants and six
+  staging profiles from metanorma/ladl-profiles — vendored as
+  `vectors/profiles/<flavor>_label_style.{lml,yaml}` with the upstream
+  repository, path and commit in the header. Each has a probe tree
+  `vectors/documents/flavors/<id>-tree.json` and a core-generated
+  expected labels map `vectors/expected/flavors/<id>-labels.json`:
+  - four probe-tree shapes (flavor, plateau, iala, ietf) exercising
+    every declared labeller in isolation — clauses, subclauses, annexes
+    with annex clauses and subclauses, single and repeated notes and
+    examples (the `element_count_gt` conditional templates), figures
+    with subfigures, tables, formulas, unordered and four-level ordered
+    lists, and the PLATEAU table-context example labeller;
+  - all 36 profiles validate, lint without error findings (four carry the
+    upstream `context_without_labeller` warning on `SubclauseContext`),
+    realize equivalent LML/YAML instance data and pass isolated
+    coverage;
+  - `tools/contract_matrix.py` carries the `FLAVORS` table, includes the
+    36 runs in `VECTOR_RUNS` (64 expected maps in total) and isolates
+    each flavor profile's coverage to its own tree.
+
 ## [0.1.11] - 2026-12-31
 
 ### Added

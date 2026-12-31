@@ -8,9 +8,10 @@ the live conformance status) and writes the result as JSON:
 * the LML/YAML realization equivalence over every profile pair;
 * the labeller coverage over every vector profile (no unused labeller);
 * the twenty golden vector runs, the seven convention vector runs
-  (kaleidl/kaleidl-testsuite#121) and the anchors vector run, the ISA
-  spelling parity and the label manifests — the regenerated maps must
-  equal `vectors/expected/`;
+  (kaleidl/kaleidl-testsuite#121), the thirty-six Metanorma flavor
+  vector runs (the real flavor profiles, docs/flavors.md) and the
+  anchors vector run, the ISA spelling parity and the label manifests —
+  the regenerated maps must equal `vectors/expected/`;
 * the anchors map derived from the core's manifest (kaleidl/kaleidl-rs#136),
   the document-lint findings from the core CLI's `lint-document`, and
   the label report from the core's `label_report` API (through
@@ -92,6 +93,86 @@ CONVENTIONS = [
      "conventions/markdown-docs-labels.json"),
 ]
 
+# The Metanorma flavor profile corpus (docs/flavors.md): the LADL
+# label-style profiles the Metanorma flavors ship (flavor gem ->
+# metanorma-taste -> metanorma/ladl-profiles), each exercised by its own
+# probe tree; the regenerated labels must equal the committed expected
+# map. Ordered by flavor id.
+FLAVORS = [
+    ("bipm_label_style.lml", "flavors/bipm-tree.json",
+     "flavors/bipm-labels.json"),
+    ("bsh_label_style.lml", "flavors/bsh-tree.json",
+     "flavors/bsh-labels.json"),
+    ("bsi_label_style.lml", "flavors/bsi-tree.json",
+     "flavors/bsi-labels.json"),
+    ("cc_label_style.lml", "flavors/cc-tree.json",
+     "flavors/cc-labels.json"),
+    ("cie_label_style.lml", "flavors/cie-tree.json",
+     "flavors/cie-labels.json"),
+    ("csa_label_style.lml", "flavors/csa-tree.json",
+     "flavors/csa-labels.json"),
+    ("dsa_label_style.lml", "flavors/dsa-tree.json",
+     "flavors/dsa-labels.json"),
+    ("elf_label_style.lml", "flavors/elf-tree.json",
+     "flavors/elf-labels.json"),
+    ("enosema_label_style.lml", "flavors/enosema-tree.json",
+     "flavors/enosema-labels.json"),
+    ("evs_label_style.lml", "flavors/evs-tree.json",
+     "flavors/evs-labels.json"),
+    ("gb_label_style.lml", "flavors/gb-tree.json",
+     "flavors/gb-labels.json"),
+    ("generic_label_style.lml", "flavors/generic-tree.json",
+     "flavors/generic-labels.json"),
+    ("iala_label_style.lml", "flavors/iala-tree.json",
+     "flavors/iala-labels.json"),
+    ("iala_guideline_label_style.lml", "flavors/iala-guideline-tree.json",
+     "flavors/iala-guideline-labels.json"),
+    ("iala_standard_label_style.lml", "flavors/iala-standard-tree.json",
+     "flavors/iala-standard-labels.json"),
+    ("icc_label_style.lml", "flavors/icc-tree.json",
+     "flavors/icc-labels.json"),
+    ("iec_label_style.lml", "flavors/iec-tree.json",
+     "flavors/iec-labels.json"),
+    ("ieee_label_style.lml", "flavors/ieee-tree.json",
+     "flavors/ieee-labels.json"),
+    ("ietf_label_style.lml", "flavors/ietf-tree.json",
+     "flavors/ietf-labels.json"),
+    ("iho_label_style.lml", "flavors/iho-tree.json",
+     "flavors/iho-labels.json"),
+    ("iso_label_style.lml", "flavors/iso-tree.json",
+     "flavors/iso-labels.json"),
+    ("itu_label_style.lml", "flavors/itu-tree.json",
+     "flavors/itu-labels.json"),
+    ("jcgm_label_style.lml", "flavors/jcgm-tree.json",
+     "flavors/jcgm-labels.json"),
+    ("jis_label_style.lml", "flavors/jis-tree.json",
+     "flavors/jis-labels.json"),
+    ("m3aawg_label_style.lml", "flavors/m3aawg-tree.json",
+     "flavors/m3aawg-labels.json"),
+    ("mbxif_label_style.lml", "flavors/mbxif-tree.json",
+     "flavors/mbxif-labels.json"),
+    ("nist_label_style.lml", "flavors/nist-tree.json",
+     "flavors/nist-labels.json"),
+    ("ogc_label_style.lml", "flavors/ogc-tree.json",
+     "flavors/ogc-labels.json"),
+    ("oiml_label_style.lml", "flavors/oiml-tree.json",
+     "flavors/oiml-labels.json"),
+    ("oiml_cs_label_style.lml", "flavors/oiml-cs-tree.json",
+     "flavors/oiml-cs-labels.json"),
+    ("pdfa_label_style.lml", "flavors/pdfa-tree.json",
+     "flavors/pdfa-labels.json"),
+    ("plateau_label_style.lml", "flavors/plateau-tree.json",
+     "flavors/plateau-labels.json"),
+    ("ribose_label_style.lml", "flavors/ribose-tree.json",
+     "flavors/ribose-labels.json"),
+    ("swf_label_style.lml", "flavors/swf-tree.json",
+     "flavors/swf-labels.json"),
+    ("un_label_style.lml", "flavors/un-tree.json",
+     "flavors/un-labels.json"),
+    ("wmo_label_style.lml", "flavors/wmo-tree.json",
+     "flavors/wmo-labels.json"),
+]
+
 # Anchors (kaleidl/kaleidl-rs#136): (profile, document, expected labels
 # map, expected manifest, expected anchors map). The anchors map is the
 # non-null `anchor` projection of the core's manifest output — derived
@@ -119,11 +200,12 @@ LABEL_REPORT = [
 ]
 
 # The vector runs the matrix re-proves: the golden sets plus the
-# convention library and the anchors vector's labels map.
+# convention library, the Metanorma flavor corpus and the anchors
+# vector's labels map.
 VECTOR_RUNS = (
     GOLDEN
     + [(profile, document, expected, None)
-       for profile, document, expected in CONVENTIONS]
+       for profile, document, expected in CONVENTIONS + FLAVORS]
     + [(profile, document, expected, None)
        for profile, document, expected, _manifest, _anchors in ANCHORS]
 )
@@ -310,17 +392,20 @@ def main() -> int:
     print(f"vectors: {identical}/{len(vectors)} identical")
 
     # The labeller coverage: every declared labeller is exercised by the
-    # vector documents. A convention profile is exercised by its own tree
-    # only — the other conventions' trees use different element types and
+    # vector documents. A convention or flavor profile is exercised by
+    # its own tree only — the other trees use different element types and
     # would otherwise mask a missing labeller.
-    convention_trees = {Path(profile).stem: document for profile, document, _ in CONVENTIONS}
+    isolated_trees = {
+        Path(profile).stem: document
+        for profile, document, _ in CONVENTIONS + FLAVORS
+    }
     coverage = {"profiles": 0, "status": "pass"}
     for profile in sorted((VECTORS / "profiles").glob("*.yaml")):
         coverage["profiles"] += 1
         with tempfile.TemporaryDirectory() as scratch:
-            if profile.stem in convention_trees:
+            if profile.stem in isolated_trees:
                 documents = Path(scratch)
-                source = VECTORS / "documents" / convention_trees[profile.stem]
+                source = VECTORS / "documents" / isolated_trees[profile.stem]
                 shutil.copyfile(source, documents / source.name)
             else:
                 documents = VECTORS / "documents"

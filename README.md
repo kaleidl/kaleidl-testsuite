@@ -48,6 +48,16 @@ outputs:
   `tools/build_conventions_json.py`, checked in CI) carries each
   convention's full LML and YAML source for the `kaleidl init` CLIs and
   the website.
+- **Metanorma flavor profile corpus**: the 36 LADL label-style
+  profiles the Metanorma flavors actually ship — from the flavor gems
+  (`lib/metanorma/<flavor>/label_style.lml`), the metanorma-taste data
+  directory and the metanorma/ladl-profiles staging repository —
+  vendored as `vectors/profiles/<flavor>_label_style.{lml,yaml}`, each
+  with its own probe tree `vectors/documents/flavors/<id>-tree.json`
+  and expected map `vectors/expected/flavors/<id>-labels.json`.
+  Provenance (upstream repository, path, commit), the canonical-home
+  resolution rule and the probe-tree shapes are in
+  [docs/flavors.md](docs/flavors.md).
 - **Engine features — anchors, document lint, error-tolerant labeling**
   (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123):
   - `vectors/profiles/anchors_label_style.{lml,yaml}` declares labeller
@@ -374,6 +384,14 @@ key by element id with `assignment` and `reference` forms.
   of each convention are documented in
   [docs/conventions.md](docs/conventions.md); `data/conventions.json` is
   their catalogue.
+- `flavors/<id>-tree` (the 36 Metanorma flavor profiles) — the
+  **Metanorma flavor profile corpus**: one tree per flavor (`bipm`,
+  `bsh`, `bsi`, ... `wmo`; ids hyphenate `_`), each exercising every
+  labeller of its profile on the flavor's probe-tree shape — clauses,
+  subclauses, annexes with annex clauses and subclauses, single and
+  repeated notes/examples, figures with subfigures, tables, formulas
+  and lists. See [docs/flavors.md](docs/flavors.md) for the provenance
+  table and the four tree shapes.
 - `anchors-tree` (`anchors_label_style`) — the **anchors** set
   (kaleidl/kaleidl-rs#136): two clauses (`clause-1`, `clause-2`), notes
   whose sequence resets per clause so the second clause's base anchors
@@ -421,11 +439,11 @@ Python tooling (standard library only):
 
 - `tools/contract_matrix.py --core <kaleidl-rs checkout>` — the
   contract in one run: the profile lint, the LML/YAML realization
-  equivalence, the labeller coverage, the 28 vector runs (20 golden +
-  anchors + 7 convention), the label manifests, the anchors map derived
-  from the manifest, the document-lint findings from the core CLI, the
-  label report through `tools/core_probe.py`, and the ISA parity;
-  `--json` writes the published status (`kaleidl-conformance/1`).
+  equivalence, the labeller coverage, the 64 vector runs (20 golden +
+  anchors + 7 convention + 36 flavor), the label manifests, the anchors
+  map derived from the manifest, the document-lint findings from the
+  core CLI, the label report through `tools/core_probe.py`, and the ISA
+  parity; `--json` writes the published status (`kaleidl-conformance/1`).
 - `tools/core_probe.py` — compiles `tools/core_probe.rs` against the
   core checkout (offline, reusing the core's `target/` and `Cargo.lock`)
   to emit the `label_report` JSON the core exposes as a library API
@@ -437,8 +455,8 @@ Python tooling (standard library only):
 
 `tools/validate_schemas.rb` covers every profile, tree and expected map
 under `vectors/` (including `documents/conventions/`,
-`expected/conventions/`, the anchors maps, document-lint findings and
-label reports).
+`expected/conventions/`, `documents/flavors/`, `expected/flavors/`, the
+anchors maps, document-lint findings and label reports).
 
 ## Cross-runtime benchmark
 
