@@ -196,9 +196,12 @@ DOCUMENT_LINT = [
 ]
 
 # Error-tolerant labeling (kaleidl/kaleidl-rs#136): (profile, document,
-# expected report).
+# expected report). The second vector pins render-time resolution error
+# messages across runtimes (kaleidl/kaleidl-testsuite#155).
 LABEL_REPORT = [
     ("anchors_label_style.lml", "label-report-tree.json", "label-report.json"),
+    ("render_error_label_style.lml", "render-error-tree.json",
+     "render-error-report.json"),
 ]
 
 # The vector runs the matrix re-proves: the golden sets plus the
