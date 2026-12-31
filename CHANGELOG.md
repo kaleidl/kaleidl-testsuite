@@ -133,6 +133,46 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   `lint_document_json` / `label_report_json` exports), the dynamic
   full-suite parity tests and the `tools/fuzz.sh --flavors` mode; the
   moved surfaces and the port counts are updated.
+- `docs/api-parity.md` refreshed for the wave-5 fleet
+  (kaleidl/kaleidl-testsuite#143): the audited revisions (kaleidl-rs,
+  kaleidl-py and kaleidl-ts 0.1.30+, pure-Ruby 0.1.32+, kaleidl-ruby
+  0.1.41+, testsuite v0.1.12/v0.1.13). The Convention library rows of
+  kaleidl-rs and kaleidl-ts move from PARTIAL to HAVE — the Rust
+  `kaleidl::catalogue` module (`CONVENTIONS_SCHEMA` / `FLAVORS_SCHEMA`,
+  `Convention` / `Flavor` records, `conventions()`, `convention(id)`,
+  `flavors()`, `flavor(id)`, `parse_conventions` / `parse_flavors`;
+  kaleidl/kaleidl-rs#155) and the TypeScript `CONVENTIONS_SCHEMA` /
+  `FLAVORS_SCHEMA`, `Convention` / `Flavor` types and the four accessors
+  (kaleidl/kaleidl-ts#144) — with the CLI reading the same accessors;
+  the pure-Ruby reference table gains the Metanorma flavor library
+  (`Kaleidl::Flavors`, `profile list --flavors`, `init --flavor` —
+  kaleidl/kaleidl#130) and the empty-`manifest_json` normalization of
+  both Ruby lines (`"{}\n"` on every Ruby version; kaleidl/kaleidl#132,
+  kaleidl/kaleidl-ruby#165). The native Ruby section records the closed
+  label manifest library API (`Kaleidl::Label#manifest`,
+  `Kaleidl::Result#manifest` / `#manifest_json`, `Kaleidl::Engine#manifest`
+  / `#manifest_json`; kaleidl/kaleidl-ruby#163) and the `label-report`
+  command line now audited in all five runtimes (kaleidl/kaleidl-rs#156,
+  kaleidl/kaleidl-py#125, kaleidl/kaleidl-ts#147, kaleidl/kaleidl-ruby#164,
+  kaleidl/kaleidl#131). The wasm section records the LML-module vector
+  through `compile_profile_with_imports` (all 71 artifacts, no skips),
+  compiled-profile acceptance and the `WasmCore` wrappers
+  (`lintDocument`, `labelReport`, `compileProfileWithImports`; all six
+  runtimes 71/71); "Beyond the reference" now lists the twelve-tool MCP
+  server, the hosted API worker routes (`/lint-document`, `/label-report`,
+  `/compile`, the convention and flavor catalogues, optional `files`) and
+  the wasm wrappers; the document-lint and label-report differential fuzz
+  modes (`tools/fuzz.sh --lint-document`, `--label-report`;
+  kaleidl/kaleidl-testsuite#142) are recorded; the document-lint Precono
+  code counts are corrected to thirteen; and "Contract deltas — what
+  remains" leaves only the typed model classes reference-only (with the
+  native Ruby source-string loader note). `RUNTIME-CONTRACT.md`,
+  `docs/conformance-kit.md`, `tools/runners/README.md` and `README.md`
+  were refreshed for the wasm LML-module row, the manifest surfaces, the
+  current conformance-kit counts (59 profiles / 66 documents / 71
+  expected artifacts) and the probe wording (the pinned core now also
+  ships `kaleidl label-report`, kaleidl/kaleidl-rs#156; the tools keep
+  driving `tools/core_probe.py` over the library API).
 
 ## [0.1.12] - 2026-12-31
 

@@ -2,9 +2,10 @@
 //! (`Engine::label_report`, kaleidl/kaleidl-rs#136) over a testsuite
 //! vector and prints the report as JSON.
 //!
-//! `kaleidl` has no `label-report` bin at the reference revision
-//! (581c994), so the testsuite compiles this small program against the
-//! core checkout through `tools/core_probe.py` (a path dependency on the
+//! The core also exposes the report as the `kaleidl label-report`
+//! subcommand (kaleidl/kaleidl-rs#156); the testsuite keeps this small
+//! program as the direct library-API check, compiled against the core
+//! checkout through `tools/core_probe.py` (a path dependency on the
 //! core crate, no third-party dependency beyond the core's own
 //! `serde_json`).
 //!

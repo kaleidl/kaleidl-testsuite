@@ -334,10 +334,11 @@ if [ -z "$SKIP_RS" ]; then
   fi
 fi
 
-# The core's label report has no bin at the pinned revision
-# (kaleidl/kaleidl-rs#136): it is the library API the core probe
-# (tools/core_probe.py) compiles against the core checkout. Built once
-# here and run per case; a probe build failure skips the rs row only.
+# The core's label report is checked through the library API
+# (kaleidl/kaleidl-rs#136; the core also ships the `kaleidl label-report`
+# command, kaleidl/kaleidl-rs#156): the core probe (tools/core_probe.py)
+# compiles against the core checkout. Built once here and run per case; a
+# probe build failure skips the rs row only.
 PROBE_BIN=""
 if [ "$LABEL_REPORT" -eq 1 ] && [ -z "$SKIP_RS" ]; then
   if ! PROBE_BIN=$("$PY" -c '
