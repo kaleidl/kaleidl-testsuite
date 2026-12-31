@@ -52,11 +52,11 @@ maps under `vectors/expected/` discovered by their path and name
 `vectors/documents/<dir>/<name>-tree.json` and
 `vectors/profiles/<dir>/<name>_label_style.lml`). The anchors,
 document-lint and label-report vectors (kaleidl/kaleidl-rs#136) come
-from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables. The
-`rs`, `py`, `ts`, `ruby` and `pure` runtimes check all of them; the
-`wasm` adapter stays gated on its pinned core package, which predates
-#136, and reports those vectors under `skipped` with the reason
-(kaleidl/kaleidl-rs#148 adds the wasm exports).
+from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables and
+are checked by all six built-in runtimes. The wasm adapter skips only
+the LML-module vector (profile text resolves no filesystem imports);
+kaleidl/kaleidl-rs#148 exports `lint_document_json` and
+`label_report_json` from the wasm crate at the pinned core revision.
 
 The result JSON is written to stdout always (and to `--json-out` when
 given); progress and skip notices go to stderr. No timestamps: the same
@@ -877,34 +877,6 @@ def _read_toml_version(path: Path) -> str | None:
     return match.group(1) if match else None
 
 
-def _manifest_carries_anchors(expected: object) -> bool:
-    return isinstance(expected, dict) and any(
-        isinstance(entry, dict) and entry.get("anchor") is not None
-        for entry in expected.values()
-    )
-
-
-def _without_engine_features(reason: str) -> Callable[[Case, str, object], str | None]:
-    """Skip the kaleidl/kaleidl-rs#136 vectors on a runtime that predates
-    them: its anchors, document lint and label_report do not exist yet,
-    and a manifest carrying non-null anchors cannot be reproduced."""
-
-    def unsupported(case: Case, mode: str, expected: object) -> str | None:
-        if mode in ("anchors", "document-lint", "label-report"):
-            return reason
-        if mode == "manifest" and _manifest_carries_anchors(expected):
-            return reason
-        return None
-
-    return unsupported
-
-
-ENGINE_FEATURES_PENDING = (
-    "the runtime does not expose kaleidl/kaleidl-rs#136 yet "
-    "(anchors, document lint, error-tolerant labeling)"
-)
-
-
 def _pure_runtime(suite_dir: Path) -> RuntimeAdapter:
     """The pure-Ruby reference implementation (kaleidl/kaleidl)."""
     gem_dir = _checkout(suite_dir, "KALEIDL_GEM_DIR", "kaleidl")
@@ -1214,15 +1186,10 @@ def _wasm_runtime(suite_dir: Path) -> RuntimeAdapter:
             state["version"] = version
         return state
 
-    # The pinned wasm package predates kaleidl/kaleidl-rs#136 (its
-    # loader cannot resolve LML module imports either).
-    pre_136 = _without_engine_features(ENGINE_FEATURES_PENDING)
-
+    # The wasm profile loader takes profile text; only the LML-module
+    # vector (filesystem imports) is skipped.
     def unsupported(case: Case, mode: str, expected: object) -> str | None:
-        reason = pre_136(case, mode, expected)
-        if reason:
-            return reason
-        if mode in ("labels", "manifest") and requires_module_loader(case):
+        if mode in ("labels", "manifest", "label-report") and requires_module_loader(case):
             return (
                 "the wasm runner takes profile text; LML module imports resolve from "
                 "the filesystem (tools/fuzz.sh skips the wasm row for --modules)"
