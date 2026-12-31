@@ -138,9 +138,10 @@ kaleidl-ruby, and the Python package is installed into the checkout's
 does perform is the tiny `rs` label-report probe (`tools/core_probe.rs`,
 compiled on first use with `cargo build --offline --release` into the
 core checkout's `target/` — reusing the core's built artifacts and
-`Cargo.lock`) because the reference core at the pinned revision exposes
-`label_report` as a library API only, with no `label-report` bin or CLI
-subcommand.
+`Cargo.lock`): the `rs` adapter calls the core's `Engine::label_report`
+through it directly. The core at the pinned revision also ships the
+`kaleidl label-report` subcommand (kaleidl/kaleidl-rs#156); the kit
+keeps the probe so the check stays a direct library-API call.
 
 The CLDR plural data the `cldr-plurals-tree` vector reads through
 `RHOELLA_CLDR_DATA` is discovered from a sibling `rhoella-cldr` checkout
@@ -227,10 +228,10 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
 ```json
 {
   "schema": "kaleidl-conformance/1",
-  "suite_version": "0.1.10",
-  "runtime": { "name": "rs", "version": "0.1.28" },
+  "suite_version": "0.1.12",
+  "runtime": { "name": "rs", "version": "0.1.30" },
   "conformant": true,
-  "checked": { "profiles": 15, "documents": 20, "expected": 23 },
+  "checked": { "profiles": 59, "documents": 66, "expected": 71 },
   "failures": []
 }
 ```

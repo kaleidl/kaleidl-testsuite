@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """tools/core_probe.py — the expected label-report check against the core.
 
-The reference core at the pinned revision (581c994) has no
-`label-report` bin or CLI subcommand: `Engine::label_report`
-(kaleidl/kaleidl-rs#136) is a library API only. To keep
+The reference core exposes `Engine::label_report` (kaleidl/kaleidl-rs#136)
+as a library API, and also ships it as the `kaleidl label-report`
+subcommand (kaleidl/kaleidl-rs#156). To keep
 `vectors/expected/label-report.json` generated and checked by the core
-itself, this module compiles `tools/core_probe.rs` as a tiny Cargo
-package with a path dependency on the core checkout — reusing the
-core's built `target/` directory and its `Cargo.lock`, offline — and
-runs it over the vector.
+itself over the library API, this module compiles `tools/core_probe.rs`
+as a tiny Cargo package with a path dependency on the core checkout —
+reusing the core's built `target/` directory and its `Cargo.lock`,
+offline — and runs it over the vector.
 
 Both `tools/contract_matrix.py` and `tools/conformance.py --runtime rs`
 drive the same probe, so the expected file and the reference check

@@ -36,7 +36,7 @@ How a runtime consumes this suite, and what every file in it means.
     tools/
       validate_schemas.rb             # the schema gate: validates every vector file
       contract_matrix.py              # the contract in one run (lint, realizations, coverage, vectors, manifests, anchors, document lint, label report, ISA parity); the published status JSON
-      core_probe.py / core_probe.rs   # the label-report probe compiled against the core checkout (the reference has no label-report bin)
+      core_probe.py / core_probe.rs   # the label-report probe compiled against the core checkout (a direct `Engine::label_report` call; the core also ships `kaleidl label-report`, kaleidl/kaleidl-rs#156)
       build_conventions_json.py       # the convention catalogue generator (data/conventions.json; --check in CI)
       build_flavors_json.py           # the Metanorma flavor catalogue generator (data/flavors.json; --check in CI)
       gen_vectors.rb                  # (legacy) regenerate an expected map from the reference
@@ -45,13 +45,14 @@ How a runtime consumes this suite, and what every file in it means.
       parity.sh                       # the cross-runtime mutual-parity runner
       bench.sh                        # the cross-runtime benchmark over the 20 vector sets
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
-      fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel; --flavors: the Metanorma flavor corpus; --lint-document: the document lint over faulted trees; --label-report: the error-tolerant label report)
+      fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel; --modules: the LML module case; --flavors: the Metanorma flavor corpus; --lint-document: the document lint over faulted trees; --label-report: the error-tolerant label report)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
+      gen_fuzz_module.py              # turns a fuzz case's profile into an LML module pair (base.lml + child.lml, --modules)
       gen_flavor_fuzz_case.py         # one seeded flavor-corpus fuzz case: the flavor's profile.yaml/profile.lml + flavor.txt + tree.json
       fuzz_faults.py                  # deterministic document faults (faulted-tree.json) and the %target label-report case (profile-target.yaml + tree-target.json)
       conformance.py                  # the conformance kit: one runtime against the whole vector suite
       badge.py                        # the conformance badge (deterministic flat SVG)
-      tests/                          # the conformance kit's self-test (test_conformance.py) and schema fixture
+      tests/                          # the self-tests (test_conformance.py, test_flavor_fuzz.py, test_fuzz_faults.py) and schema fixture
       runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest; --relabel: the relabel of the fuzzer's edit; runner_wasm.mjs: the core's wasm package); README.md documents the runner protocol additions
     docs/
       conventions.md                  # the convention profile library: basis, hierarchy, forms and element tables
@@ -401,12 +402,17 @@ two manifest vectors are checked by the contract workflow —
 stdout) and compared field by field — the element order and the members
 above, with an absent optional `anchor` equal to null and any other
 member extra. The same entries, in the same order, are printed by the
-runtimes' own surfaces: the Ruby CLI `kaleidl label --format manifest`,
-the Python `Result.manifest()` / `manifest_json()`, the TypeScript
-`Result.manifest()` / `manifestJson()`, the wasm `manifest()`, and the
-runners' `--manifest` mode (`tools/fuzz.sh --manifest` diffs them across
-the seven runtime rows (the wasm row runs the same package the site
-playground loads), key order kept).
+runtimes' own surfaces: the Rust core's `Result::manifest()` /
+`manifest_json()` and `manifest` bin, the Ruby lines' `Label#manifest` /
+`Result#manifest` / `Engine#manifest` (`#manifest_json`) and `kaleidl
+label --format manifest`, the Python `Result.manifest()` /
+`manifest_json()`, the TypeScript `Result.manifest()` / `manifestJson()`,
+the wasm `manifest()`, and the runners' `--manifest` mode
+(`tools/fuzz.sh --manifest` diffs them across the seven runtime rows (the
+wasm row runs the same package the site playground loads), key order
+kept). An empty manifest renders as `"{}"` with a trailing newline on
+every runtime (both Ruby lines normalize the Ruby < 3.4 pretty-generate
+form; kaleidl/kaleidl-ruby#165, kaleidl/kaleidl#132).
 
 ## Anchors (`vectors/expected/*-anchors.json`, `kaleidl/kaleidl-rs#136`)
 
@@ -534,13 +540,24 @@ unknown target id. `vectors/expected/label-report.json` is:
 `labels` and `anchors` carry the elements that rendered, keyed by
 element id in document order (the anchors map omits elements with no
 anchor); `errors` is the ordered failure list. The expected file is
-generated by the core's `label_report` API — the reference core has no
-`label-report` bin at the pinned revision, so `tools/core_probe.py`
-compiles `tools/core_probe.rs` against the core checkout and runs it;
+generated by the core's `label_report` API through `tools/core_probe.py`,
+which compiles `tools/core_probe.rs` against the core checkout (a direct
+`Engine::label_report` call over the core's library; the core also ships
+the `kaleidl label-report` command, kaleidl/kaleidl-rs#156);
 `tools/contract_matrix.py` and the conformance kit's `rs` adapter both
 drive the probe, so the expected file and the reference check agree. The
 shape is published as
 [`schemas/label-report.schema.json`](schemas/label-report.schema.json).
+
+Every runtime exposes the same report on its command line:
+`kaleidl label-report [--catalog FILE] [--compiled] [--format json|text]
+PROFILE DOCUMENT` (the Python command adds `--json`). The default JSON
+output is exactly this vector's shape — labels and anchors in document
+order, errors in document/plan order — and `--format text` prints one
+line per labeled element then one per error; the command exits 0 even
+when `errors` is non-empty, 1 on profile/document load failures and 2 on
+usage errors (kaleidl/kaleidl-rs#156, kaleidl/kaleidl-py#125,
+kaleidl/kaleidl-ts#147, kaleidl/kaleidl-ruby#164, kaleidl/kaleidl#131).
 
 ## Incremental relabel (`tools/fuzz.sh --relabel`)
 
@@ -566,9 +583,9 @@ trees), so a relabel that drifts from a full walk is a divergence.
 The suite publishes what its workflows just proved (kaleidl/kaleidl-testsuite#96):
 the contract job runs `tools/contract_matrix.py` (the profile lint, the
 realization equivalence, the labeller coverage, the 64 vector runs (the
-twenty golden, seven convention and 36 flavor runs), the manifest and
-the ISA parity — one run, one result) and publishes its JSON to the
-`conformance-contract` branch; the nightly fuzz workflow runs
+twenty golden, the anchors vector, seven convention and 36 flavor runs),
+the manifest and the ISA parity — one run, one result) and publishes its
+JSON to the `conformance-contract` branch; the nightly fuzz workflow runs
 `tools/fuzz.sh ... --report` and publishes the run's summary to the
 `conformance-fuzz` branch. Each branch carries one commit, replaced by
 the next run. The site's conformance page reads both files at build time
@@ -606,9 +623,11 @@ of its own. The document-lint findings are the core CLI's output
 (`kaleidl lint-document --format json <document>`), and the label
 report is the core's `label_report` API through
 `tools/core_probe.py`, which compiles `tools/core_probe.rs` against the
-core checkout (the reference core has no `label-report` bin at the
-pinned revision; the probe reuses the core's `target/` and `Cargo.lock`
-offline). The committed maps must always equal the regeneration output of
+core checkout (the probe reuses the core's `target/` and `Cargo.lock`
+offline; the core at the pinned revision also exposes the same report as
+`kaleidl label-report`, kaleidl/kaleidl-rs#156, while the matrix and the
+kit's `rs` adapter keep driving the probe). The committed maps must
+always equal the regeneration output of
 kaleidl-rs — every vector set reproduces byte-identically (the new
 expected files compare parsed content, in order), and the CI
 contract workflow regenerates the full set and diffs. (The manifest's

@@ -1056,9 +1056,9 @@ def _ts_runtime(suite_dir: Path) -> RuntimeAdapter:
 
 def _rs_runtime(suite_dir: Path) -> RuntimeAdapter:
     """The Rust core (kaleidl/kaleidl-rs): the `gen_vectors` / `manifest`
-    bins, the `kaleidl` CLI (`lint-document`) and — for the `label_report`
-    API, which has no bin at the reference revision — the core probe
-    (`tools/core_probe.py`)."""
+    bins, the `kaleidl` CLI (`lint-document`) and the core probe
+    (`tools/core_probe.py`) for the `label_report` API (the core also
+    ships `kaleidl label-report`, kaleidl/kaleidl-rs#156)."""
     rs_dir = _checkout(suite_dir, "KALEIDL_RS_DIR", "kaleidl-rs")
     bins = rs_dir / "target" / "release"
     gen_vectors = bins / "gen_vectors"
