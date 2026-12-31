@@ -86,6 +86,16 @@ outputs:
     (`labels`, `anchors`, ordered `errors`) on a tree with a template
     `%target` on an element with no target, a dangling target, a
     resolving forward reference and elements that label successfully.
+  - `vectors/documents/render-error-tree.json` +
+    `vectors/expected/render-error-report.json`: the `label_report`
+    result on render-time resolution errors — a `%pn.%n` template whose
+    labeller declares no parent labeller, a `%pn.%n` template whose
+    parent labeller is out of scope (a subclause under an annex, the
+    seed-14 shape), and a `{missing_term} %n` token in neither the
+    labels dictionary nor the default vocabulary — pinning the exact
+    `KALEIDL_RESOLUTION_ERROR` messages in document order around
+    clauses, a parent-bound subclause, a figure, notes and an annex that
+    render with labels and anchors.
   - Schemas `anchors.schema.json`, `document-lint.schema.json` and
     `label-report.schema.json` (and the optional `anchor` labeller
     property in `profile.schema.json`); the conformance kit and
@@ -447,6 +457,17 @@ key by element id with `assignment` and `reference` forms.
   reference, a note and two clauses; `vectors/expected/label-report.json`
   pins the labels and anchors of the elements that rendered and the
   ordered errors for the two that failed.
+- `render-error-tree` (`render_error_label_style`) — the **render-time
+  resolution errors** set (kaleidl/kaleidl-testsuite#155): an
+  `orphan_subclause` whose `%pn.%n` labeller declares no parent labeller,
+  a `vocab_term` whose `{missing_term} %n` token is in neither the
+  labels dictionary nor the default vocabulary, a second
+  `orphan_subclause` and a subclause under an annex whose parent
+  labeller `ClauseLabeller` is not in scope (the seed-14 shape);
+  `vectors/expected/render-error-report.json` pins the labels and
+  anchors of the clauses, the parent-bound subclause, the figure, the
+  notes (including one nested in a failing element) and the annex, and
+  the exact `KALEIDL_RESOLUTION_ERROR` messages in document order.
 
 ## Tools
 

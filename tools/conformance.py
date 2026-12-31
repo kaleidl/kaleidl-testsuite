@@ -506,11 +506,18 @@ def discover_cases(suite_dir: Path) -> CaseSet:
                     suite_dir, registered, rel_posix
                 )
             else:
+                report_base = (
+                    path.stem[: -len("-report")]
+                    if path.stem.endswith("-report")
+                    else path.stem
+                )
                 document_path = _first_existing([
                     vectors / "documents" / f"{path.stem}-tree.json",
+                    vectors / "documents" / f"{report_base}-tree.json",
                     vectors / "documents" / f"{path.stem}.json",
+                    vectors / "documents" / f"{report_base}.json",
                 ])
-                base = path.stem[: -len("-report")] if path.stem.endswith("-report") else path.stem
+                base = report_base
                 profile_path = _first_existing([
                     vectors / "profiles" / f"{base}_label_style.lml",
                     vectors / "profiles" / f"{base.replace('-', '_')}_label_style.lml",

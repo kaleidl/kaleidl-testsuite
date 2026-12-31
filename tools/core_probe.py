@@ -4,7 +4,7 @@
 The reference core exposes `Engine::label_report` (kaleidl/kaleidl-rs#136)
 as a library API, and also ships it as the `kaleidl label-report`
 subcommand (kaleidl/kaleidl-rs#156). To keep
-`vectors/expected/label-report.json` generated and checked by the core
+`vectors/expected/*-report.json` generated and checked by the core
 itself over the library API, this module compiles `tools/core_probe.rs`
 as a tiny Cargo package with a path dependency on the core checkout —
 reusing the core's built `target/` directory and its `Cargo.lock`,

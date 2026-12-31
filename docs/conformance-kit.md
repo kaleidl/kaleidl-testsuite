@@ -57,10 +57,13 @@ profile, and `documents/<name-without--tree>-labels.json` or
 `documents/labels-<lang>.json` as the catalog. The anchors / document
 lint / label report vectors (kaleidl/kaleidl-rs#136) come from the
 matrix's `ANCHORS`, `DOCUMENT_LINT` and `LABEL_REPORT` tables
-(`anchors-tree-anchors.json`, `document-lint.json`, `label-report.json`),
+(`anchors-tree-anchors.json`, `document-lint.json`, `label-report.json`
+and `render-error-report.json`),
 with a path-and-name fallback for other suites (the anchors map resolves
-through its sibling labels map; the document-lint and label-report
-documents are `<expected-stem>-tree.json`; a label report's profile is
+through its sibling labels map; the document-lint document is
+`<expected-stem>-tree.json`; a label report's document is
+`<stem>-tree.json` or, with the `-report` suffix stripped,
+`<base>-tree.json`; a label report's profile is
 the `<base>_label_style.lml`). A vector whose profile and document
 cannot be resolved is a suite error (exit 2), never silently skipped.
 
@@ -231,7 +234,7 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
   "suite_version": "0.1.13",
   "runtime": { "name": "rs", "version": "0.1.30" },
   "conformant": true,
-  "checked": { "profiles": 60, "documents": 67, "expected": 72 },
+  "checked": { "profiles": 61, "documents": 68, "expected": 73 },
   "failures": []
 }
 ```

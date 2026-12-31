@@ -115,7 +115,7 @@ CLASSES = {
     what: "expected document-lint findings"
   },
   "label_report" => {
-    glob: File.join(VECTORS_DIR, "expected", "label-report.json"),
+    glob: File.join(VECTORS_DIR, "expected", "*-report.json"),
     schema: "label-report.schema.json",
     reader: ->(text) { JSON.parse(text) },
     what: "expected label report"
@@ -266,7 +266,7 @@ def classify(path)
     when /-anchors\.json\z/ then "anchors"
     when /\Adocument-lint-tree\.json\z/ then "lint_document_tree"
     when /\Adocument-lint\.json\z/ then "document_lint"
-    when /\Alabel-report\.json\z/ then "label_report"
+    when /-report\.json\z/ then "label_report"
     when /\.json\z/ then "document"
     else
       warn "cannot classify #{path}: not a profile, document or expected map"
