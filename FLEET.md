@@ -20,7 +20,7 @@ This directory is a workspace of seven **independent git repositories** (the par
 | `kaleidl-ts/` | TypeScript port (browser-pure core + `node.ts` fs-loader) | Vendors `vectors/` from testsuite at a pinned tag |
 | `kaleidl.github.io/` | Astro 7 + Vue 3 site (www.kaleidl.org) | Vendors the TS engine core |
 
-Fleet architecture (owner law): the core repo ships no bindings; each language runtime repo owns its binding (magnus / PyO3) and publishes under the bare package name. Fleet versions move in lockstep — one number across the core crate and all runtimes (e.g. 0.1.9); verify each registry's availability before dispatching.
+Fleet architecture (owner law): the core repo ships no bindings; each language runtime repo owns its binding (magnus / PyO3) and publishes under the bare package name. Fleet versions use patch versions per line (see Releases below); verify each registry's availability before dispatching.
 
 Dependency floors are kept at the current published versions across the
 fleet (rhoella, rhoella-cldr, lutaml, parsanol, PyYAML, pyo3, magnus,
