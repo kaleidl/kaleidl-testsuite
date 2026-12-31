@@ -834,28 +834,39 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.13`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`00d4fe6`): the vectors are unchanged
-from v0.1.12 — the Metanorma flavor profile corpus (36 real flavor LADL
+this snapshot is `v0.1.14`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`4219582`): it builds on the v0.1.13
+snapshot — the Metanorma flavor profile corpus (36 real flavor LADL
 label-style profiles from the Metanorma flavor gems, metanorma-taste
 and the metanorma/ladl-profiles staging repository, each with a probe
-tree and a core-generated expected labels map; see `docs/flavors.md`),
-the convention profile library (seven representative profiles with
-vectors and the `data/conventions.json` catalogue: IETF RFC, IEEE-SA,
-legal, patents, academic, book and Markdown documentation), the
-engine-feature vectors for anchors, document lint and error-tolerant
-labeling (`anchors_label_style`, `document-lint-tree`,
-`label-report-tree` and their schemas), the optional `anchor` member in
-the manifest contract, and the LML module set, collection
-cross-references, label manifest and real-standards corpus of the
-earlier tranches. The snapshot adds the wave-5 tooling and
-documentation: the `data/flavors.json` machine-readable flavor
-catalogue, the conformance kit (`tools/conformance.py`, result schema
-and badge, `docs/conformance-kit.md`) checking all 71 expected
-artifacts on every built-in runtime — the wasm row now loads LML modules
-through the core's in-memory import map, so no vector is skipped — the
-`--lint-document` and `--label-report` differential fuzz modes, and
-the refreshed API-parity audit (`docs/api-parity.md`). The
+tree and a core-generated expected labels map; see `docs/flavors.md`
+and the `data/flavors.json` catalogue), the convention profile library
+(seven representative profiles with vectors and the
+`data/conventions.json` catalogue: IETF RFC, IEEE-SA, legal, patents,
+academic, book and Markdown documentation), the engine-feature vectors
+for anchors, document lint and error-tolerant labeling
+(`anchors_label_style`, `document-lint-tree`, `label-report-tree` and
+their schemas), the optional `anchor` member in the manifest contract,
+the conformance kit (`tools/conformance.py`, result schema and badge)
+and the LML module set, collection cross-references, label manifest and
+real-standards corpus of the earlier tranches — and adds the wave-6
+tranche: the ISO/IEC Directives, Part 2:2021 clause-prefixed numbering
+variant profile `iso_iec_clause_prefixed_label_style` with the
+`clause-prefixed-tree` vector and the 2026 edition validation notes
+(`docs/directives-part2-validation.md`), the JSON-LD label manifest
+projection (`kaleidl-label-manifest-jsonld/1`,
+`schemas/label-manifest-jsonld.schema.json`, two generated fixtures,
+`tools/build_jsonld_manifest.py` with its `--check` gate, and
+`docs/jsonld.md`; derived only, not a conformance-kit runner mode), the
+render-time resolution error `label_report` vector
+(`render_error_label_style`, `render-error-tree` and
+`render-error-report.json`), and the fuzz workflow fixes that pass every
+follow-up pass's configured arguments and run all six follow-up passes
+on the nightly schedule. The conformance kit checks all 73 expected
+artifacts (61 profiles, 68 documents; 65 vector runs — 21 golden runs,
+the anchors vector, seven conventions and 36 flavors) on every built-in
+runtime; the wasm row loads LML modules through the core's in-memory
+import map, so no vector is skipped. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`. The contract
 workflow pins the conformance reference revision in `KALEIDL_RS_REF`

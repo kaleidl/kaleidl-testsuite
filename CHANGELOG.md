@@ -3,7 +3,68 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
-## [Unreleased]
+## [0.1.14] - 2026-12-31
+
+### Added
+
+- ISO/IEC Directives, Part 2:2021 clause-prefixed numbering
+  (kaleidl/kaleidl-testsuite#150): the profile variant
+  `iso_iec_clause_prefixed_label_style` (LML + YAML realization,
+  equivalent) gives body-clause figures, tables and formulae the clause
+  number as a prefix with a hyphen separator (`Figure 1-1`,
+  `Table 1-1`, `(1-1)` / `Formula (1-1)`), restarting per clause, with
+  `parent_separator` `-` so a subfigure renders `Figure 3-1 a)` and a
+  figure in a subclause takes its enclosing clause's prefix (27.3,
+  28.3.1, 29.3); annex figures, tables and formulae keep the annex
+  letter (`Figure A.1`, `Table A.1`, `Formula (A.1)`), and every other
+  labeller is unchanged from `iso_iec_label_style`.
+  `vectors/documents/clause-prefixed-tree.json` and its core-generated
+  expected map `vectors/expected/clause-prefixed-tree-labels.json`
+  cover multiple assets per clause, a single-figure clause, a subclause
+  figure with note and subfigure, and an annex; the set is registered in
+  `tools/contract_matrix.py` (GOLDEN), `tools/bench.sh` and the
+  README/RUNTIME-CONTRACT/conformance-kit counts.
+  `docs/directives-part2-validation.md` records the 2026 edition status
+  (Part 1:2026 single aligned edition; Amendment 1 to Part 2:2021 = MSS
+  Clause 35 harmonized approach, numbering unchanged), moves rule 16
+  from N/A to CONFORMING via the variant with the clause-prefixed-tree
+  evidence, and documents the hyphen-separator rule, the annex and
+  subclause interpretations and the not-modelled continuation forms
+  (`Figure x (1 of #)`, `Table x (continued)`).
+- JSON-LD label manifest projection (`kaleidl-label-manifest-jsonld/1`,
+  kaleidl/kaleidl-testsuite#151):
+  `schemas/label-manifest-jsonld.schema.json` (JSON Schema draft
+  2020-12) for the envelope and `ElementLabel` shape;
+  `vectors/expected/golden-tree-manifest-jsonld.json` and
+  `vectors/expected/anchors-tree-manifest-jsonld.json` generated
+  deterministically from the manifest maps by
+  `tools/build_jsonld_manifest.py` (regenerate, `--check`, or convert a
+  single manifest), with the `--check` gate in CI's `schemas` job;
+  `tools/tests/test_jsonld_manifest.py` covers the corpus, the schema
+  (positive and negative), the exact transformation, fixed key order,
+  the empty manifest, CLI conversion and drift detection, and
+  `tools/validate_schemas.rb` validates both fixtures against the
+  schema and pairs each with its manifest map. `docs/jsonld.md`
+  documents the format; the projection is derived only, adds no
+  labeling semantics and is not a conformance-kit runner mode.
+- Render-time resolution error label report
+  (kaleidl/kaleidl-testsuite#155):
+  `vectors/profiles/render_error_label_style.{lml,yaml}`,
+  `vectors/documents/render-error-tree.json` and
+  `vectors/expected/render-error-report.json` pin the ordered
+  `KALEIDL_RESOLUTION_ERROR` messages for a `%pn.%n` labeller declaring
+  no parent labeller, a `%pn.%n` subclause under an annex whose parent
+  labeller is out of scope (the seed-14 shape) and a `{missing_term} %n`
+  token in neither the labels dictionary nor the default vocabulary,
+  around clauses, a parent-bound subclause, a figure, notes (including
+  one nested in a failing element) and an annex that label normally.
+  Registered in `tools/contract_matrix.py` (LABEL_REPORT);
+  `tools/validate_schemas.rb` validates every
+  `vectors/expected/*-report.json` and `tools/conformance.py`'s
+  label-report fallback resolves `<base>-tree.json` with the `-report`
+  suffix stripped. The conformance-kit counts move to 61 profiles, 68
+  documents and 73 expected artifacts (65 vector runs: 21 golden runs
+  plus the anchors vector, seven conventions and 36 flavors).
 
 ### Fixed
 
