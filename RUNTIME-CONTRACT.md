@@ -16,6 +16,7 @@ How a runtime consumes this suite, and what every file in it means.
       expected/conventions/*-labels.json    # the convention profile library expected maps
       expected/flavors/*-labels.json        # the Metanorma flavor profile corpus expected maps
       expected/*-manifest.json        # expected label manifests (engine-generated, document order)
+      expected/*-manifest-jsonld.json # JSON-LD projection of a label manifest (kaleidl-label-manifest-jsonld/1; docs/jsonld.md)
       expected/*-anchors.json         # expected anchors maps (kaleidl/kaleidl-rs#136; the manifest's non-null anchor projection)
       expected/document-lint.json     # expected document-lint findings (kaleidl/kaleidl-rs#136)
       expected/label-report.json      # expected error-tolerant label report (kaleidl/kaleidl-rs#136)
@@ -29,6 +30,7 @@ How a runtime consumes this suite, and what every file in it means.
       document.schema.json            # the content-tree document and vocabulary shapes (plus the relaxed lintDocument definition)
       expected.schema.json            # the expected labels map shape
       manifest.schema.json            # the expected label manifest shape (optional anchor member)
+      label-manifest-jsonld.schema.json # the JSON-LD label manifest shape (kaleidl-label-manifest-jsonld/1)
       anchors.schema.json             # the expected anchors map shape
       document-lint.schema.json       # the expected document-lint findings shape
       label-report.schema.json        # the expected label report shape
@@ -39,6 +41,7 @@ How a runtime consumes this suite, and what every file in it means.
       core_probe.py / core_probe.rs   # the label-report probe compiled against the core checkout (a direct `Engine::label_report` call; the core also ships `kaleidl label-report`, kaleidl/kaleidl-rs#156)
       build_conventions_json.py       # the convention catalogue generator (data/conventions.json; --check in CI)
       build_flavors_json.py           # the Metanorma flavor catalogue generator (data/flavors.json; --check in CI)
+      build_jsonld_manifest.py        # the JSON-LD label manifest fixture generator (vectors/expected/*-manifest-jsonld.json; --check in CI)
       gen_vectors.rb                  # (legacy) regenerate an expected map from the reference
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
@@ -413,6 +416,27 @@ wasm row runs the same package the site playground loads), key order
 kept). An empty manifest renders as `"{}"` with a trailing newline on
 every runtime (both Ruby lines normalize the Ruby < 3.4 pretty-generate
 form; kaleidl/kaleidl-ruby#165, kaleidl/kaleidl#132).
+
+### JSON-LD label manifest projection (`vectors/expected/*-manifest-jsonld.json`)
+
+A derived, non-normative projection of a label manifest map into the
+`kaleidl-label-manifest-jsonld/1` JSON-LD envelope
+(kaleidl/kaleidl-testsuite#151; see
+[`docs/jsonld.md`](docs/jsonld.md)): one `ElementLabel` per manifest
+entry, in the manifest's order, with `element` (the map key), then the
+manifest's own members (`assignment`, `reference`, `hierarchical`,
+`sequence_value`, `position`, `labeller_id`, `anchor` — always present,
+null when the manifest carries none), under the `@vocab`
+`https://www.kaleidl.org/ns#` and `labels` as an ordered `@list`. It
+adds no labeling semantics: the format is deterministic and derived
+only, the fixtures (`golden-tree-manifest-jsonld.json`,
+`anchors-tree-manifest-jsonld.json`) are generated from the manifest
+maps by `tools/build_jsonld_manifest.py` (`--check` in CI), and the
+shape is published as
+[`schemas/label-manifest-jsonld.schema.json`](schemas/label-manifest-jsonld.schema.json).
+It is **not a conformance-kit runner mode**: a runtime's JSON-LD export
+is pinned by its own tests against these fixtures and cross-runtime by
+the shared format.
 
 ## Anchors (`vectors/expected/*-anchors.json`, `kaleidl/kaleidl-rs#136`)
 

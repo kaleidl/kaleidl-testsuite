@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # The schema gate: validates every profile, document, expected map,
-# label manifest, anchors map, document-lint findings and label report
-# under vectors/ against the JSON Schema artifacts in schemas/ — plus
+# label manifest, JSON-LD label manifest, anchors map, document-lint
+# findings and label report under vectors/ against the JSON Schema
+# artifacts in schemas/ — plus
 # the conformance kit's result fixture against
 # schemas/conformance.schema.json (kaleidl/kaleidl-testsuite#122) — and
 # prints a per-file PASS/FAIL summary. Exits nonzero if any file fails.
@@ -91,6 +92,14 @@ CLASSES = {
     reader: ->(text) { JSON.parse(text) },
     what: "expected label manifest"
   },
+  # The JSON-LD projection of a label manifest (kaleidl/kaleidl-testsuite#151):
+  # generated from the manifest map by tools/build_jsonld_manifest.py.
+  "manifest_jsonld" => {
+    glob: File.join(VECTORS_DIR, "expected", "*-manifest-jsonld.json"),
+    schema: "label-manifest-jsonld.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "expected JSON-LD label manifest (kaleidl-label-manifest-jsonld/1)"
+  },
   # The anchors expected map, the document-lint findings and the label
   # report (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123).
   "anchors" => {
@@ -168,6 +177,33 @@ def manifest_pair_problems(manifest_path)
   problems
 end
 
+# Each JSON-LD label manifest against its label manifest map: one
+# ElementLabel per manifest entry, in the manifest's order, with the same
+# manifest members (`anchor` null when the manifest omits it). Returns
+# the problem strings (empty when the pair agrees).
+def manifest_jsonld_pair_problems(jsonld_path)
+  manifest_path = jsonld_path.sub(/-manifest-jsonld\.json\z/, "-manifest.json")
+  return ["no label manifest map at #{relative(manifest_path)}"] unless File.exist?(manifest_path)
+
+  labels = Array(JSON.parse(File.read(jsonld_path))["labels"])
+  manifest = JSON.parse(File.read(manifest_path))
+  problems = []
+  ids = labels.map { |entry| entry["element"] }
+  problems << "element order differs from #{relative(manifest_path)}" if ids != manifest.keys
+  labels.each do |entry|
+    expected = manifest[entry["element"]]
+    next if expected.nil?
+
+    %w[assignment reference hierarchical sequence_value position labeller_id anchor].each do |member|
+      if entry[member] != expected[member]
+        problems << "#{entry['element']}: #{member} #{entry[member].inspect} " \
+                    "differs from the manifest's #{expected[member].inspect}"
+      end
+    end
+  end
+  problems
+end
+
 def read_schema(file_name, definition = nil)
   schema = JSON.parse(File.read(File.join(SCHEMA_DIR, file_name)))
   return schema unless definition
@@ -225,6 +261,7 @@ def classify(path)
   case File.basename(path)
     when /\.ya?ml\z/ then "profile"
     when /\Alabels-.*\.json\z/ then "vocabulary"
+    when /-manifest-jsonld\.json\z/ then "manifest_jsonld"
     when /-manifest\.json\z/ then "manifest"
     when /-anchors\.json\z/ then "anchors"
     when /\Adocument-lint-tree\.json\z/ then "lint_document_tree"
@@ -376,6 +413,7 @@ files.each do |path, class_name|
   # A manifest of the corpus is held to its labels map; a generated case
   # validated by name has no sibling map to pair with.
   problems.concat(manifest_pair_problems(path)) if class_name == "manifest" && path.start_with?(VECTORS_DIR)
+  problems.concat(manifest_jsonld_pair_problems(path)) if class_name == "manifest_jsonld" && path.start_with?(VECTORS_DIR)
   if problems.empty?
     puts "PASS  #{label}"
   else
@@ -386,6 +424,6 @@ files.each do |path, class_name|
 end
 
 puts "#{files.size - failures}/#{files.size} file(s) PASS against schemas/ " \
-     "(profiles, documents, expected maps, label manifests, anchors maps, " \
-     "document-lint findings, label reports, conformance results)"
+     "(profiles, documents, expected maps, label manifests, JSON-LD label manifests, " \
+     "anchors maps, document-lint findings, label reports, conformance results)"
 exit(failures.zero? && schema_failures.zero? ? 0 : 1)

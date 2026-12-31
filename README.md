@@ -115,6 +115,16 @@ outputs:
   TypeScript `Result.manifest()` and the wasm `manifest()` print the same
   entries in the same order (an empty manifest is `"{}"` with a trailing
   newline on every runtime).
+- `vectors/expected/golden-tree-manifest-jsonld.json` and
+  `vectors/expected/anchors-tree-manifest-jsonld.json` — the JSON-LD
+  projection of the two manifest maps (`kaleidl-label-manifest-jsonld/1`,
+  kaleidl/kaleidl-testsuite#151): the same entries in the same order in
+  a JSON-LD envelope (`@vocab` `https://www.kaleidl.org/ns#`, `labels`
+  as an ordered `@list`, `anchor` always present), generated from the
+  manifest maps by `tools/build_jsonld_manifest.py` (`--check` in CI) and
+  validated against `schemas/label-manifest-jsonld.schema.json`. See
+  [docs/jsonld.md](docs/jsonld.md); it is a derived view with no new
+  labeling semantics and not a conformance-kit runner mode.
 
 A conforming engine loads the profile, labels the document tree, and
 reproduces the expected map exactly.
