@@ -36,6 +36,22 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   against the wasm package's `lint_document_json` and
   `label_report_json` exports (kaleidl/kaleidl-rs#148), exiting 3 when
   the package predates them.
+- Flavor-corpus differential fuzzing (`tools/fuzz.sh --flavors`,
+  kaleidl/kaleidl-testsuite#134): `tools/gen_flavor_fuzz_case.py`
+  draws one of the 36 vendored Metanorma flavor profiles per seed —
+  seed N is flavor `(N - 1) % 36`, so 36 consecutive seeds sweep the
+  whole corpus — and builds a seeded content tree over that profile's
+  declared contexts and labellers (clauses, subclauses, annexes with
+  annex clauses and annex subclauses, notes and examples in single and
+  repeated groups, figures with subfigures, tables, formulas and
+  lists). The case carries the flavor's `profile.yaml` and
+  `profile.lml` byte-for-byte plus `flavor.txt` naming the canonical
+  flavor id; the runtime rows, normalization and pairwise diff are the
+  fuzzer's own. A divergence is saved under `fuzz-failures/<seed>/`
+  with the flavor id and profile files; `--report` adds
+  `modes.flavors` to the `kaleidl-fuzz-status/1` JSON. The nightly
+  `fuzz` workflow runs a 36-case flavor sweep (`flavors`/`flavor_cases`
+  dispatch inputs) and README documents the mode.
 
 ### Changed
 

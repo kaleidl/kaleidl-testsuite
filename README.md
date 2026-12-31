@@ -551,6 +551,7 @@ package (`tools/runners/runner_wasm.mjs`): it needs the built
 
     tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
       [--amended-sequences] [--catalog-messages] [--manifest] \
+      [--relabel] [--modules] [--flavors] \
       ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
 
 `--manifest` diffs the label manifests (kaleidl/kaleidl-rs#85) instead
@@ -587,6 +588,33 @@ keys sorted) and diffed pairwise. The verdict per seed:
   diffs are saved under `fuzz-failures/<seed>/` with a `DIVERGENCE.txt`
   naming the differing pair, and the run fails.
 
+`--flavors` swaps the synthetic generator for the Metanorma flavor
+corpus (kaleidl/kaleidl-testsuite#134). `tools/gen_flavor_fuzz_case.py`
+draws one of the 36 vendored flavor profiles per seed — seed N takes
+flavor `(N - 1) % 36` of `docs/flavors.md`, so 36 consecutive seeds
+sweep the whole corpus exactly once — and builds a seeded content tree
+over that profile's declared contexts and labellers: clauses,
+subclauses, annexes with annex clauses and annex subclauses, notes and
+examples in single-element and repeated groups, figures with
+subfigures, tables (with `TableContext` examples where the profile binds
+one), formulas and lists. Every declared context and element type comes
+from the chosen profile's LML declaration; a type no labeller in the
+element's context chain labels is never emitted, so each tree is valid
+for its profile. The case carries the flavor's `profile.yaml` (the
+vendored YAML realization) and `profile.lml` (the LML SSOT)
+byte-for-byte, plus `flavor.txt` naming the flavor; the runtime rows,
+normalization and pairwise diff are the same as the normal fuzz:
+
+    python3 tools/gen_flavor_fuzz_case.py 21 /tmp/case  # seed 21 = iso
+    tools/fuzz.sh --flavors --cases 36 <the five checkouts>  # every flavor
+    tools/fuzz.sh --flavors --seed 21 <the five checkouts>   # one flavor
+
+A flavor divergence is saved under `fuzz-failures/<seed>/` with
+`flavor.txt`, `profile.yaml`, `profile.lml` and `tree.json`.
+`--flavors` combines with `--explicit-numbers`, `--manifest` and
+`--relabel`; `--amended-sequences`, `--catalog-messages` and
+`--modules` need the synthetic generator.
+
 A missing toolchain is SKIP with the reason and never affects the
 verdict — the discovery posture of `tools/parity.sh`. The native Ruby
 runtime needs an ALREADY compiled extension: the fuzzer builds the
@@ -595,9 +623,12 @@ core's bins (`cargo build --release --bins`) and never a gem's.
 In CI, `.github/workflows/fuzz.yml` runs the fuzzer nightly and on
 dispatch (the generator's switches are the dispatch inputs) against the
 default branches of the five runtime repositories, checked out side by
-side with every toolchain installed — so no row is SKIP there. A
-failing run uploads `fuzz-failures/` as an artifact and names the seed
-and the differing pair; reproduce it from that seed as below.
+side with every toolchain installed — so no row is SKIP there. The
+nightly run includes the flavor-corpus pass (`--flavors --cases 36`,
+dispatch inputs `flavors` and `flavor_cases`) over all 36 flavor
+profiles. A failing run uploads `fuzz-failures/` as an artifact and
+names the seed and the differing pair; reproduce it from that seed as
+below.
 
 ### Reproducing a failure
 
@@ -607,6 +638,13 @@ byte-identical files on any platform and Python version:
 
     python3 tools/gen_fuzz_case.py <seed> /tmp/case    # the failing case
     tools/fuzz.sh --seed <seed> <the five checkouts>    # the failing run
+
+For a flavor-corpus case (`--flavors`) the generator is
+`tools/gen_flavor_fuzz_case.py` and the run takes `--flavors` (the
+flavor id is in `fuzz-failures/<seed>/flavor.txt`):
+
+    python3 tools/gen_flavor_fuzz_case.py <seed> /tmp/case
+    tools/fuzz.sh --flavors --seed <seed> <the five checkouts>
 
 Pass the flags of the failed run again (`--explicit-numbers`,
 `--amended-sequences`, `--catalog-messages`). A divergence

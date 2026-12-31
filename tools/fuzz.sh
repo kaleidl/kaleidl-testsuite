@@ -3,7 +3,7 @@
 #
 #   tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
 #     [--amended-sequences] [--catalog-messages] [--manifest] [--relabel] \
-#     [--modules] [--report FILE] \
+#     [--modules] [--flavors] [--report FILE] \
 #     <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>
 #
 # --report writes the run's summary as JSON (kaleidl/kaleidl-testsuite#96,
@@ -98,6 +98,21 @@
 # label the tree exactly as the profile it was composed from. The wasm
 # row is skipped (it takes profile text, and imports resolve from the
 # filesystem). Combines only with the case-variant flags.
+#
+# --flavors swaps the synthetic generator for the flavor corpus
+# (kaleidl/kaleidl-testsuite#134): tools/gen_flavor_fuzz_case.py draws
+# one of the 36 vendored Metanorma flavor profiles per seed — seed N
+# takes flavor (N - 1) % 36 of docs/flavors.md, so 36 consecutive seeds
+# sweep the whole corpus — and builds the content tree over that
+# profile's declared contexts and labellers (clauses, subclauses,
+# annexes with annex clauses, notes and examples in single and repeated
+# groups, figures with subfigures, tables, formulas and lists). The
+# case carries the flavor's profile.yaml/profile.lml byte-for-byte; the
+# runtime rows, normalization and pairwise diff are the same as the
+# normal fuzz. A divergence is saved under fuzz-failures/<seed>/ with
+# the flavor id (flavor.txt) and the profile files. Combines with
+# --explicit-numbers, --manifest and --relabel; --amended-sequences,
+# --catalog-messages and --modules need the synthetic generator.
 set -u
 
 CASES=25
@@ -108,6 +123,7 @@ CATALOG=0
 MANIFEST=0
 RELABEL=0
 MODULES=0
+FLAVORS=0
 REPORT=""
 while [ "$#" -gt 0 ]; do
   case "${1:-}" in
@@ -119,15 +135,22 @@ while [ "$#" -gt 0 ]; do
     --manifest) MANIFEST=1; shift ;;
     --relabel) RELABEL=1; shift ;;
     --modules) MODULES=1; shift ;;
+    --flavors) FLAVORS=1; shift ;;
     --report) REPORT=${2:?--report needs a value}; shift 2 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) break ;;
   esac
 done
+if [ "$FLAVORS" -eq 1 ]; then
+  if [ "$MODULES" -eq 1 ] || [ "$CATALOG" -eq 1 ] || [ "$AMENDED" -eq 1 ]; then
+    echo "--flavors combines only with --explicit-numbers, --manifest and --relabel (not --modules/--catalog-messages/--amended-sequences): the flavor profiles are fixed" >&2
+    exit 2
+  fi
+fi
 if [ "$#" -ne 5 ]; then
   echo "usage: tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers]" \
        "[--amended-sequences] [--catalog-messages] [--manifest] [--relabel]" \
-       "[--report FILE]" \
+       "[--modules] [--flavors] [--report FILE]" \
        "<kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> <kaleidl-ruby>" >&2
   exit 2
 fi
@@ -377,7 +400,7 @@ if [ -z "$ACTIVE" ]; then
   exit 2
 fi
 
-echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off), relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off), modules: $([ "$MODULES" -eq 1 ] && echo on || echo off)) ==="
+echo "=== kaleidl differential fuzzer ($([ -n "$SEED" ] && echo "seed $SEED" || echo "$CASES cases"), explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off), amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off), catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off), manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off), relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off), modules: $([ "$MODULES" -eq 1 ] && echo on || echo off), flavors: $([ "$FLAVORS" -eq 1 ] && echo on || echo off)) ==="
 report_matrix
 echo
 
@@ -387,6 +410,12 @@ REFUSED=0
 DIVERGENT=0
 FIRST_SEED=${SEED:-1}
 LAST_SEED=${SEED:-$CASES}
+GEN_SCRIPT="$SUITE_DIR/tools/gen_fuzz_case.py"
+MODE_FLAG=""
+if [ "$FLAVORS" -eq 1 ]; then
+  GEN_SCRIPT="$SUITE_DIR/tools/gen_flavor_fuzz_case.py"
+  MODE_FLAG="--flavors "
+fi
 GEN_ARGS=""
 [ "$EXPLICIT" -eq 1 ] && GEN_ARGS="--explicit-numbers"
 [ "$AMENDED" -eq 1 ] && GEN_ARGS="$GEN_ARGS --amended-sequences"
@@ -395,7 +424,7 @@ GEN_ARGS=""
 seed=$FIRST_SEED
 while [ "$seed" -le "$LAST_SEED" ]; do
   CASE_DIR="$WORKDIR/case-$seed"
-  if ! "$PY" "$SUITE_DIR/tools/gen_fuzz_case.py" "$seed" "$CASE_DIR" \
+  if ! "$PY" "$GEN_SCRIPT" "$seed" "$CASE_DIR" \
       $GEN_ARGS >"$WORKDIR/gen.log" 2>&1; then
     echo "seed $seed: GENERATOR FAILED"
     tail -n 20 "$WORKDIR/gen.log"
@@ -480,25 +509,36 @@ while [ "$seed" -le "$LAST_SEED" ]; do
     echo "seed $seed: DIVERGENCE$DIVERGED${FAILED_NAMES:+  refused:$FAILED_NAMES} — $summary"
     mkdir -p "$FAILURES_DIR/$seed"
     cp "$CASE_DIR/profile.yaml" "$CASE_DIR/tree.json" "$FAILURES_DIR/$seed/"
+    # The flavor-corpus case travels with its flavor id and profile
+    # source: the LML SSOT and the flavor.txt naming the corpus entry.
+    [ -f "$CASE_DIR/flavor.txt" ] && \
+      cp "$CASE_DIR/flavor.txt" "$FAILURES_DIR/$seed/"
+    [ -f "$CASE_DIR/profile.lml" ] && \
+      cp "$CASE_DIR/profile.lml" "$FAILURES_DIR/$seed/"
     # The host catalog of a --catalog-messages case travels with the case:
     # the designations under test are language data in labels.json.
     [ -f "$CASE_DIR/labels.json" ] && \
       cp "$CASE_DIR/labels.json" "$FAILURES_DIR/$seed/"
     [ -d "$CASE_DIR/module" ] && cp -R "$CASE_DIR/module" "$FAILURES_DIR/$seed/"
+    FLAVOR_ID=""
+    [ -f "$CASE_DIR/flavor.txt" ] && \
+      FLAVOR_ID=$(sed -n 's/^flavor: //p' "$CASE_DIR/flavor.txt")
     {
       echo "seed $seed — $summary"
+      [ -n "$FLAVOR_ID" ] && echo "flavor: $FLAVOR_ID"
       echo "explicit numbers: $([ "$EXPLICIT" -eq 1 ] && echo on || echo off)"
       echo "amended sequences: $([ "$AMENDED" -eq 1 ] && echo on || echo off)"
       echo "catalog messages: $([ "$CATALOG" -eq 1 ] && echo on || echo off)"
       echo "manifest: $([ "$MANIFEST" -eq 1 ] && echo on || echo off)"
       echo "relabel: $([ "$RELABEL" -eq 1 ] && echo on || echo off)"
       echo "modules: $([ "$MODULES" -eq 1 ] && echo on || echo off)"
+      echo "flavors: $([ "$FLAVORS" -eq 1 ] && echo on || echo off)"
       echo "divergent pairs:$DIVERGED"
       [ -n "$FAILED_NAMES" ] && echo "refused by:$FAILED_NAMES"
       echo
       echo "reproduce:"
-      echo "  python3 tools/gen_fuzz_case.py $seed /tmp/case $GEN_ARGS"
-      echo "  tools/fuzz.sh --seed $seed ${GEN_ARGS:-<none>} <the five checkouts>"
+      echo "  python3 tools/$(basename "$GEN_SCRIPT") $seed /tmp/case $GEN_ARGS"
+      echo "  tools/fuzz.sh ${MODE_FLAG}--seed $seed ${GEN_ARGS:-<none>} <the five checkouts>"
     } >"$FAILURES_DIR/$seed/DIVERGENCE.txt"
     for name in $ACTIVE_CASE; do
       [ -f "$WORKDIR/$name.json" ] && cp "$WORKDIR/$name.json" "$FAILURES_DIR/$seed/"
@@ -529,11 +569,13 @@ done
 if [ -n "$REPORT" ]; then
   "$PY" - "$REPORT" "$IDENTICAL" "$REFUSED" "$DIVERGENT" \
     "$((LAST_SEED - FIRST_SEED + 1))" "$ACTIVE" "${SEED:-}" \
-    "$EXPLICIT" "$AMENDED" "$CATALOG" "$MANIFEST" "$RELABEL" "$MODULES" <<'PY_REPORT'
+    "$EXPLICIT" "$AMENDED" "$CATALOG" "$MANIFEST" "$RELABEL" "$MODULES" \
+    "$FLAVORS" <<'PY_REPORT'
 import datetime, json, os, sys
 
 (out, identical, refused, divergent, cases, active, seed,
- explicit, amended, catalog, manifest, relabel, modules) = sys.argv[1:14]
+ explicit, amended, catalog, manifest, relabel, modules,
+ flavors) = sys.argv[1:15]
 report = {
     "schema": "kaleidl-fuzz-status/1",
     "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -551,6 +593,7 @@ report = {
         "manifest": manifest == "1",
         "relabel": relabel == "1",
         "modules": modules == "1",
+        "flavors": flavors == "1",
     },
 }
 report["overall"] = "pass" if report["divergent"] == 0 else "fail"
