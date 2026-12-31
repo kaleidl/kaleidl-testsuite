@@ -75,11 +75,12 @@ jobs:
         working-directory: kaleidl-rs
         run: cargo build --release --bins
       # The contract in one place (kaleidl/kaleidl-testsuite#96): the
-      # profile lint, the realization equivalence, the twenty golden
-      # vector runs, the ISA-spelling parity and the label manifest —
-      # tools/contract_matrix.py runs the bins and records each result,
-      # so the same run that proves the contract publishes its status.
-      - name: The contract matrix — lint, realizations, vectors, manifest, ISA parity
+      # profile lint, the realization equivalence, the labeller coverage,
+      # the golden and convention vector runs, the ISA-spelling parity
+      # and the label manifest — tools/contract_matrix.py runs the bins
+      # and records each result, so the same run that proves the contract
+      # publishes its status.
+      - name: The contract matrix — lint, realizations, coverage, vectors, manifest, ISA parity
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |
@@ -90,20 +91,6 @@ jobs:
           name: conformance-contract
           path: conformance/contract.json
           if-no-files-found: error
-      - name: Coverage — every declared labeller exercised
-        env:
-          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
-        run: |
-          set -e
-          for y in vectors/profiles/*.yaml; do
-            echo "== coverage $y"
-            kaleidl-rs/target/release/coverage "$y" vectors/documents > /tmp/cov.txt
-            if grep -qi unused /tmp/cov.txt; then
-              cat /tmp/cov.txt
-              echo "profile $y has unused labellers"
-              exit 1
-            fi
-          done
 
   # The live conformance status (kaleidl/kaleidl-testsuite#96): the
   # contract JSON is published to the `conformance-contract` branch —

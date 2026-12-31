@@ -417,6 +417,37 @@ class ConformanceKitTests(unittest.TestCase):
             ],
         )
 
+    def test_manifest_anchor_is_optional(self) -> None:
+        """An expected `anchor: null` equals an older runtime's absent
+        member; a differing anchor value is still a failure."""
+        expected = {
+            "a": {
+                "assignment": "1",
+                "reference": "Clause 1",
+                "hierarchical": "1",
+                "sequence_value": "1",
+                "position": 1,
+                "labeller_id": "fake_labeller",
+                "anchor": None,
+            }
+        }
+        older = {key: {k: v for k, v in entry.items() if k != "anchor"}
+                 for key, entry in expected.items()}
+        self.assertEqual(conformance.compare_manifest("m", expected, older), [])
+        anchored = {"a": {**older["a"], "anchor": "scope"}}
+        self.assertEqual(
+            conformance.compare_manifest("m", expected, anchored),
+            [
+                {
+                    "vector": "m",
+                    "element": "a",
+                    "field": "anchor",
+                    "expected": None,
+                    "actual": "scope",
+                }
+            ],
+        )
+
     def test_missing_runtime_exit_2_and_allow_missing_exit_0(self) -> None:
         missing = self.tmp / "absent-rs"
         env = {"KALEIDL_RS_DIR": str(missing)}

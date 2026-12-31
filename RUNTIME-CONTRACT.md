@@ -9,10 +9,15 @@ How a runtime consumes this suite, and what every file in it means.
       profiles/*.yaml                 # the same profiles, YAML realization (equivalent)
       profiles/modules/*.lml          # the LML module set (kaleidl/kaleidl-rs#87): child.lml imports base.lml and overrides its clause templates; child.flat.lml is the flattened twin
       documents/*.json                # content trees: { "root": { type, id, ... } }
+      documents/conventions/*-tree.json     # the convention profile library trees (kaleidl/kaleidl-testsuite#121)
       documents/labels-fr.json        # the host i18n vocabulary for the French runs
       expected/*-labels.json          # expected labels maps (engine-generated)
+      expected/conventions/*-labels.json    # the convention profile library expected maps
       expected/*-manifest.json        # expected label manifests (engine-generated, document order)
     real/                             # the real-standards corpus (kaleidl/kaleidl-testsuite#84): published documents as trees + labels + the numbering extracted from the published HTML
+    data/
+      builtins.json                   # the shared mn112-builtins/1 definitions (see below)
+      conventions.json                # the convention profile catalogue (kaleidl-conventions/1; see "Convention profile library")
     schemas/
       profile.schema.json             # the mn112/1 profile shape (YAML realization)
       document.schema.json            # the content-tree document and vocabulary shapes
@@ -21,6 +26,8 @@ How a runtime consumes this suite, and what every file in it means.
       conformance.schema.json         # the conformance kit result shape (kaleidl-conformance/1)
     tools/
       validate_schemas.rb             # the schema gate: validates every vector file
+      contract_matrix.py              # the contract in one run (lint, realizations, coverage, vectors, manifest, ISA parity); the published status JSON
+      build_conventions_json.py       # the convention catalogue generator (data/conventions.json; --check in CI)
       gen_vectors.rb                  # (legacy) regenerate an expected map from the reference
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
@@ -29,15 +36,15 @@ How a runtime consumes this suite, and what every file in it means.
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
       fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
-      contract_matrix.py              # the contract status JSON (live conformance page)
       conformance.py                  # the conformance kit: one runtime against the whole vector suite
       badge.py                        # the conformance badge (deterministic flat SVG)
       tests/                          # the conformance kit's self-test (test_conformance.py) and schema fixture
       runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest; --relabel: the relabel of the fuzzer's edit; runner_wasm.mjs: the core's wasm package)
     docs/
-      directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
+      conventions.md                  # the convention profile library: basis, hierarchy, forms and element tables
       conformance-kit.md              # the conformance kit: runner interface, result JSON, badge, limitations
-    .github/workflows/ci.yml          # the schema gate (validate_schemas.rb)
+      directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
+    .github/workflows/ci.yml          # the schema gate (validate_schemas.rb) and the catalogue check
     .github/workflows/contract.yml    # server-side re-proof of the contract
     .github/workflows/conformance-kit.yml  # the conformance kit over the reference core, wasm, pure Ruby and TypeScript
     README.md, RUNTIME-CONTRACT.md, CHANGELOG.md, VERSION
@@ -111,6 +118,39 @@ cites a clause of the other part, a cross-part citation, and a citation
 reading a part's assignment and hierarchical forms;
 `vectors/expected/collection-tree-labels.json` is the map
 `contract_matrix.py` regenerates and checks under `collection`.
+
+### Convention profile library (`kaleidl/kaleidl-testsuite#121`)
+
+Seven representative convention profiles sit flat alongside the core
+profiles (`vectors/profiles/<name>_label_style.{lml,yaml}`): `ietf_rfc`,
+`ieee_sa`, `legal`, `patents`, `academic`, `book` and `markdown_docs`.
+They are starting points, not normative reproductions of any
+organization's style manual; `docs/conventions.md` records each one's
+real-world basis, hierarchy, assignment/reference forms and element
+table. Each has its own tree under
+`vectors/documents/conventions/<id>-tree.json` and expected labels map
+under `vectors/expected/conventions/<id>-labels.json` (ids `ietf-rfc`,
+`ieee-sa`, `legal`, `patents`, `academic`, `book`, `markdown-docs`),
+generated by the core's `gen_vectors` bin. The trees use the optional
+`target` element key where the convention has cross-references (the
+section/appendix xref, the legal citation, the patent dependent-claim
+references, the academic cross-reference and the Markdown heading xref).
+
+Every convention profile passes the core's `lint` with zero findings and
+its `coverage` run over its own tree with no unused labeller;
+`tools/contract_matrix.py` re-proves the lint, the LML/YAML realization
+equivalence, the coverage and the expected-map regeneration for all
+seven, and `tools/validate_schemas.rb` validates the profiles, trees and
+expected maps like every other vector file.
+
+`data/conventions.json` (schema `kaleidl-conventions/1`) is the
+machine-readable catalogue consumed by the `kaleidl init` CLIs and the
+website: the seven conventions in stable order, each carrying `id`,
+`title`, `description` and the full `lml` and `yaml` profile sources.
+It is generated from the profile files by
+`tools/build_conventions_json.py`; the CI `schemas` job runs
+`python3 tools/build_conventions_json.py --check`, so an edited profile
+without the regenerated catalogue fails the gate.
 
 ### The profile shape, as a schema
 
@@ -236,7 +276,9 @@ are enumerated in the README: `golden-tree`, `multi-annex-tree`,
 `parent-separator-tree`. Two further vector sets are contract checks of
 their own — the collection cross-references (`collection-tree`, the
 `collection` check) and the LML modules (`modules-tree`, the `modules`
-check); see the sections above.
+check); see the sections above. The seven convention runs
+(`conventions/<id>-tree`, see "Convention profile library" above) bring
+the matrix's vector runs to 27 expected maps.
 
 ## Label manifests (`vectors/expected/*-manifest.json`)
 
@@ -253,7 +295,8 @@ the depth-first walk of the content tree:
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "clause_labeller"
+    "labeller_id": "clause_labeller",
+    "anchor": null
   }
 }
 ```
@@ -271,15 +314,22 @@ the depth-first walk of the content tree:
   position.
 - `labeller_id` — the `id` property of the assigning labeller; null when
   it declares no id.
+- `anchor` — the element's document-unique anchor when the assigning
+  labeller declares an `anchor` pattern (kaleidl/kaleidl-rs#136); null
+  when it declares none. Optional in the record: the reference core
+  emits the member on every entry; a runtime that predates anchors
+  omits it, which compares equal to null.
 
 The six members are always present. Elements without an id are omitted
 (a repeated id keeps its first position and takes the last label). The
 shape is published as
 [`schemas/manifest.schema.json`](schemas/manifest.schema.json);
 `golden-tree-manifest.json` is the vector, regenerated by the contract
-workflow (`manifest <profile.lml> <document.json> [labels.json]`, stdout).
-The same entries, in the same order, are printed by the runtimes' own
-surfaces: the Ruby CLI `kaleidl label --format manifest`, the Python
+workflow (`manifest <profile.lml> <document.json> [labels.json]`, stdout)
+and compared field by field — the element order and the members above,
+with an absent optional `anchor` equal to null and any other member
+extra. The same entries, in the same order, are printed by the runtimes'
+own surfaces: the Ruby CLI `kaleidl label --format manifest`, the Python
 `Result.manifest()` / `manifest_json()`, the TypeScript
 `Result.manifest()` / `manifestJson()`, the wasm
 `manifest()`, and the runners' `--manifest` mode (`tools/fuzz.sh
@@ -308,8 +358,9 @@ trees), so a relabel that drifts from a full walk is a divergence.
 
 The suite publishes what its workflows just proved (kaleidl/kaleidl-testsuite#96):
 the contract job runs `tools/contract_matrix.py` (the profile lint, the
-realization equivalence, the twenty golden vector runs, the manifest and
-the ISA parity — one run, one result) and publishes its JSON to the
+realization equivalence, the labeller coverage, the twenty golden and
+seven convention vector runs, the manifest and the ISA parity — one
+run, one result) and publishes its JSON to the
 `conformance-contract` branch; the nightly fuzz workflow runs
 `tools/fuzz.sh ... --report` and publishes the run's summary to the
 `conformance-fuzz` branch. Each branch carries one commit, replaced by
@@ -319,10 +370,10 @@ and `.../conformance-fuzz/fuzz.json`) — live data with no token anywhere.
 
 `contract.json` (`kaleidl-conformance/1`): `generated_at`, `suite`
 (version, commit), `core` (rev), `lint` (profiles, status),
-`realizations` (per profile: `equivalent` | `differs`), `vectors`
-(per expected map: profile, document, catalog, `identical` | `differs`),
-`manifest`, `isa_parity`, `overall` (`pass` | `fail`, with `failures`
-when it fails).
+`realizations` (per profile: `equivalent` | `differs`), `coverage`
+(profiles, status), `vectors` (per expected map: profile, document,
+catalog, `identical` | `differs`), `manifest`, `isa_parity`, `overall`
+(`pass` | `fail`, with `failures` when it fails).
 
 `fuzz.json` (`kaleidl-fuzz-status/1`): `generated_at`, `suite_commit`,
 `cases`, `seed`, `identical`, `refused_by_all`, `divergent`,
@@ -339,7 +390,10 @@ and the label manifest by its `manifest` bin (`cargo run --bin
 manifest -- <profile.lml|profile.yaml> <document.json> [labels.json]`).
 The committed maps must always equal the regeneration output of
 kaleidl-rs — every vector set reproduces byte-identically, and the CI
-contract workflow regenerates the full set and diffs. The legacy Ruby
+contract workflow regenerates the full set and diffs. (The manifest's
+optional `anchor` member is the one exception: a core that predates
+kaleidl/kaleidl-rs#136 omits it, and the matrix compares the manifest
+field by field with an absent `anchor` equal to null.) The legacy Ruby
 path (`tools/gen_vectors.rb` against the reference gem) documents the
 historical provenance: the `v0.1.0` vectors were
 engine-verified against kaleidl/kaleidl at commit
@@ -381,7 +435,8 @@ The profile is handed over as its LML realization (the SSOT) with the
 host label catalog where the run takes one. A conforming runtime
 reproduces every expected labels map (`assignment` and `reference` per
 element id, no missing or extra elements) and every expected label
-manifest (the six members in document order) exactly; the result names
+manifest (the manifest members in document order; an absent optional
+`anchor` equals null) exactly; the result names
 each difference under `failures`. Exit 0 when conformant, 1 when not,
 2 on a usage error or an unavailable runtime (`--allow-missing-runtime`
 skips with exit 0). An independent implementation supplies its own
