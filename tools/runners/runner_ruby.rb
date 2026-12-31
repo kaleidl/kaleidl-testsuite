@@ -7,6 +7,8 @@
 #   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
 #     [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
 #   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
+#     --manifest-jsonld <profile.yaml> <tree.json> [labels.json]
+#   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
 #     --lint-document <tree.json>
 #   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
 #     --label-report <profile.yaml> <tree.json> [labels.json]
@@ -21,6 +23,15 @@
 # (assignment, reference, hierarchical, sequence_value, position,
 # labeller_id, anchor) keyed by element id in document order — the
 # record the core's `manifest` bin prints.
+#
+# With --manifest-jsonld it writes the JSON-LD label manifest
+# (kaleidl-label-manifest-jsonld/1, docs/jsonld.md) instead:
+# `Kaleidl::Engine#manifest_jsonld_json` — the `LabelManifest`
+# envelope (`@context`, `@type`, `schema`, `labels`) with one
+# `ElementLabel` per manifest entry, in document order, pretty-printed
+# with a trailing newline; the fixtures
+# `vectors/expected/*-manifest-jsonld.json` are the exact output the
+# conformance kit compares.
 #
 # With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
 # the tree is labeled, the fuzzer's deterministic edit is applied (the
@@ -56,6 +67,7 @@ require_relative "manifest"
 
 USAGE = <<~TEXT
   usage: runner_ruby.rb [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+         runner_ruby.rb --manifest-jsonld <profile.yaml> <tree.json> [labels.json]
          runner_ruby.rb --lint-document <tree.json>
          runner_ruby.rb --label-report <profile.yaml> <tree.json> [labels.json]
 TEXT
@@ -120,6 +132,7 @@ end
 
 args = ARGV.dup
 manifest = !args.delete("--manifest").nil?
+manifest_jsonld = !args.delete("--manifest-jsonld").nil?
 relabel = !args.delete("--relabel").nil?
 lint_document = !args.delete("--lint-document").nil?
 label_report = !args.delete("--label-report").nil?
@@ -163,7 +176,9 @@ if relabel
 end
 labels = engine.labels_by_element_id
 
-if manifest
+if manifest_jsonld
+  $stdout.write(engine.manifest_jsonld_json)
+elsif manifest
   $stdout.write(JSON.generate(RunnerManifest.build(tree, labels)))
 else
   out = labels.transform_values do |label|

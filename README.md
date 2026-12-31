@@ -134,7 +134,9 @@ outputs:
   manifest maps by `tools/build_jsonld_manifest.py` (`--check` in CI) and
   validated against `schemas/label-manifest-jsonld.schema.json`. See
   [docs/jsonld.md](docs/jsonld.md); it is a derived view with no new
-  labeling semantics and not a conformance-kit runner mode.
+  labeling semantics. The conformance kit checks it on all six built-in
+  runtimes through the runner mode `--manifest-jsonld` (exact JSON
+  equality, key order included, kaleidl/kaleidl-testsuite#163).
 
 A conforming engine loads the profile, labels the document tree, and
 reproduces the expected map exactly.
@@ -506,7 +508,9 @@ Python tooling (standard library only):
 - `tools/contract_matrix.py --core <kaleidl-rs checkout>` — the
   contract in one run: the profile lint, the LML/YAML realization
   equivalence, the labeller coverage, the 65 vector runs (21 golden +
-  anchors + 7 convention + 36 flavor), the label manifests, the anchors
+  anchors + 7 convention + 36 flavor), the label manifests, the JSON-LD
+  label manifests (the core CLI's `manifest --format jsonld` against the
+  fixtures, key order included), the anchors
   map derived from the manifest, the document-lint findings from the
   core CLI, the label report through `tools/core_probe.py`, and the ISA
   parity; `--json` writes the published status (`kaleidl-conformance/1`).
@@ -526,7 +530,8 @@ Python tooling (standard library only):
 `tools/validate_schemas.rb` covers every profile, tree and expected map
 under `vectors/` (including `documents/conventions/`,
 `expected/conventions/`, `documents/flavors/`, `expected/flavors/`, the
-anchors maps, document-lint findings and label reports).
+JSON-LD label manifests, the anchors maps, document-lint findings and
+label reports).
 
 ## Cross-runtime benchmark
 
@@ -868,14 +873,17 @@ variant profile `iso_iec_clause_prefixed_label_style` with the
 projection (`kaleidl-label-manifest-jsonld/1`,
 `schemas/label-manifest-jsonld.schema.json`, two generated fixtures,
 `tools/build_jsonld_manifest.py` with its `--check` gate, and
-`docs/jsonld.md`; derived only, not a conformance-kit runner mode), the
+`docs/jsonld.md`; derived only, checked by the conformance kit on all
+six built-in runtimes through the `--manifest-jsonld` runner mode,
+kaleidl/kaleidl-testsuite#163), the
 render-time resolution error `label_report` vector
 (`render_error_label_style`, `render-error-tree` and
 `render-error-report.json`), and the fuzz workflow fixes that pass every
 follow-up pass's configured arguments and run all six follow-up passes
-on the nightly schedule. The conformance kit checks all 73 expected
+on the nightly schedule. The conformance kit checks all 75 expected
 artifacts (61 profiles, 68 documents; 65 vector runs — 21 golden runs,
-the anchors vector, seven conventions and 36 flavors) on every built-in
+the anchors vector, seven conventions and 36 flavors — plus the two
+JSON-LD label manifests) on every built-in
 runtime; the wasm row loads LML modules through the core's in-memory
 import map, so no vector is skipped. The
 full contract (layout, mn112/1 profile schema, vector formats,

@@ -12,11 +12,11 @@ doubles as a stable fragment identifier (ISO/IEC SMART Information Model
 2.0 / W3C Web Annotation style targeting).
 
 The projection is **derived only** — it adds no labeling semantics. It
-is a deterministic re-shaping of the existing manifest map, and it is
-**not yet a conformance-kit runner mode**: it is pinned per runtime by
-tests comparing the runtime's JSON-LD export against the committed
-fixtures, and cross-runtime by the shared format (kaleidl/kaleidl-rs#161
-and the parallel runtime issues).
+is a deterministic re-shaping of the existing manifest map. The
+conformance kit checks it on all six built-in runtimes through its
+`--manifest-jsonld` runner mode: the runner prints the JSON-LD envelope
+and the kit compares it with the committed fixture — exact JSON
+equality, key order included (see "Verification status" below).
 
 ## Files
 
@@ -171,12 +171,32 @@ manifest map (*-manifest.json)  ──projection──▶  JSON-LD manifest (*-m
   / `manifest_jsonld_json` in the reference core and wasm, `--format
   jsonld` on the command lines, matching methods in the Python and
   TypeScript ports and both Ruby lines; kaleidl/kaleidl-rs#161 and the
-  parallel runtime issues). Their tests compare those bytes against
-  these fixtures; the reference core's export on `golden-tree` and
-  `anchors-tree` is the cross-check recorded on the testsuite PR that
-  added these fixtures.
-- **Not a conformance-kit runner mode.** The conformance kit
-  (`tools/conformance.py`) does not check a JSON-LD mode; the projection
-  is a derived view of the manifest the kit already checks, pinned per
-  runtime by the runtime repositories' fixture tests and cross-runtime
-  by the shared format.
+  parallel runtime issues).
+- **Conformance-kit runner mode** (kaleidl/kaleidl-testsuite#163).
+  `tools/conformance.py` checks the projection on every runtime through
+  the runner mode `--manifest-jsonld <profile> <document> [catalog]`:
+  same arguments as `--manifest`, one JSON object — the JSON-LD
+  envelope — on stdout, exit 0. A runner that does not implement the
+  mode exits 3 with the reason; the kit records that fixture under
+  `skipped` rather than failing. For every vector run whose expected
+  directory has a `<name>-manifest-jsonld.json` (today `golden-tree` and
+  `anchors-tree`), the kit compares the runner's output with the
+  committed fixture — exact JSON equality, key order significant — and
+  reports the counts in the result JSON's `jsonld` section (`checked` /
+  `skipped` / `failures` and one `runs` entry per fixture, status
+  `identical`, `differs` or `skipped`). The `checked.expected` count
+  includes the JSON-LD fixtures (75 expected artifacts on the 0.1.14
+  corpus, 73 before them).
+- All six built-in runtimes implement the mode through their real
+  JSON-LD export: the reference core's `kaleidl manifest --format
+  jsonld`; `Result.manifest_jsonld_json()` in kaleidl-py;
+  `Result#manifestJsonLdJson()` in kaleidl-ts;
+  `Kaleidl::Engine#manifest_jsonld_json` in both Ruby lines (native and
+  pure); and the wasm package's `manifest_jsonld` /
+  `manifest_jsonld_compiled` exports (with `Session#manifest_jsonld()`
+  after a relabel). A wasm package built before kaleidl/kaleidl-rs#161
+  exits 3 with the reason.
+- `tools/contract_matrix.py` also checks the core CLI's `kaleidl
+  manifest --format jsonld` output against the fixtures byte for byte
+  (key order included) in the contract workflow, alongside the manifest
+  maps.

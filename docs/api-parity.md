@@ -372,15 +372,17 @@ The testsuite commits the two derived fixtures —
 generated from the manifest maps by `tools/build_jsonld_manifest.py`
 (`--check` in the CI `schemas` job), validated against the schema and
 paired with their manifest maps by `tools/validate_schemas.rb`, and
-covered by `tools/tests/test_jsonld_manifest.py`. **The projection is
-not a conformance-kit runner mode**: `tools/conformance.py` checks no
-JSON-LD mode; each runtime's own tests pin the envelope's shape, fixed
-key order and content — built from its vendored manifest map
-(`golden-tree-manifest.json`, `anchors-tree-manifest.json`) — and the
-shared format pins cross-runtime parity. The committed
-`*-manifest-jsonld.json` fixtures are on the testsuite main line
-(v0.1.14) and are not yet in the ports' vendored vectors (pinned at
-v0.1.13).
+covered by `tools/tests/test_jsonld_manifest.py`. The projection is a
+**conformance-kit runner mode** (kaleidl/kaleidl-testsuite#163):
+`tools/conformance.py` drives the runners' `--manifest-jsonld` mode on
+all six built-in runtimes and compares the output with these fixtures by
+exact JSON equality (key order significant); each runtime's own tests
+also pin the envelope's shape, fixed key order and content — built from
+its vendored manifest map (`golden-tree-manifest.json`,
+`anchors-tree-manifest.json`) — and the shared format pins cross-runtime
+parity. The committed `*-manifest-jsonld.json` fixtures are on the
+testsuite main line (v0.1.14) and are not yet in the ports' vendored
+vectors (pinned at v0.1.13).
 
 ## Diagnostics (Precono) (kaleidl/kaleidl#114)
 
@@ -512,30 +514,35 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
 - **Precono document-lint contract** (kaleidl/kaleidl-rs#136): all five
   runtimes add the four `KALEIDL_*` document-lint codes and the
   `kaleidl.element` extension described above.
-- **Conformance kit** (kaleidl/kaleidl-testsuite#122, #132, #141):
-  `tools/conformance.py` (result schema `kaleidl-conformance/1`), the
-  deterministic SVG badge (`tools/badge.py`) and `docs/conformance-kit.md`;
-  the kit checks the whole vector suite — all 73 expected artifacts on
+- **Conformance kit** (kaleidl/kaleidl-testsuite#122, #132, #141,
+  #163): `tools/conformance.py` (result schema `kaleidl-conformance/1`),
+  the deterministic SVG badge (`tools/badge.py`) and `docs/conformance-kit.md`;
+  the kit checks the whole vector suite — all 75 expected artifacts on
   the v0.1.14 snapshot (67 expected labels maps: the 21 golden, 7
   convention and 36 flavor runs, collection, modules and anchors; plus
-  the two manifests, the anchors map, the document-lint findings and the
-  two label reports) — against the six built-in runtimes (`rs`, `py`,
+  the two manifests, the two JSON-LD label manifests, the anchors map,
+  the document-lint findings and the two label reports) — against the
+  six built-in runtimes (`rs`, `py`,
   `ts`,
   `ruby`, `pure`, `wasm`) or an independent implementer's runner
   (`--runner-command`; exit 3 for a mode the runner does not support
   records the vector under `skipped`). The `rs` adapter drives the
   core's `gen_vectors` and `manifest` bins, the `kaleidl lint-document`
-  CLI and the `tools/core_probe.py` probe for `label_report`; each port
+  and `kaleidl manifest --format jsonld` CLI commands and the
+  `tools/core_probe.py` probe for `label_report`; each port
   runs its `tools/runners/` runner. Every runner implements `--manifest`
-  (with the `anchor` member), `--lint-document` and `--label-report`;
-  all six built-in runtimes check all 73 artifacts — the wasm runner
+  (with the `anchor` member), `--manifest-jsonld`, `--lint-document`
+  and `--label-report`;
+  all six built-in runtimes check all 75 artifacts — the wasm runner
   through the package's `lint_document_json` and `label_report_json`
-  exports (kaleidl/kaleidl-rs#148) and, for the LML-module vector, its
+  exports (kaleidl/kaleidl-rs#148), its `manifest_jsonld` /
+  `manifest_jsonld_compiled` exports (kaleidl/kaleidl-rs#161) and, for
+  the LML-module vector, its
   `compile_profile_with_imports` export over the module directory's
   `.lml` files as an in-memory map (kaleidl/kaleidl-rs#154) — with no
   skips. An audit run of `python3 tools/conformance.py --runtime rs`
   over the testsuite main line reports conformant: 61 profiles, 68
-  documents, 73 expected artifacts, 0 failures, 0 skipped. The
+  documents, 75 expected artifacts, 0 failures, 0 skipped. The
   conformance-kit workflow runs the self-test and all six runtimes; the
   py and ruby jobs build each port's extension first.
 - **Dynamic full-suite parity tests** (kaleidl/kaleidl-rs#149,
@@ -598,7 +605,8 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   `vectors/expected/anchors-tree-manifest-jsonld.json` (9 labels);
   `tools/validate_schemas.rb` validates both against the schema and
   pairs each with its manifest map. The projection is derived only and
-  **not a conformance-kit runner mode**.
+  checked by the conformance kit on all six built-in runtimes through
+  the `--manifest-jsonld` runner mode (kaleidl/kaleidl-testsuite#163).
 - **ISO/IEC clause-prefixed numbering variant**
   (kaleidl/kaleidl-testsuite#150):
   `vectors/profiles/iso_iec_clause_prefixed_label_style.{lml,yaml}` (the

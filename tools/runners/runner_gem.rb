@@ -5,6 +5,8 @@
 #
 #   bundle exec ruby tools/runners/runner_gem.rb [--manifest] [--relabel] \
 #     <profile.yaml> <tree.json> [labels.json]
+#   bundle exec ruby tools/runners/runner_gem.rb --manifest-jsonld \
+#     <profile.yaml> <tree.json> [labels.json]
 #   bundle exec ruby tools/runners/runner_gem.rb --lint-document <tree.json>
 #   bundle exec ruby tools/runners/runner_gem.rb --label-report \
 #     <profile.yaml> <tree.json> [labels.json]
@@ -20,6 +22,15 @@
 # (assignment, reference, hierarchical, sequence_value, position,
 # labeller_id, anchor) keyed by element id in document order — the
 # record the core's `manifest` bin prints.
+#
+# With --manifest-jsonld it writes the JSON-LD label manifest
+# (kaleidl-label-manifest-jsonld/1, docs/jsonld.md) instead:
+# `Kaleidl::Runtime::Engine#manifest_jsonld_json` — the `LabelManifest`
+# envelope (`@context`, `@type`, `schema`, `labels`) with one
+# `ElementLabel` per manifest entry, in document order, pretty-printed
+# with a trailing newline; the fixtures
+# `vectors/expected/*-manifest-jsonld.json` are the exact output the
+# conformance kit compares.
 #
 # With --lint-document it writes the document-lint findings array
 # (kaleidl/kaleidl-rs#136) of the document — no profile is loaded:
@@ -42,12 +53,14 @@ require_relative "manifest"
 
 USAGE = <<~TEXT
   usage: runner_gem.rb [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+         runner_gem.rb --manifest-jsonld <profile.yaml> <tree.json> [labels.json]
          runner_gem.rb --lint-document <tree.json>
          runner_gem.rb --label-report <profile.yaml> <tree.json> [labels.json]
 TEXT
 
 args = ARGV.dup
 manifest = !args.delete("--manifest").nil?
+manifest_jsonld = !args.delete("--manifest-jsonld").nil?
 relabel = !args.delete("--relabel").nil?
 lint_document = !args.delete("--lint-document").nil?
 label_report = !args.delete("--label-report").nil?
@@ -127,10 +140,12 @@ if label_report
   exit 0
 end
 
-labels = Kaleidl::Runtime::Engine.new(profile, labels: catalog)
-  .label(root).labels_by_element_id
+engine = Kaleidl::Runtime::Engine.new(profile, labels: catalog)
+labels = engine.label(root).labels_by_element_id
 
-if manifest
+if manifest_jsonld
+  $stdout.write(engine.manifest_jsonld_json)
+elsif manifest
   $stdout.write(JSON.generate(RunnerManifest.build(root, labels)))
 else
   out = labels.transform_values do |label|

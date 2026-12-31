@@ -5,6 +5,8 @@
  *   node --experimental-strip-types --import tsx \
  *     tools/runners/runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
  *   node --experimental-strip-types --import tsx \
+ *     tools/runners/runner_ts.mts --manifest-jsonld <profile.yaml> <tree.json> [labels.json]
+ *   node --experimental-strip-types --import tsx \
  *     tools/runners/runner_ts.mts --lint-document <tree.json>
  *   node --experimental-strip-types --import tsx \
  *     tools/runners/runner_ts.mts --label-report <profile.yaml> <tree.json> [labels.json]
@@ -24,6 +26,14 @@
  * labeller_id, anchor) keyed by element id in document order —
  * `Result.manifestJson()`, the same text the core's `manifest` bin
  * prints.
+ *
+ * With --manifest-jsonld it writes the JSON-LD label manifest
+ * (kaleidl-label-manifest-jsonld/1, docs/jsonld.md) instead:
+ * `Result.manifestJsonLdJson()` — the `LabelManifest` envelope
+ * (`@context`, `@type`, `schema`, `labels`) with one `ElementLabel` per
+ * manifest entry, in document order, pretty-printed with a trailing
+ * newline; the fixtures `vectors/expected/*-manifest-jsonld.json` are
+ * the exact output the conformance kit compares.
  *
  * With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
  * the tree is labeled, the fuzzer's deterministic edit is applied (the
@@ -66,12 +76,20 @@ if (!tsDir) {
 }
 const args = process.argv.slice(2);
 const manifest = args.includes("--manifest");
+const manifestJsonld = args.includes("--manifest-jsonld");
 const relabel = args.includes("--relabel");
 const lintDocumentMode = args.includes("--lint-document");
 const labelReportMode = args.includes("--label-report");
-const FLAGS = ["--manifest", "--relabel", "--lint-document", "--label-report"];
+const FLAGS = [
+  "--manifest",
+  "--manifest-jsonld",
+  "--relabel",
+  "--lint-document",
+  "--label-report",
+];
 const usage =
   "usage: runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]\n" +
+  "       runner_ts.mts --manifest-jsonld <profile.yaml> <tree.json> [labels.json]\n" +
   "       runner_ts.mts --lint-document <tree.json>\n" +
   "       runner_ts.mts --label-report <profile.yaml> <tree.json> [labels.json]";
 const positional = args.filter((a) => !FLAGS.includes(a));
@@ -161,7 +179,9 @@ if (lintDocumentMode) {
       engine.relabel(path, build(replacement));
     }
 
-    if (manifest) {
+    if (manifestJsonld) {
+      process.stdout.write(engine.result.manifestJsonLdJson());
+    } else if (manifest) {
       process.stdout.write(engine.result.manifestJson());
     } else {
       const out: Record<string, { assignment: string; reference: string }> = {};

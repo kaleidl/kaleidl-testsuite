@@ -4,9 +4,9 @@
 in one command, prints a machine-readable result, and can write the
 deterministic SVG badge (kaleidl/kaleidl-testsuite#122, #123). It
 answers one question — does this implementation reproduce every expected
-labels map, every expected label manifest, every expected anchors map,
-the document-lint findings and the label report of this snapshot
-exactly? — and nothing else.
+labels map, every expected label manifest, every expected JSON-LD label
+manifest, every expected anchors map, the document-lint findings and the
+label report of this snapshot exactly? — and nothing else.
 
 ## What conformance means
 
@@ -20,6 +20,15 @@ Conformance is **exact parity on every vector**:
   `position`, `labeller_id`, and the optional `anchor` — a runtime that
   predates anchors omits it, which compares equal to null) in document
   order;
+- every expected JSON-LD label manifest (`*-manifest-jsonld.json`,
+  `kaleidl-label-manifest-jsonld/1`, kaleidl/kaleidl-testsuite#151,
+  kaleidl/kaleidl-testsuite#163): the JSON-LD envelope from the runner's
+  `--manifest-jsonld` mode equals the committed fixture — exact JSON
+  equality with key order significant (the format fixes its member order
+  for byte-for-byte parity); today the `golden-tree` and `anchors-tree`
+  runs. The fixtures are the deterministic projections of the manifest
+  maps (`docs/jsonld.md`), so a runtime that reproduces the manifest
+  reproduces them;
 - every expected anchors map (`*-anchors.json`, kaleidl/kaleidl-rs#136):
   the elements assigned a non-empty anchor, `{ "<id>": "<anchor>" }` in
   document order — derived from the runtime's `--manifest` output's
@@ -64,22 +73,30 @@ through its sibling labels map; the document-lint document is
 `<expected-stem>-tree.json`; a label report's document is
 `<stem>-tree.json` or, with the `-report` suffix stripped,
 `<base>-tree.json`; a label report's profile is
-the `<base>_label_style.lml`). A vector whose profile and document
-cannot be resolved is a suite error (exit 2), never silently skipped.
+the `<base>_label_style.lml`). Every `*-manifest-jsonld.json` fixture
+is discovered by its path and name, resolving its profile, document and
+catalog through the sibling `<base>-labels.json` map (the matrix's
+`JSONLD` table for the corpus); the JSON-LD fixtures are the two
+`docs/jsonld.md` projections of the manifest maps. A vector whose
+profile and document cannot be resolved is a suite error (exit 2), never
+silently skipped.
 
 All six built-in runtimes check every vector, including the
 engine-feature vectors (kaleidl/kaleidl-rs#136) and the LML-module
 vector: their engines expose anchors, document lint
-(`lint_document` / `lintDocument`) and error-tolerant labeling
-(`label_report` / `labelReport`), and their runners implement
-`--lint-document` and `--label-report`. The wasm adapter checks the
-engine-feature vectors through the wasm package's `lint_document_json`
-and `label_report_json` exports (kaleidl/kaleidl-rs#148, at the pinned
-core revision) with its manifest carrying the `anchor` member, and
-loads the LML-module vector through the package's
-`compile_profile_with_imports` export (kaleidl/kaleidl-rs#154): the
-runner reads the module directory's `.lml` files into an in-memory map
-keyed by POSIX paths relative to that directory and compiles the
+(`lint_document` / `lintDocument`), error-tolerant labeling
+(`label_report` / `labelReport`) and the JSON-LD label manifest
+(`manifest_jsonld` / `manifestJsonLd`), and their runners implement
+`--lint-document`, `--label-report` and `--manifest-jsonld`. The wasm
+adapter checks the engine-feature vectors through the wasm package's
+`lint_document_json` and `label_report_json` exports
+(kaleidl/kaleidl-rs#148, at the pinned core revision) with its manifest
+carrying the `anchor` member, checks the JSON-LD label manifest through
+the package's `manifest_jsonld` / `manifest_jsonld_compiled` exports
+(kaleidl/kaleidl-rs#161), and loads the LML-module vector through the
+package's `compile_profile_with_imports` export (kaleidl/kaleidl-rs#154):
+the runner reads the module directory's `.lml` files into an in-memory
+map keyed by POSIX paths relative to that directory and compiles the
 importing file. No built-in runtime skips a vector. A custom runner can
 still declare a mode unsupported at run time by exiting 3 with the
 reason on stderr; the kit then records that vector under `skipped`
@@ -117,7 +134,7 @@ or the environment variable.
 
 | `--runtime` | Implementation | Checkout (default / env) | Runner |
 | --- | --- | --- | --- |
-| `rs` | Rust core, conformance reference (kaleidl-rs) | `../kaleidl-rs` / `KALEIDL_RS_DIR` | `target/release/gen_vectors` and `manifest` bins; the `kaleidl` CLI for `lint-document`; the `tools/core_probe.py` probe (compiled against the core) for `label_report` |
+| `rs` | Rust core, conformance reference (kaleidl-rs) | `../kaleidl-rs` / `KALEIDL_RS_DIR` | `target/release/gen_vectors` and `manifest` bins; the `kaleidl` CLI for `lint-document` and `manifest --format jsonld`; the `tools/core_probe.py` probe (compiled against the core) for `label_report` |
 | `py` | Python port (kaleidl-py) | `../kaleidl-py` / `KALEIDL_PY_DIR` | `tools/runners/runner_py.py` (the `.venv` python when it imports `kaleidl`, else `python3`) |
 | `ts` | TypeScript port (kaleidl-ts) | `../kaleidl-ts` / `KALEIDL_TS_DIR` | `tools/runners/runner_ts.mts` (Node >= 22 via `tsx`) |
 | `ruby` | Native Ruby runtime (kaleidl-ruby) | `../kaleidl-ruby` / `KALEIDL_RUBY_DIR` | `tools/runners/runner_ruby.rb` (needs the compiled extension in the checkout) |
@@ -166,11 +183,17 @@ An independent implementer supplies a runner command with the same
 interface the bundled runners implement:
 
     <runner> [--manifest] <profile> <document> [catalog]
+    <runner> --manifest-jsonld <profile> <document> [catalog]
     <runner> --lint-document <document>
     <runner> --label-report <profile> <document> [catalog]
 
 - `--manifest` selects the label manifest; without a mode flag, the
   labels map;
+- `--manifest-jsonld` selects the JSON-LD label manifest
+  (`kaleidl-label-manifest-jsonld/1`, `docs/jsonld.md`): the same
+  arguments as `--manifest`, the JSON-LD envelope printed as one JSON
+  object; the kit compares it with the committed fixture — exact JSON
+  equality with key order significant;
 - `--lint-document` selects the document-lint findings (no profile:
   `<document>` is the only argument; the runner prints the findings
   JSON array in order);
@@ -188,7 +211,10 @@ interface the bundled runners implement:
   "reference", "hierarchical", "sequence_value", "position",
   "labeller_id", "anchor"? } }` (see
   [`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md)); `anchor` is optional
-  in the record — absent compares equal to null;
+  in the record — absent compares equal to null; with
+  `--manifest-jsonld`, the envelope `{ "@context", "@type": "LabelManifest",
+  "schema", "labels": [ { "@type": "ElementLabel", "element", ... } ] }`
+  in the format's fixed key order (`docs/jsonld.md`);
 - a runner that does not implement a mode exits **3** with the reason on
   stderr; the kit records that vector under `skipped` (with the
   reason) instead of failing;
@@ -204,7 +230,7 @@ Run the kit from this repository's checkout, or point `--suite-dir` at
 your vendored `vectors/` suite root. `--runtime` is any name for your
 implementation; it is reported verbatim in `runtime.name`.
 
-A minimal Python runner (labels and manifest):
+A minimal Python runner (labels, manifest and JSON-LD manifest):
 
 ```python
 #!/usr/bin/env python3
@@ -212,13 +238,16 @@ import json, sys
 
 args = sys.argv[1:]
 manifest = "--manifest" in args
-args = [a for a in args if a != "--manifest"]
+manifest_jsonld = "--manifest-jsonld" in args
+args = [a for a in args if a not in ("--manifest", "--manifest-jsonld")]
 profile, document = args[0], args[1]
 catalog = args[2] if len(args) > 2 else None
 engine = MyEngine(profile, catalog)          # loads the LML profile
 tree = json.load(open(document))
 result = engine.label(tree["root"])
-if manifest:
+if manifest_jsonld:
+    print(json.dumps(result.manifest_jsonld()))   # kaleidl-label-manifest-jsonld/1
+elif manifest:
     print(json.dumps(result.manifest()))
 else:
     print(json.dumps(result.labels_by_element_id()))
@@ -232,10 +261,19 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
 {
   "schema": "kaleidl-conformance/1",
   "suite_version": "0.1.14",
-  "runtime": { "name": "rs", "version": "0.1.30" },
+  "runtime": { "name": "rs", "version": "0.1.31" },
   "conformant": true,
-  "checked": { "profiles": 61, "documents": 68, "expected": 73 },
-  "failures": []
+  "checked": { "profiles": 61, "documents": 68, "expected": 75 },
+  "failures": [],
+  "jsonld": {
+    "checked": 2,
+    "skipped": 0,
+    "failures": 0,
+    "runs": [
+      { "vector": "vectors/expected/anchors-tree-manifest-jsonld.json", "status": "identical" },
+      { "vector": "vectors/expected/golden-tree-manifest-jsonld.json", "status": "identical" }
+    ]
+  }
 }
 ```
 
@@ -246,9 +284,16 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
 - `checked` — what was compared: distinct profile files (`profiles`),
   distinct document files (`documents`), and expected artifacts checked
   (`expected` — expected labels maps, expected label manifests, expected
-  anchors maps, expected document-lint findings and expected label
-  reports).
+  JSON-LD label manifests, expected anchors maps, expected document-lint
+  findings and expected label reports).
   Vectors reported under `skipped` are not counted.
+- `jsonld` — the JSON-LD label manifest checks (`vectors/expected/*-manifest-jsonld.json`):
+  `checked` fixtures compared, `skipped` fixtures whose runner exited 3
+  for `--manifest-jsonld` (also listed under `skipped`), `failures` the
+  failure entries those checks produced, and `runs` one entry per
+  fixture (`{ "vector", "status" }` with `status` `identical`, `differs`
+  or `skipped`). Optional in the schema (results of earlier kit versions
+  predate it).
 - `failures` — one entry per difference:
 
   ```json
@@ -271,10 +316,15 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
     order differs from document order (`element` is the first element
     whose relative position differs; `expected` and `actual` are its
     0-based positions among the manifest's entries); `anchor` in an
-    anchors map; `code`, `severity`, `element` or `message` in a
-    document-lint finding; `element`, `code` or `message` in a label
-    report error, or `labels` / `anchors` / `errors` for a report
-    member; null for a missing or unexpected element or record.
+    anchors map; in a JSON-LD label manifest a missing or unexpected
+    envelope or `ElementLabel` member, that member's name when its value
+    differs, or `order` when an object's members are in a different key
+    order (`expected` and `actual` are the two key lists; the format's
+    key order is significant); `code`, `severity`, `element` or
+    `message` in a document-lint finding; `element`, `code` or
+    `message` in a label report error, or `labels` / `anchors` /
+    `errors` for a report member; null for a missing or unexpected
+    element or record.
   - `expected` / `actual` — the values; for a runner failure `expected`
     is null and `actual` the runner's error text (its last stderr lines).
 - `skipped` — optional; present only when a vector could not be loaded
@@ -314,11 +364,16 @@ badge (well-formed, deterministic, the color switch, escaping). It also
 covers the kaleidl/kaleidl-rs#136 vectors — the anchors map derived
 from the manifest, the document-lint findings, the label report, a
 runner exiting 3 for an unsupported mode (recorded under `skipped`) and
-the comparison failures of each — and the adapter gates: no built-in
-adapter skips any vector, the wasm adapter's LML-module coverage
-included. When the
-kaleidl-rs release bins are available (`KALEIDL_RS_DIR` or the sibling
-checkout) it also runs the real vector suite through the reference core.
+the comparison failures of each — the JSON-LD label manifest check
+(kaleidl/kaleidl-testsuite#163): the stub runner via `--runner-command`
+against the fixtures, exact JSON equality with key order significant
+(reordered envelope, entry and label-list members reported as failures),
+and a runner exiting 3 for `--manifest-jsonld` recorded under `skipped`
+(not failed) with the `jsonld` section's `skipped` count — and the
+adapter gates: no built-in adapter skips any vector, the wasm adapter's
+LML-module coverage included. When the kaleidl-rs release bins are
+available (`KALEIDL_RS_DIR` or the sibling checkout) it also runs the
+real vector suite through the reference core.
 
 `.github/workflows/conformance-kit.yml` runs the self-test and the kit
 against all six runtimes — the reference core (`rs`), its wasm package
@@ -350,14 +405,16 @@ its job.
 - **Engine-feature vectors on the built-in runtimes.** The `rs`, `py`,
   `ts`, `ruby`, `pure` and `wasm` adapters check the anchors-tree
   manifest (expected anchors non-null), the anchors map, the
-  document-lint findings and the label report; the wasm runner calls
-  the package's `lint_document_json` and `label_report_json` exports
-  (kaleidl/kaleidl-rs#148) and exits 3 if a package predates them. It
+  document-lint findings, the label report and the JSON-LD label
+  manifests; the wasm runner calls the package's `lint_document_json`
+  and `label_report_json` exports (kaleidl/kaleidl-rs#148) and its
+  `manifest_jsonld` / `manifest_jsonld_compiled` exports
+  (kaleidl/kaleidl-rs#161), and exits 3 if a package predates them. It
   loads LML modules through `compile_profile_with_imports`
   (kaleidl/kaleidl-rs#154) and exits 3 if a package predates that; no
   built-in adapter skips a vector. A
-  runtime's `--lint-document` and `--label-report` modes (or exit 3 for
-  unsupported) are documented in
+  runtime's `--lint-document`, `--label-report` and `--manifest-jsonld`
+  modes (or exit 3 for unsupported) are documented in
   [`tools/runners/README.md`](../tools/runners/README.md).
 - **No CLDR data, no `cldr-plurals-tree`.** That vector's plural
   selectors read `RHOELLA_CLDR_DATA`; without the package the runtime

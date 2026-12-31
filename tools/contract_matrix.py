@@ -15,7 +15,11 @@ the live conformance status) and writes the result as JSON:
 * the anchors map derived from the core's manifest (kaleidl/kaleidl-rs#136),
   the document-lint findings from the core CLI's `lint-document`, and
   the label report from the core's `label_report` API (through
-  `tools/core_probe.py`) — each compared against its expected file.
+  `tools/core_probe.py`) — each compared against its expected file;
+* the JSON-LD label manifest fixtures (kaleidl-label-manifest-jsonld/1,
+  docs/jsonld.md): the core CLI's `manifest --format jsonld` output
+  equals the committed `*-manifest-jsonld.json` fixture byte for byte
+  (key order included).
 
     python3 tools/contract_matrix.py --core <kaleidl-rs checkout> \
         [--json <out.json>]
@@ -188,6 +192,15 @@ ANCHORS = [
 MANIFESTS = [
     ("iso_iec_label_style.lml", "golden-tree.json", "golden-tree-manifest.json"),
     ("anchors_label_style.lml", "anchors-tree.json", "anchors-tree-manifest.json"),
+]
+
+# The JSON-LD label manifest projection (kaleidl-label-manifest-jsonld/1,
+# docs/jsonld.md): (profile, document, expected JSON-LD fixture). Every
+# manifest vector has a `<name>-manifest-jsonld.json` projection generated
+# from it by tools/build_jsonld_manifest.py.
+JSONLD = [
+    (profile, document, expected.replace("-manifest.json", "-manifest-jsonld.json"))
+    for profile, document, expected in MANIFESTS
 ]
 
 # Document lint (kaleidl/kaleidl-rs#136): (document, expected findings).
@@ -453,6 +466,30 @@ def main() -> int:
             failures.append(f"manifest {expected}: differs")
     report["manifest"] = {"status": manifest_status}
     print(f"manifest: {manifest_status}")
+
+    # The JSON-LD label manifests (kaleidl-label-manifest-jsonld/1,
+    # docs/jsonld.md): the core CLI's `manifest --format jsonld` output
+    # equals the committed fixture byte for byte — the format's key order
+    # is significant, so this is an exact text comparison.
+    jsonld_status = "identical"
+    for profile, document, expected in JSONLD:
+        result = run([
+            str(bins / "kaleidl"),
+            "manifest",
+            "--format",
+            "jsonld",
+            str(VECTORS / "profiles" / profile),
+            str(VECTORS / "documents" / document),
+        ])
+        want = (VECTORS / "expected" / expected).read_bytes()
+        if result.returncode != 0:
+            jsonld_status = "differs"
+            failures.append(f"jsonld {expected}: {result.stderr.strip()[:200]}")
+        elif result.stdout.encode("utf-8") != want:
+            jsonld_status = "differs"
+            failures.append(f"jsonld {expected}: differs from the fixture")
+    report["jsonld"] = {"status": jsonld_status}
+    print(f"jsonld: {jsonld_status}")
 
     # The anchors maps (kaleidl/kaleidl-rs#136): the non-null `anchor`
     # members of the core manifest, in document order, equal the
