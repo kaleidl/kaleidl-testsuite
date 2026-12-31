@@ -52,6 +52,36 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   `modes.flavors` to the `kaleidl-fuzz-status/1` JSON. The nightly
   `fuzz` workflow runs a 36-case flavor sweep (`flavors`/`flavor_cases`
   dispatch inputs) and README documents the mode.
+- Differential fuzzing of the error-tolerant label report and the
+  document lint (`tools/fuzz.sh --label-report`, `--lint-document`,
+  kaleidl/kaleidl-testsuite#142): `tools/fuzz_faults.py faults` applies
+  deterministic document faults to a generated tree — a duplicate
+  element id, missing ids (an absent `id` key and an empty id), a self
+  target, a dangling target and a valid target that must report nothing
+  — and every runtime's runner lints the faulted tree through its
+  `--lint-document` mode (the core through its `kaleidl lint-document
+  --format json` CLI); the findings arrays — codes, severities, element
+  ids, messages and order — are compared identically across all rows.
+  `tools/fuzz_faults.py report` writes the `%target` report case:
+  `profile-target.yaml` (the generated profile with an anchor on every
+  labeller plus `%target` / `see %target` reference labellers and the
+  `ref-%target_h` / `target-%n` anchors) and `tree-target.json` (the
+  un-faulted generated tree with a target element, a resolving forward
+  reference, a reference with no target and one naming an unknown target
+  id), and every runner's `--label-report` output is compared across
+  rows over that case and over the generated profile + faulted tree (the
+  core through the `tools/core_probe.py` probe, the wasm row included; a
+  runner answering exit 3 for the mode — a `kaleidl-wasm` package
+  predating kaleidl/kaleidl-rs#148 — is skipped with its reason for the
+  rest of the pass). The fuzzer checks the passes' invariants (every
+  lint rule's finding on the faulted tree; the `%target` report's
+  `labels`, `anchors` and `errors` all non-empty), saves divergences
+  under `fuzz-failures/<seed>/` with the faulted tree and the `%target`
+  case, adds `modes.lint_document` and `modes.label_report` to the
+  `--report` JSON, rejects both passes with `--flavors` (they need the
+  synthetic generator), `--manifest`/`--relabel`/`--modules` and each
+  other, and the nightly `fuzz` workflow runs both passes
+  (`lint_document`, `label_report` dispatch inputs).
 
 ### Changed
 
