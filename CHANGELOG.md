@@ -37,6 +37,14 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   into the matrix. `tools/validate_schemas.rb` validates the convention
   trees and expected maps as well (`**` globs for `documents/` and
   `expected/`).
+- The label manifest's optional `anchor` member (kaleidl/kaleidl-rs#136):
+  `vectors/expected/golden-tree-manifest.json` is regenerated from the
+  core main (581c994), so every entry carries `"anchor": null` after
+  `labeller_id`; `schemas/manifest.schema.json` allows the optional
+  string-or-null member; `tools/conformance.py` compares it in
+  `MANIFEST_FIELDS`; and `tools/contract_matrix.py` compares the manifest
+  field by field with an absent `anchor` equal to null, so a core or
+  runtime that predates the member still passes.
 
 ## [0.1.10] - 2026-12-29
 

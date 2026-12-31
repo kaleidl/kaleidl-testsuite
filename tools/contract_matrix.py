@@ -87,6 +87,37 @@ CONVENTIONS = [
 VECTOR_RUNS = GOLDEN + [(profile, document, expected, None)
                         for profile, document, expected in CONVENTIONS]
 
+# The members of a label manifest entry (kaleidl/kaleidl-rs#85, #136).
+# `anchor` is optional: the reference core emits it (null when the
+# labeller declares no anchor pattern); a core that predates anchors
+# omits the member, which compares equal to null through `.get`.
+MANIFEST_FIELDS = (
+    "assignment",
+    "reference",
+    "hierarchical",
+    "sequence_value",
+    "position",
+    "labeller_id",
+    "anchor",
+)
+
+
+def manifest_matches(expected: dict, actual: dict) -> bool:
+    """Whether a runtime's manifest reproduces the expected one: the same
+    element ids in document order, the same value for every manifest
+    field (an absent optional member equals null), and no other member."""
+    if list(expected) != list(actual):
+        return False
+    for element_id, expected_entry in expected.items():
+        actual_entry = actual[element_id]
+        if not isinstance(expected_entry, dict) or not isinstance(actual_entry, dict):
+            return False
+        if any(expected_entry.get(field) != actual_entry.get(field) for field in MANIFEST_FIELDS):
+            return False
+        if any(field not in expected_entry for field in actual_entry):
+            return False
+    return True
+
 
 def run(argv: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(argv, capture_output=True, text=True)
@@ -262,20 +293,32 @@ def main() -> int:
     report["coverage"] = coverage
     print(f"coverage: {coverage['profiles']} profiles, {coverage['status']}")
 
-    # The label manifest of the golden tree.
-    with tempfile.TemporaryDirectory() as scratch:
-        out = Path(scratch) / "golden-tree-manifest.json"
-        result = run([
-            str(bins / "manifest"),
-            str(VECTORS / "profiles" / "iso_iec_label_style.lml"),
-            str(VECTORS / "documents" / "golden-tree.json"),
-        ])
-        want = (VECTORS / "expected" / "golden-tree-manifest.json").read_bytes()
-        manifest_status = "identical" if result.returncode == 0 and result.stdout.encode() == want else "differs"
-        if manifest_status != "identical":
-            failures.append("manifest: differs")
-        report["manifest"] = {"status": manifest_status}
-        print(f"manifest: {manifest_status}")
+    # The label manifest of the golden tree: the element order and every
+    # manifest member, compared field by field (see manifest_matches —
+    # an absent optional `anchor` equals null).
+    result = run([
+        str(bins / "manifest"),
+        str(VECTORS / "profiles" / "iso_iec_label_style.lml"),
+        str(VECTORS / "documents" / "golden-tree.json"),
+    ])
+    want = json.loads(
+        (VECTORS / "expected" / "golden-tree-manifest.json").read_text(encoding="utf-8")
+    )
+    manifest_status = "identical"
+    if result.returncode != 0:
+        manifest_status = "differs"
+    else:
+        try:
+            actual = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            manifest_status = "differs"
+        else:
+            if not isinstance(actual, dict) or not manifest_matches(want, actual):
+                manifest_status = "differs"
+    if manifest_status != "identical":
+        failures.append("manifest: differs")
+    report["manifest"] = {"status": manifest_status}
+    print(f"manifest: {manifest_status}")
 
     # The ISA-spelling profile: the golden tree labels identical.
     with tempfile.TemporaryDirectory() as scratch:

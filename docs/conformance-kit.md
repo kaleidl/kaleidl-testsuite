@@ -16,7 +16,9 @@ Conformance is **exact parity on every vector**:
   equal the committed map, with no missing and no extra elements;
 - every expected label manifest (`*-manifest.json`): the full record per
   element (`assignment`, `reference`, `hierarchical`, `sequence_value`,
-  `position`, `labeller_id`) in document order;
+  `position`, `labeller_id`, and the optional `anchor` — a runtime that
+  predates anchors omits it, which compares equal to null) in document
+  order;
 - the profile is handed over as its **LML realization** (`*.lml`) — the
   single source of truth ([`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md))
   — with the host label catalog (`labels-fr.json`,
@@ -123,7 +125,9 @@ interface the bundled runners implement:
   map `{ "<id>": { "assignment": ..., "reference": ... } }` or, with
   `--manifest`, the ordered manifest `{ "<id>": { "assignment",
   "reference", "hierarchical", "sequence_value", "position",
-  "labeller_id" } }` (see [`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md));
+  "labeller_id", "anchor"? } }` (see
+  [`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md)); `anchor` is optional
+  in the record — absent compares equal to null;
 - the working directory is `--runner-dir` (default: the current
   directory).
 

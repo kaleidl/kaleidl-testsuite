@@ -86,6 +86,10 @@ MANIFEST_FIELDS = (
     "sequence_value",
     "position",
     "labeller_id",
+    # Optional in the record (kaleidl/kaleidl-rs#136): the reference core
+    # emits it (null when the labeller declares no anchor pattern); an
+    # older runtime omits it. Compared with .get, so absent == null.
+    "anchor",
 )
 BUILTIN_RUNTIMES = ("rs", "py", "ts", "ruby", "pure", "wasm")
 RUNTIME_ALIASES = {"gem": "pure"}
@@ -404,6 +408,9 @@ def compare_manifest(vector: str, expected: dict, actual: dict) -> list[dict]:
             act = actual_entry.get(field_name)
             if exp != act:
                 failures.append(_failure(vector, element_id, field_name, exp, act))
+        # A member beyond the manifest fields (or one the expected entry
+        # does not carry) is drift. An absent `anchor` is not: the field
+        # loop above already compared it as null.
         for field_name in sorted(actual_entry):
             if field_name not in expected_entry:
                 failures.append(_failure(vector, element_id, field_name, None, actual_entry[field_name]))
