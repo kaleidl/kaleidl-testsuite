@@ -45,6 +45,8 @@ jobs:
         run: python3 tools/build_flavors_json.py --check
       - name: Check the JSON-LD label manifest fixtures are up to date
         run: python3 tools/build_jsonld_manifest.py --check
+      - name: Check the schema catalogue (schemas/index.json) is up to date
+        run: python3 tools/build_schemas_index.py --check
       - name: Check the real-standards corpus against the published numbering
         run: bundle exec ruby tools/check_real_corpus.rb
 
