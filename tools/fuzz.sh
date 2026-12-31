@@ -97,8 +97,11 @@
 # runtime loads child.lml instead of profile.yaml. The core's
 # gen_vectors on the flat profile is the oracle: the composed module must
 # label the tree exactly as the profile it was composed from. The wasm
-# row is skipped (it takes profile text, and imports resolve from the
-# filesystem). Combines only with the case-variant flags.
+# row reads the module directory's `.lml` files into an in-memory map
+# and compiles the child through the package's
+# `compile_profile_with_imports` (kaleidl/kaleidl-rs#154), so it runs
+# the module pass like every other row. Combines only with the
+# case-variant flags.
 #
 # --flavors swaps the synthetic generator for the flavor corpus
 # (kaleidl/kaleidl-testsuite#134): tools/gen_flavor_fuzz_case.py draws
@@ -312,9 +315,6 @@ if [ ! -f "$WASM_PKG/kaleidl_wasm.js" ] || [ ! -f "$WASM_PKG/kaleidl_wasm_bg.was
   SKIP_WASM="no wasm pkg at $WASM_PKG (build kaleidl-rs wasm/pkg, or set KALEIDL_WASM_PKG)"
 elif ! have node; then
   SKIP_WASM="node not on PATH"
-fi
-if [ "$MODULES" -eq 1 ]; then
-  SKIP_WASM="modules resolve imports from the filesystem; the wasm row loads profile text"
 fi
 
 # The core's bins: built once, used per case. Everything else is taken

@@ -53,8 +53,14 @@ calls the wasm package's `lint_document_json` and `label_report_json`
 exports (kaleidl/kaleidl-rs#148) and exits 3 when a package predates
 them; the pinned core revision exports both, so the kit checks the
 anchors-tree manifest and anchors map, the document-lint findings and
-the label report on wasm too (only the LML-module vector is skipped —
-the wasm profile loader takes profile text). The reference `rs` adapter
+the label report on wasm too. For an LML module profile, `runner_wasm.mjs`
+reads the profile directory's `.lml` files into an in-memory files map
+(POSIX paths relative to that directory) and compiles the importing file
+with the package's `compile_profile_with_imports` (kaleidl/kaleidl-rs#154),
+then runs the mode from the compiled envelope (`label_compiled`,
+`manifest_compiled`, `label_report_json`, `Session`); a package that
+predates the export exits 3 with the reason. No bundled runner skips a
+vector. The reference `rs` adapter
 lives in `tools/conformance.py` (core bins, the `kaleidl` CLI
 `lint-document`, and the `tools/core_probe.py` probe for
 `label_report`).

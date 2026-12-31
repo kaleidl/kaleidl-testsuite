@@ -82,9 +82,34 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   synthetic generator), `--manifest`/`--relabel`/`--modules` and each
   other, and the nightly `fuzz` workflow runs both passes
   (`lint_document`, `label_report` dispatch inputs).
+- The wasm runner loads LML module profiles
+  (kaleidl/kaleidl-testsuite#141, kaleidl/kaleidl-rs#154):
+  `tools/runners/runner_wasm.mjs` reads the profile directory's `.lml`
+  files into an in-memory files map (POSIX paths relative to that
+  directory) and compiles the importing file with the wasm package's
+  `compile_profile_with_imports(profileText, ".", filesJson)`, then runs
+  labels, manifest, label report and relabel from the compiled envelope
+  (`label_compiled`, `manifest_compiled`, `label_report_json`, `Session`);
+  a package predating the export exits 3 with the reason. Non-module
+  profiles keep the direct profile-text path. `tools/fuzz.sh --modules`
+  now includes the wasm row.
 
 ### Changed
 
+- `tools/conformance.py` removes the wasm `unsupported` skip for the
+  LML-module vector: all six built-in runtimes check all 71 expected
+  artifacts (66 labels maps, 2 manifests, the anchors map, the
+  document-lint findings and the label report) with no skips; the wasm
+  runner loads the module through the package's
+  `compile_profile_with_imports`, and `tools/fuzz.sh --modules` runs the
+  wasm row (kaleidl/kaleidl-testsuite#141). `KALEIDL_RS_REF` bumped to
+  `f42a0e8c54a3ae819d3e8d991de54dfafd5cad61` (the merged
+  kaleidl/kaleidl-rs#154 wasm export) in
+  `.github/workflows/contract.yml` and
+  `.github/workflows/conformance-kit.yml`; the self-test asserts no
+  built-in adapter skips a vector, and `docs/conformance-kit.md`,
+  `tools/runners/README.md`, `RUNTIME-CONTRACT.md` and
+  `docs/api-parity.md` document the module support.
 - `tools/conformance.py` removes the pre-#136 `ENGINE_FEATURES_PENDING`
   skip gate from the `py`, `ts`, `ruby` and `pure` adapters: they now
   check all 71 expected artifacts, the anchors-tree manifest and anchors
@@ -94,11 +119,9 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   `.github/workflows/contract.yml` and
   `.github/workflows/conformance-kit.yml`. The wasm adapter's
   `ENGINE_FEATURES_PENDING` gate is removed too, so all six built-in
-  runtimes check all 71 expected artifacts; only
-  `vectors/expected/modules-tree-labels.json` stays under `skipped` for
-  wasm (profile text has no filesystem).
-- The conformance-kit self-tests assert no built-in adapter skips an
-  engine-feature vector and the wasm adapter skips only the LML-module
+  runtimes check all 71 expected artifacts (the LML-module vector
+  included, through the `compile_profile_with_imports` bump above).
+- The conformance-kit self-tests assert no built-in adapter skips a
   vector; `tools/runners/README.md`, `docs/conformance-kit.md` and
   `RUNTIME-CONTRACT.md` document the completed runner modes.
 - `docs/api-parity.md` refreshed for the v0.1.12/v0.1.13 fleet

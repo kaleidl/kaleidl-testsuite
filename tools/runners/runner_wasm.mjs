@@ -37,6 +37,19 @@
  * (`{ labels, anchors, errors }`). A package built before #148 exits 3
  * with the reason, the runner interface's unsupported-mode signal.
  *
+ * LML modules (kaleidl/kaleidl-rs#87, #154): when the profile is a
+ * module (a top-level `import "..."` directive), the runner reads the
+ * `.lml` files under the profile's directory into an in-memory map —
+ * POSIX paths relative to that directory — and compiles the entry with
+ * the package's `compile_profile_with_imports(profileText, ".",
+ * filesJson)`, so a host without a filesystem resolves the imports like
+ * the native runtimes. The compiled envelope then drives every mode:
+ * `label_compiled` / `manifest_compiled` for the label maps and
+ * manifests, `label_report_json` (which accepts the compiled envelope)
+ * for the report, and `Session` for the incremental relabel. A package
+ * built before #154 exits 3 with the reason. Non-module profiles keep
+ * the direct profile-text path.
+ *
  * The CLDR plural selectors: a browser-side core has no filesystem, so
  * the package is installed from memory (kaleidl/kaleidl-rs#102) — when
  * RHOELLA_CLDR_DATA names a rhoella-cldr data directory (tools/fuzz.sh's
@@ -115,6 +128,48 @@ if (lintDocumentMode) {
   const profileText = fs.readFileSync(profilePath, "utf8");
   const labelsText = labelsPath ? fs.readFileSync(labelsPath, "utf8") : null;
 
+  // LML modules (kaleidl/kaleidl-rs#87, #154): a top-level
+  // `import "path"` directive makes the profile a module; the wasm
+  // package resolves the imports from an in-memory files map keyed by
+  // POSIX paths relative to the profile's directory. A package that
+  // predates the export cannot compile a module at all (exit 3, the
+  // runner interface's unsupported-mode signal).
+  const MODULE_IMPORT_RE = /^[ \t]*import[ \t]+["']/m;
+
+  function readLmlFiles(dir, prefix = "") {
+    const files = {};
+    const entries = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        Object.assign(files, readLmlFiles(full, rel));
+      } else if (entry.isFile() && entry.name.endsWith(".lml")) {
+        files[rel] = fs.readFileSync(full, "utf8");
+      }
+    }
+    return files;
+  }
+
+  let compiledText = null;
+  if (MODULE_IMPORT_RE.test(profileText)) {
+    if (typeof pkg.compile_profile_with_imports !== "function") {
+      console.error(
+        "this wasm package does not export compile_profile_with_imports " +
+          "(kaleidl/kaleidl-rs#154): it cannot resolve LML module imports",
+      );
+      process.exit(3);
+    }
+    const profileDir = path.dirname(path.resolve(profilePath));
+    compiledText = pkg.compile_profile_with_imports(
+      profileText,
+      ".",
+      JSON.stringify(readLmlFiles(profileDir)),
+    );
+  }
+
   if (labelReportMode) {
     if (typeof pkg.label_report_json !== "function") {
       console.error(
@@ -122,7 +177,11 @@ if (lintDocumentMode) {
       );
       process.exit(3);
     }
-    process.stdout.write(pkg.label_report_json(profileText, documentText, labelsText));
+    // label_report_json accepts the compiled envelope beside LML/YAML.
+    const profileSource = compiledText ?? profileText;
+    process.stdout.write(
+      pkg.label_report_json(profileSource, documentText, labelsText),
+    );
   } else {
     // The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the root's
     // first child (or the root when it has none) with one appended copy of
@@ -145,7 +204,8 @@ if (lintDocumentMode) {
 
     let out;
     if (relabel) {
-      const session = new pkg.Session(pkg.compile_profile(profileText), documentText, labelsText);
+      const compiled = compiledText ?? pkg.compile_profile(profileText);
+      const session = new pkg.Session(compiled, documentText, labelsText);
       const { path, replacement } = fuzzEdit(JSON.parse(documentText).root);
       const manifestText = session.relabel(
         Uint32Array.from(path),
@@ -160,6 +220,10 @@ if (lintDocumentMode) {
         }
         out = JSON.stringify(map);
       }
+    } else if (compiledText !== null) {
+      out = manifest
+        ? pkg.manifest_compiled(compiledText, documentText, labelsText)
+        : pkg.label_compiled(compiledText, documentText, labelsText);
     } else {
       out = manifest
         ? pkg.manifest(profileText, documentText, labelsText)

@@ -53,10 +53,13 @@ maps under `vectors/expected/` discovered by their path and name
 `vectors/profiles/<dir>/<name>_label_style.lml`). The anchors,
 document-lint and label-report vectors (kaleidl/kaleidl-rs#136) come
 from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables and
-are checked by all six built-in runtimes. The wasm adapter skips only
-the LML-module vector (profile text resolves no filesystem imports);
-kaleidl/kaleidl-rs#148 exports `lint_document_json` and
-`label_report_json` from the wasm crate at the pinned core revision.
+are checked by all six built-in runtimes. The wasm adapter loads the
+LML-module vector through the wasm package's
+`compile_profile_with_imports` (kaleidl/kaleidl-rs#154; the runner
+hands it the module directory's `.lml` files as an in-memory map) and
+the engine-feature vectors through `lint_document_json` and
+`label_report_json` (kaleidl/kaleidl-rs#148), so every built-in
+runtime checks every vector with no skips.
 
 The result JSON is written to stdout always (and to `--json-out` when
 given); progress and skip notices go to stderr. No timestamps: the same
@@ -129,8 +132,6 @@ EXTRA_VECTORS = [
 
 _LABELS_NAME = re.compile(r"^(?P<base>.+)-labels(?:-(?P<lang>[A-Za-z0-9]+))?$")
 _ANCHORS_NAME = re.compile(r"^(?P<base>.+)-anchors$")
-
-MODULE_IMPORT_RE = re.compile(r'^\s*import\s+["\']')
 
 
 class SuiteError(Exception):
@@ -555,18 +556,6 @@ def load_expected(cases: CaseSet) -> dict[str, dict | list]:
             raise SuiteError(f"expected map {case.vector} is not a JSON object")
         loaded[case.vector] = parsed
     return loaded
-
-
-def requires_module_loader(case: Case) -> bool:
-    """Whether the profile is an LML module (`import "..."` at top level)."""
-    profile = getattr(case, "profile", None)
-    if profile is None:
-        return False
-    try:
-        text = profile.read_text(encoding="utf-8")
-    except OSError:
-        return False
-    return any(MODULE_IMPORT_RE.match(line) for line in text.splitlines())
 
 
 # --------------------------------------------------------------------------
@@ -1186,16 +1175,6 @@ def _wasm_runtime(suite_dir: Path) -> RuntimeAdapter:
             state["version"] = version
         return state
 
-    # The wasm profile loader takes profile text; only the LML-module
-    # vector (filesystem imports) is skipped.
-    def unsupported(case: Case, mode: str, expected: object) -> str | None:
-        if mode in ("labels", "manifest", "label-report") and requires_module_loader(case):
-            return (
-                "the wasm runner takes profile text; LML module imports resolve from "
-                "the filesystem (tools/fuzz.sh skips the wasm row for --modules)"
-            )
-        return None
-
     return RuntimeAdapter(
         name="wasm",
         available=lambda: probe().get("reason"),
@@ -1205,7 +1184,6 @@ def _wasm_runtime(suite_dir: Path) -> RuntimeAdapter:
             cwd=suite_dir,
             env_builder=wasm_env,
         ),
-        unsupported=unsupported,
     )
 
 

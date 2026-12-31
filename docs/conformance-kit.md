@@ -64,18 +64,23 @@ documents are `<expected-stem>-tree.json`; a label report's profile is
 the `<base>_label_style.lml`). A vector whose profile and document
 cannot be resolved is a suite error (exit 2), never silently skipped.
 
-All six built-in runtimes check every engine-feature vector
-(kaleidl/kaleidl-rs#136): their engines expose anchors, document lint
+All six built-in runtimes check every vector, including the
+engine-feature vectors (kaleidl/kaleidl-rs#136) and the LML-module
+vector: their engines expose anchors, document lint
 (`lint_document` / `lintDocument`) and error-tolerant labeling
 (`label_report` / `labelReport`), and their runners implement
-`--lint-document` and `--label-report`. The wasm adapter checks them
-through the wasm package's `lint_document_json` and `label_report_json`
-exports (kaleidl/kaleidl-rs#148, at the pinned core revision) and its
-manifest carries the `anchor` member; only the LML-module vector is
-skipped for wasm (profile text has no filesystem), recorded under
-`skipped` with the reason. A custom runner can declare a mode
-unsupported at run time by exiting 3 with the reason on stderr; the kit
-then records that vector under `skipped` rather than as a failure.
+`--lint-document` and `--label-report`. The wasm adapter checks the
+engine-feature vectors through the wasm package's `lint_document_json`
+and `label_report_json` exports (kaleidl/kaleidl-rs#148, at the pinned
+core revision) with its manifest carrying the `anchor` member, and
+loads the LML-module vector through the package's
+`compile_profile_with_imports` export (kaleidl/kaleidl-rs#154): the
+runner reads the module directory's `.lml` files into an in-memory map
+keyed by POSIX paths relative to that directory and compiles the
+importing file. No built-in runtime skips a vector. A custom runner can
+still declare a mode unsupported at run time by exiting 3 with the
+reason on stderr; the kit then records that vector under `skipped`
+rather than as a failure.
 
 ## Quick start
 
@@ -142,11 +147,14 @@ The CLDR plural data the `cldr-plurals-tree` vector reads through
 when the variable is unset (`tools/parity.sh`'s discovery); set it
 explicitly in CI.
 
-`wasm` cannot load the LML-module vector: the wasm runner takes the
-profile as text, and `import "..."` resolves from the filesystem
-(`tools/fuzz.sh` skips the wasm row for `--modules`). The kit reports
-that vector under `skipped` and excludes it from `checked` and the
-verdict; every other vector is checked.
+`wasm` loads the LML-module vector like the native runtimes: the wasm
+runner reads the profile directory's `.lml` files into an in-memory
+files map (POSIX paths relative to that directory) and calls the wasm
+package's `compile_profile_with_imports(profileText, ".", filesJson)`
+(kaleidl/kaleidl-rs#154), then labels from the compiled envelope. A
+wasm package built before that export exits 3 with the reason. Every
+vector is checked, with no skips (`tools/fuzz.sh --modules` runs the
+wasm row too).
 
 ## Checking an independent implementation
 
@@ -303,8 +311,8 @@ covers the kaleidl/kaleidl-rs#136 vectors — the anchors map derived
 from the manifest, the document-lint findings, the label report, a
 runner exiting 3 for an unsupported mode (recorded under `skipped`) and
 the comparison failures of each — and the adapter gates: no built-in
-adapter skips an engine-feature vector, while the wasm adapter skips
-the LML-module vector. When the
+adapter skips any vector, the wasm adapter's LML-module coverage
+included. When the
 kaleidl-rs release bins are available (`KALEIDL_RS_DIR` or the sibling
 checkout) it also runs the real vector suite through the reference core.
 
@@ -331,16 +339,19 @@ its job.
   this page and the contract disagree, the contract wins; the schemas
   under `schemas/` are the machine-readable shapes.
 - **LML only.** The kit passes the `.lml` realization (the SSOT) to the
-  runner; a runner must load LML, including LML modules. The LML-module
-  vector is skipped for the `wasm` runner (profile text has no
-  filesystem) and reported under `skipped`.
+  runner; a runner must load LML, including LML modules. The wasm runner
+  loads a module through the package's `compile_profile_with_imports`
+  (kaleidl/kaleidl-rs#154) from the module directory's `.lml` files; no
+  built-in runtime skips the LML-module vector.
 - **Engine-feature vectors on the built-in runtimes.** The `rs`, `py`,
   `ts`, `ruby`, `pure` and `wasm` adapters check the anchors-tree
   manifest (expected anchors non-null), the anchors map, the
   document-lint findings and the label report; the wasm runner calls
   the package's `lint_document_json` and `label_report_json` exports
-  (kaleidl/kaleidl-rs#148) and exits 3 if a package predates them. The
-  wasm adapter's only skip is the LML-module vector (above). A
+  (kaleidl/kaleidl-rs#148) and exits 3 if a package predates them. It
+  loads LML modules through `compile_profile_with_imports`
+  (kaleidl/kaleidl-rs#154) and exits 3 if a package predates that; no
+  built-in adapter skips a vector. A
   runtime's `--lint-document` and `--label-report` modes (or exit 3 for
   unsupported) are documented in
   [`tools/runners/README.md`](../tools/runners/README.md).
