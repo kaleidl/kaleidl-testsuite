@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.kaleidl.org/schemas/profile.schema.json",
   "title": "MN 112 label style profile — the mn112/1 YAML realization",
   "description": "The profile contract of this suite: a label style as an mn112/1 instance document, in the YAML realization (`vectors/profiles/*.yaml`). The document is a mapping with exactly `schema` and `instances`; each instance carries exactly `name`, `type` and `properties`, and the per-type property constraints below are the compatibility surface every runtime loader depends on. The LML realization (`*.lml`) is the single source of truth for the same instance data and is out of this schema's scope (it is prose syntax, not JSON). The schema is versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
   "type": "object",

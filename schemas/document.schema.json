@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.kaleidl.org/schemas/document.schema.json",
   "title": "Content tree document — the vector document format",
   "description": "The content-tree documents the engine labels (`vectors/documents/*-tree.json`): a named, described document carrying one root content element. This is the host-provided content tree of MN 112 — the element tree the profile's labellers label. Expected labels are keyed by element id, so ids are unique within a document (a constraint JSON Schema cannot express; `tools/validate_schemas.rb` checks it). The document-lint vector (`vectors/documents/document-lint-tree.json`) intentionally violates those constraints and validates against the relaxed `lintDocument` definition instead. Versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
   "type": "object",

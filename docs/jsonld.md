@@ -22,7 +22,7 @@ and the parallel runtime issues).
 
 | File | What |
 | --- | --- |
-| `schemas/label-manifest-jsonld.schema.json` | JSON Schema draft 2020-12 of the envelope |
+| `schemas/label-manifest-jsonld.schema.json` | JSON Schema draft 2020-12 of the envelope; canonical `$id` `https://www.kaleidl.org/schemas/label-manifest-jsonld.schema.json` ([docs/schemas.md](schemas.md)) |
 | `vectors/expected/golden-tree-manifest-jsonld.json` | the golden-tree manifest as JSON-LD (every `anchor` null) |
 | `vectors/expected/anchors-tree-manifest-jsonld.json` | the anchors-tree manifest as JSON-LD (the rendered anchors) |
 | `tools/build_jsonld_manifest.py` | the deterministic converter and `--check` gate |
@@ -40,6 +40,12 @@ An edit to a manifest map without the regenerated JSON-LD fixture fails
 catalogues. The schemas gate (`tools/validate_schemas.rb`) validates both
 fixtures against `schemas/label-manifest-jsonld.schema.json` and checks
 that each fixture's entries agree with its manifest map.
+
+The schema declares its canonical `$id`
+(`https://www.kaleidl.org/schemas/label-manifest-jsonld.schema.json`, the
+URL the site serves it at) and is listed in the schema catalogue
+[`schemas/index.json`](../schemas/index.json) (`kaleidl-schemas/1`); see
+[docs/schemas.md](schemas.md) for every schema and its `$id`.
 
 ## Format
 

@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.kaleidl.org/schemas/conformance.schema.json",
   "title": "Conformance kit result — kaleidl-conformance/1",
   "description": "The machine-readable result of `tools/conformance.py` (kaleidl/kaleidl-testsuite#122, #123): one runtime checked against every expected labels map, every expected label manifest, every expected anchors map, the document-lint findings and the label report of the vector suite. `conformant` is true exactly when `failures` is empty; each failure names the vector (the expected file's path under the suite root), the element id where one applies, the field that differs (the label form, the manifest field, `order` for a manifest out of document order, `anchor`, a document-lint finding field, a label-report error field, or null for an element-level difference), and the expected and actual values. No timestamp: the same run produces the same document. The optional `skipped` list names vectors the runtime's runner cannot load (documented limitations, e.g. the wasm runner's profile-text API for LML modules, or a runtime whose engine predates the anchors / document lint / label_report features and exits 3 for the mode); skipped vectors are not counted in `checked`.",
   "type": "object",
