@@ -45,8 +45,9 @@ How a runtime consumes this suite, and what every file in it means.
       parity.sh                       # the cross-runtime mutual-parity runner
       bench.sh                        # the cross-runtime benchmark over the 20 vector sets
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
-      fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel)
+      fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel; --flavors: the Metanorma flavor corpus)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
+      gen_flavor_fuzz_case.py         # one seeded flavor-corpus fuzz case: the flavor's profile.yaml/profile.lml + flavor.txt + tree.json
       conformance.py                  # the conformance kit: one runtime against the whole vector suite
       badge.py                        # the conformance badge (deterministic flat SVG)
       tests/                          # the conformance kit's self-test (test_conformance.py) and schema fixture
@@ -582,7 +583,7 @@ fails).
 `fuzz.json` (`kaleidl-fuzz-status/1`): `generated_at`, `suite_commit`,
 `cases`, `seed`, `identical`, `refused_by_all`, `divergent`,
 `runtimes`, `modes` (explicit_numbers, amended_sequences,
-catalog_messages, manifest, relabel), `overall`.
+catalog_messages, manifest, relabel, modules, flavors), `overall`.
 
 ## Generation
 

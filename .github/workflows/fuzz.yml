@@ -28,6 +28,13 @@ name: fuzz
 # whole-instance override; every runtime labels child.lml and the result
 # is diffed against the core's gen_vectors on the flat profile.
 #
+# The Metanorma flavor corpus (kaleidl/kaleidl-testsuite#134) is a fifth
+# pass (`--flavors`): tools/gen_flavor_fuzz_case.py draws one of the 36
+# vendored flavor profiles per seed — seed N is flavor (N - 1) % 36 — and
+# builds a seeded content tree over that profile's declared contexts and
+# labellers. The nightly sweep runs 36 cases, so every real flavor profile
+# is fuzzed with a fresh tree every night.
+#
 # Nightly, and on dispatch with the generator's switches. Each runtime
 # is checked out at its default branch — the fuzzer tests what the
 # fleet ships next, not a pinned snapshot (the snapshot is the vectors).
@@ -67,6 +74,14 @@ on:
         description: "also diff the LML module form (--modules)"
         type: boolean
         default: true
+      flavors:
+        description: "also diff the 36 Metanorma flavor profiles (--flavors)"
+        type: boolean
+        default: true
+      flavor_cases:
+        description: "Flavor-corpus seeds 1..N (--flavors --cases; default 36 sweeps every flavor)"
+        type: string
+        default: "36"
   schedule:
     - cron: "23 4 * * *"
 
@@ -266,6 +281,30 @@ jobs:
           set -euo pipefail
           # shellcheck disable=SC2046
           tools/fuzz.sh $(cat /tmp/fuzz-args) --modules \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      # The flavor-corpus pass (kaleidl/kaleidl-testsuite#134): a seeded
+      # content tree over one of the 36 vendored Metanorma flavor
+      # profiles per seed (seed N is flavor (N - 1) % 36), labeled by the
+      # same runtime rows and diffed pairwise. The default 36-case sweep
+      # exercises every flavor profile every night.
+      - name: Run the differential fuzzer (Metanorma flavor profiles)
+        if: "${{ inputs.flavors != false }}"
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
+          IN_SEED: ${{ inputs.seed }}
+          IN_FLAVOR_CASES: ${{ inputs.flavor_cases }}
+        run: |
+          set -euo pipefail
+          args=(--flavors)
+          if [ -n "${IN_SEED:-}" ]; then
+            args+=(--seed "$IN_SEED")
+          else
+            args+=(--cases "${IN_FLAVOR_CASES:-36}")
+          fi
+          tools/fuzz.sh "${args[@]}" \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
