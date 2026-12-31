@@ -134,6 +134,39 @@ English wording. `iso` is the ISO/IEC flavor profile as metanorma-iso
 ships it; it is distinct from the enriched worked profile
 `iso_iec_label_style` used by the golden trees.
 
+## Catalogue
+
+`data/flavors.json` is the machine-readable catalogue of the 36
+profiles (schema `kaleidl-flavors/1`), generated from the vendored
+sources and the provenance table above by `tools/build_flavors_json.py`
+and checked in CI's `schemas` job:
+
+    python3 tools/build_flavors_json.py            # write data/flavors.json
+    python3 tools/build_flavors_json.py --check    # verify it is up to date
+
+The entries follow the stable id order (`<id>` hyphens the flavor
+name's `_`: `iala-guideline`, `iala-standard`, `oiml-cs`). Each
+carries:
+
+- `id` — the flavor id;
+- `title` — the `LabelStyle` instance's `name`;
+- `description` — its `definition`;
+- `upstream` — `{ repo, path, commit, date }` from the provenance
+  table;
+- `home` — the profile's canonical home: `flavor gem`
+  (`lib/metanorma/<flavor>/label_style.lml`), `flavor gem data`
+  (`data/<taste>/...` in a flavor gem's own repository — the IALA
+  S-doctype variants), `taste data` (`data/<taste>/...` in
+  `metanorma-taste`), or `staging repo` (`metanorma/ladl-profiles`);
+- `lml` and `yaml` — the full vendored profile sources.
+
+The build script validates the catalogue — the schema, all 36 ids in
+stable id order, no duplicates, the profile files present, `lml` and
+`yaml` byte-identical to `vectors/profiles/`, and the provenance
+matching both the provenance table and each profile's header comment —
+and `--check` fails on any drift, so a re-vendored or edited profile
+without the regenerated catalogue fails CI like a schema violation.
+
 ## Notes on the vendored set
 
 - **IETF**: the flavor gem's profile (`metanorma-ietf@c0bdf9e`) writes
@@ -165,9 +198,10 @@ source, never hand-written:
 A re-vendor from upstream copies the upstream
 `label_style.lml` (with the provenance header), derives its YAML
 realization from the compiled profile (`kaleidl compile` → `mn112/1`
-YAML with the same instance data), regenerates the expected map, and
-re-runs the gates:
+YAML with the same instance data), regenerates the expected map,
+regenerates the catalogue, and re-runs the gates:
 
+    python3 tools/build_flavors_json.py
     bundle exec ruby tools/validate_schemas.rb
     python3 tools/contract_matrix.py --core ../kaleidl-rs
     python3 tools/conformance.py --runtime rs

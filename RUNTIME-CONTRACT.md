@@ -23,6 +23,7 @@ How a runtime consumes this suite, and what every file in it means.
     data/
       builtins.json                   # the shared mn112-builtins/1 definitions (see below)
       conventions.json                # the convention profile catalogue (kaleidl-conventions/1; see "Convention profile library")
+      flavors.json                    # the Metanorma flavor profile catalogue (kaleidl-flavors/1; see "Metanorma flavor profile corpus (docs/flavors.md)")
     schemas/
       profile.schema.json             # the mn112/1 profile shape (YAML realization; a labeller's optional anchor included)
       document.schema.json            # the content-tree document and vocabulary shapes (plus the relaxed lintDocument definition)
@@ -37,6 +38,7 @@ How a runtime consumes this suite, and what every file in it means.
       contract_matrix.py              # the contract in one run (lint, realizations, coverage, vectors, manifests, anchors, document lint, label report, ISA parity); the published status JSON
       core_probe.py / core_probe.rs   # the label-report probe compiled against the core checkout (the reference has no label-report bin)
       build_conventions_json.py       # the convention catalogue generator (data/conventions.json; --check in CI)
+      build_flavors_json.py           # the Metanorma flavor catalogue generator (data/flavors.json; --check in CI)
       gen_vectors.rb                  # (legacy) regenerate an expected map from the reference
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
@@ -187,6 +189,19 @@ coverage isolation and expected-map regeneration for all 36.
 [`docs/flavors.md`](docs/flavors.md) records the provenance table
 (upstream repository, path, commit, date), the canonical-home rule and
 the four probe-tree shapes (flavor, plateau, iala, ietf).
+
+`data/flavors.json` (schema `kaleidl-flavors/1`) is the machine-readable
+catalogue consumed by the `kaleidl` CLIs and the website: the 36 flavors
+in stable id order (`<id>` hyphens `_`: `iala-guideline`,
+`iala-standard`, `oiml-cs`), each carrying `id`, `title` (the
+`LabelStyle` name), `description` (its definition), `upstream`
+(`{ repo, path, commit, date }`), `home` (`flavor gem`,
+`flavor gem data`, `taste data` or `staging repo`) and the full `lml`
+and `yaml` sources. It is generated from the profile files and the
+provenance table by `tools/build_flavors_json.py`; the CI `schemas` job
+runs `python3 tools/build_flavors_json.py --check`, which validates the
+schema, ids, files, byte-exact sources and provenance and fails on any
+drift.
 
 ### The profile shape, as a schema
 
