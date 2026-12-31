@@ -90,9 +90,10 @@ outputs:
     `label-report.schema.json` (and the optional `anchor` labeller
     property in `profile.schema.json`); the conformance kit and
     `tools/contract_matrix.py` check all of them for the reference
-    core, and the kit records them under `skipped` for runtimes that
-    predate #136. See "Anchors", "Document lint" and "Error-tolerant
-    labeling" in [RUNTIME-CONTRACT.md](RUNTIME-CONTRACT.md).
+    core, and the conformance kit checks them on all six built-in
+    runtimes (a runner that cannot produce a mode exits 3 and is
+    recorded under `skipped`). See "Anchors", "Document lint" and
+    "Error-tolerant labeling" in [RUNTIME-CONTRACT.md](RUNTIME-CONTRACT.md).
 - `vectors/documents/golden-tree.json` — the MN 112 worked golden
   document: an element tree with `type`, `id`, optional `context`
   (label-context name) and `children`.

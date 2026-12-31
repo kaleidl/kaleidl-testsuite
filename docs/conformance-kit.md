@@ -64,19 +64,16 @@ documents are `<expected-stem>-tree.json`; a label report's profile is
 the `<base>_label_style.lml`). A vector whose profile and document
 cannot be resolved is a suite error (exit 2), never silently skipped.
 
-The five built-in runtimes `rs`, `py`, `ts`, `ruby` and `pure` check
-every engine-feature vector (kaleidl/kaleidl-rs#136): their engines
-expose anchors, document lint (`lint_document` / `lintDocument`) and
-error-tolerant labeling (`label_report` / `labelReport`), and their
-runners implement `--lint-document` and `--label-report`. The `wasm`
-adapter remains gated on the pinned core package, which predates the
-#136 wasm exports: its manifest carries no `anchor` (so the
-anchors-tree manifest — expected anchors non-null — and the anchors map
-are skipped) and it exposes neither document lint nor `label_report`
-(so the document-lint findings and label report are skipped), each
-recorded under `skipped` with the reason until the core pin carries
-`lint_document_json` and `label_report_json`
-(kaleidl/kaleidl-rs#148). A custom runner can declare a mode
+All six built-in runtimes check every engine-feature vector
+(kaleidl/kaleidl-rs#136): their engines expose anchors, document lint
+(`lint_document` / `lintDocument`) and error-tolerant labeling
+(`label_report` / `labelReport`), and their runners implement
+`--lint-document` and `--label-report`. The wasm adapter checks them
+through the wasm package's `lint_document_json` and `label_report_json`
+exports (kaleidl/kaleidl-rs#148, at the pinned core revision) and its
+manifest carries the `anchor` member; only the LML-module vector is
+skipped for wasm (profile text has no filesystem), recorded under
+`skipped` with the reason. A custom runner can declare a mode
 unsupported at run time by exiting 3 with the reason on stderr; the kit
 then records that vector under `skipped` rather than as a failure.
 
@@ -305,9 +302,9 @@ badge (well-formed, deterministic, the color switch, escaping). It also
 covers the kaleidl/kaleidl-rs#136 vectors — the anchors map derived
 from the manifest, the document-lint findings, the label report, a
 runner exiting 3 for an unsupported mode (recorded under `skipped`) and
-the comparison failures of each — and the engine-feature gate of the
-built-in adapters (the `py`, `ts`, `ruby` and `pure` adapters carry no
-skip gate; the `wasm` adapter keeps it). When the
+the comparison failures of each — and the adapter gates: no built-in
+adapter skips an engine-feature vector, while the wasm adapter skips
+the LML-module vector. When the
 kaleidl-rs release bins are available (`KALEIDL_RS_DIR` or the sibling
 checkout) it also runs the real vector suite through the reference core.
 
@@ -337,16 +334,14 @@ its job.
   runner; a runner must load LML, including LML modules. The LML-module
   vector is skipped for the `wasm` runner (profile text has no
   filesystem) and reported under `skipped`.
-- **The wasm adapter's engine-feature vectors.** The pinned kaleidl-wasm
-  package predates kaleidl/kaleidl-rs#136, so the `wasm` adapter skips
-  the anchors-tree manifest (expected anchors non-null), the anchors
-  map, the document-lint findings and the label report with a recorded
-  reason; the `rs`, `py`, `ts`, `ruby` and `pure` adapters check all of
-  them. The wasm runner already implements `--lint-document` and
-  `--label-report` against the package's `lint_document_json` and
-  `label_report_json` exports (kaleidl/kaleidl-rs#148); the skip is
-  removed when the core pin is bumped past them. A runtime's
-  `--lint-document` and `--label-report` modes (or exit 3 for
+- **Engine-feature vectors on the built-in runtimes.** The `rs`, `py`,
+  `ts`, `ruby`, `pure` and `wasm` adapters check the anchors-tree
+  manifest (expected anchors non-null), the anchors map, the
+  document-lint findings and the label report; the wasm runner calls
+  the package's `lint_document_json` and `label_report_json` exports
+  (kaleidl/kaleidl-rs#148) and exits 3 if a package predates them. The
+  wasm adapter's only skip is the LML-module vector (above). A
+  runtime's `--lint-document` and `--label-report` modes (or exit 3 for
   unsupported) are documented in
   [`tools/runners/README.md`](../tools/runners/README.md).
 - **No CLDR data, no `cldr-plurals-tree`.** That vector's plural

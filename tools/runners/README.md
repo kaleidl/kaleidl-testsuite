@@ -50,11 +50,14 @@ port engines expose the kaleidl/kaleidl-rs#136 surfaces
 `vectors/expected/document-lint.json` findings array and the
 `vectors/expected/label-report.json` report shapes. `runner_wasm.mjs`
 calls the wasm package's `lint_document_json` and `label_report_json`
-exports (kaleidl/kaleidl-rs#148) and exits 3 when the package predates
-them; the kit's wasm adapter stays gated on the pinned package until the
-core pin is bumped. The reference `rs` adapter lives in
-`tools/conformance.py` (core bins, the `kaleidl` CLI `lint-document`,
-and the `tools/core_probe.py` probe for `label_report`).
+exports (kaleidl/kaleidl-rs#148) and exits 3 when a package predates
+them; the pinned core revision exports both, so the kit checks the
+anchors-tree manifest and anchors map, the document-lint findings and
+the label report on wasm too (only the LML-module vector is skipped —
+the wasm profile loader takes profile text). The reference `rs` adapter
+lives in `tools/conformance.py` (core bins, the `kaleidl` CLI
+`lint-document`, and the `tools/core_probe.py` probe for
+`label_report`).
 
 The new modes and their vectors are specified in
 [`../../RUNTIME-CONTRACT.md`](../../RUNTIME-CONTRACT.md) and
