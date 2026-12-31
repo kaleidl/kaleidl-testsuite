@@ -791,42 +791,44 @@ class ConformanceKitTests(unittest.TestCase):
             failures,
         )
 
-    def test_engine_feature_gate_is_wasm_only(self) -> None:
-        """The py, ts, ruby and pure engines expose kaleidl/kaleidl-rs#136
-        (anchors, document lint and label_report): their adapters carry
-        no skip gate. The wasm adapter remains gated on the pinned core
-        package, which predates those exports (kaleidl/kaleidl-rs#148)."""
-        reason = conformance.ENGINE_FEATURES_PENDING
-        unsupported = conformance._without_engine_features(reason)
-        synthetic_case = conformance.AnchorsCase(
-            vector="v",
-            profile=SUITE / "vectors/profiles/anchors_label_style.lml",
-            document=SUITE / "vectors/documents/anchors-tree.json",
-            catalog=None,
-            expected=SUITE / "vectors/expected/anchors-tree-anchors.json",
-        )
-        self.assertEqual(unsupported(synthetic_case, "anchors", {}), reason)
-        self.assertEqual(unsupported(synthetic_case, "document-lint", []), reason)
-        self.assertEqual(unsupported(synthetic_case, "label-report", {}), reason)
-        self.assertEqual(
-            unsupported(synthetic_case, "manifest", {"a": {"anchor": "clause-1"}}), reason
-        )
-        self.assertIsNone(unsupported(synthetic_case, "manifest", {"a": {"anchor": None}}))
-
-        for name in ("py", "ts", "ruby", "pure"):
+    def test_wasm_skips_only_the_module_vector(self) -> None:
+        """Every built-in adapter checks the engine-feature vectors
+        (kaleidl/kaleidl-rs#136); the wasm adapter skips only the
+        LML-module labels map (profile text has no filesystem)."""
+        for name in ("rs", "py", "ts", "ruby", "pure"):
             adapter = conformance.build_runtime(name, SUITE)
             self.assertIsNone(adapter.unsupported, name)
 
         wasm = conformance.build_runtime("wasm", SUITE)
         self.assertIsNotNone(wasm.unsupported)
-        self.assertEqual(wasm.unsupported(synthetic_case, "anchors", {}), reason)
-        self.assertEqual(wasm.unsupported(synthetic_case, "document-lint", []), reason)
-        self.assertEqual(wasm.unsupported(synthetic_case, "label-report", {}), reason)
-        self.assertEqual(
-            wasm.unsupported(synthetic_case, "manifest", {"a": {"anchor": "clause-1"}}),
-            reason,
+        anchors_case = conformance.AnchorsCase(
+            vector="vectors/expected/anchors-tree-anchors.json",
+            profile=SUITE / "vectors/profiles/anchors_label_style.lml",
+            document=SUITE / "vectors/documents/anchors-tree.json",
+            catalog=None,
+            expected=SUITE / "vectors/expected/anchors-tree-anchors.json",
         )
-        self.assertIsNone(wasm.unsupported(synthetic_case, "manifest", {"a": {"anchor": None}}))
+        for mode, expected in (
+            ("labels", {}),
+            ("anchors", {}),
+            ("manifest", {"a": {"anchor": "clause-1"}}),
+            ("document-lint", []),
+            ("label-report", {}),
+        ):
+            self.assertIsNone(wasm.unsupported(anchors_case, mode, expected), mode)
+
+        module_case = conformance.LabelCase(
+            vector="vectors/expected/modules-tree-labels.json",
+            profile=SUITE / "vectors/profiles/modules/child.lml",
+            document=SUITE / "vectors/documents/modules-tree.json",
+            catalog=None,
+            expected=SUITE / "vectors/expected/modules-tree-labels.json",
+        )
+        reason = wasm.unsupported(module_case, "labels", {})
+        self.assertIsNotNone(reason)
+        self.assertIn("profile text", reason)
+        self.assertEqual(wasm.unsupported(module_case, "manifest", {}), reason)
+        self.assertEqual(wasm.unsupported(module_case, "label-report", {}), reason)
 
 
 def resolve_rs_dir() -> Path | None:

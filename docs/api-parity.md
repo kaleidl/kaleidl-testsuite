@@ -240,9 +240,8 @@ the four new Precono codes plus the `kaleidl.element` extension
 
 The testsuite's `anchors-tree`, `document-lint-tree` and
 `label-report-tree` vectors pin the three features; the conformance kit
-checks them for the reference `rs` and records them under `skipped` for
-a built-in runtime whose engine does not emit them yet (kaleidl/
-kaleidl-testsuite#123).
+checks them for every built-in runtime (kaleidl/kaleidl-testsuite#123,
+#132).
 
 ## Diagnostics (Precono) (kaleidl/kaleidl#114)
 
@@ -315,8 +314,8 @@ those command lines, and on kaleidl-rs also as the `manifest` subcommand.
   `tools/conformance.py` (result schema `kaleidl-conformance/1`), the
   deterministic SVG badge (`tools/badge.py`) and `docs/conformance-kit.md`;
   the kit drives the test suite's runners or an independent implementer's
-  runner (`--runner-command`) and records unsupported engine-feature
-  vectors under `skipped`.
+  runner (`--runner-command`) and records a runner's unsupported modes
+  (exit 3) under `skipped`.
 - **Integrations** (kaleidl/kaleidl-ts#124, #125, #126, #127): the
   standalone `kaleidl lsp` server (also the `./lsp` export and the VS Code
   extension's engine), the `editors/tree-sitter-lml` grammar, the

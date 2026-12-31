@@ -35,18 +35,25 @@ Versioning: `VERSION` plus `v`-prefixed tags.
 - `runner_wasm.mjs` implements `--lint-document` and `--label-report`
   against the wasm package's `lint_document_json` and
   `label_report_json` exports (kaleidl/kaleidl-rs#148), exiting 3 when
-  the package predates them.
+  a package predates them; the pinned package exports both.
 
 ### Changed
 
 - `tools/conformance.py` removes the pre-#136 `ENGINE_FEATURES_PENDING`
   skip gate from the `py`, `ts`, `ruby` and `pure` adapters: they now
   check all 71 expected artifacts, the anchors-tree manifest and anchors
-  map, the document-lint findings and the label report included. The
-  `wasm` adapter keeps the gate on its pinned core package until the
-  core pin carries the #148 exports.
-- The conformance-kit self-tests assert the gate is wasm-only, and
-  `tools/runners/README.md`, `docs/conformance-kit.md` and
+  map, the document-lint findings and the label report included.
+- `KALEIDL_RS_REF` bumped to `9a86f0120b6c6cac52ac4b8d8ecb2518d0fc9ee9`
+  (the merged kaleidl/kaleidl-rs#148 wasm exports) in
+  `.github/workflows/contract.yml` and
+  `.github/workflows/conformance-kit.yml`. The wasm adapter's
+  `ENGINE_FEATURES_PENDING` gate is removed too, so all six built-in
+  runtimes check all 71 expected artifacts; only
+  `vectors/expected/modules-tree-labels.json` stays under `skipped` for
+  wasm (profile text has no filesystem).
+- The conformance-kit self-tests assert no built-in adapter skips an
+  engine-feature vector and the wasm adapter skips only the LML-module
+  vector; `tools/runners/README.md`, `docs/conformance-kit.md` and
   `RUNTIME-CONTRACT.md` document the completed runner modes.
 
 ## [0.1.12] - 2026-12-31
