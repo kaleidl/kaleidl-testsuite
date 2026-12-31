@@ -71,6 +71,15 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   engine-feature vector and the wasm adapter skips only the LML-module
   vector; `tools/runners/README.md`, `docs/conformance-kit.md` and
   `RUNTIME-CONTRACT.md` document the completed runner modes.
+- `docs/api-parity.md` refreshed for the v0.1.12/v0.1.13 fleet
+  (kaleidl/kaleidl-testsuite#135): the audited revisions, the pure-Ruby
+  parity closure (CLI, label manifest, relabel, compiled profile,
+  convention library — kaleidl/kaleidl#128), the Metanorma flavor
+  catalogue and the `profile list --flavors` / `init --flavor` CLI flags,
+  the six-runtime conformance kit (all 71 expected artifacts; wasm's
+  `lint_document_json` / `label_report_json` exports), the dynamic
+  full-suite parity tests and the `tools/fuzz.sh --flavors` mode; the
+  moved surfaces and the port counts are updated.
 
 ## [0.1.12] - 2026-12-31
 
