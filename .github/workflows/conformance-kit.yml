@@ -1,0 +1,198 @@
+name: conformance-kit
+
+# The conformance kit (kaleidl/kaleidl-testsuite#122): one command runs a
+# runtime against the whole vector suite and emits the machine-readable
+# result (kaleidl-conformance/1) plus the deterministic SVG badge.
+# tools/tests/test_conformance.py proves the kit itself against a
+# synthetic suite and a fake runner — conformant against the known-good
+# runner, non-conformant against a deliberately broken expected map, the
+# manifest order, the badge and the exit codes. The runtimes a default
+# ubuntu-latest job builds reliably — the reference core (rs), its wasm
+# package (wasm), the pure-Ruby reference (pure) and the TypeScript port
+# (ts) — then run the kit over the real vectors, uploading each result
+# JSON and badge. The Python and native-Ruby ports need a built extension
+# on every run; they are checked locally against their checkouts
+# (docs/conformance-kit.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KALEIDL_RS_REF: "8f0c630abdf71776da322d80bf34443bdf23917b"
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Self-test the conformance kit (synthetic suite, fake runner, badge)
+        run: python3 -m unittest discover -s tools/tests -v
+
+  rs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
+        run: |
+          git clone https://github.com/kaleidl/kaleidl-rs.git kaleidl-rs
+          git -C kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kaleidl-rs -> kaleidl-rs/target
+          env-vars: KALEIDL_RS_REF
+      - name: Build the reference bins
+        working-directory: kaleidl-rs
+        run: cargo build --release --bins
+      - name: Run the conformance kit against the reference core
+        env:
+          KALEIDL_RS_DIR: ${{ github.workspace }}/kaleidl-rs
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          python3 tools/conformance.py --runtime rs --allow-missing-runtime \
+            --json-out conformance/rs.json \
+            --badge-out conformance/kaleidl-conformant-rs.svg
+      - name: Run the kit's tests against the built reference core
+        env:
+          KALEIDL_RS_DIR: ${{ github.workspace }}/kaleidl-rs
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: python3 -m unittest discover -s tools/tests -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: conformance-rs
+          path: conformance/
+          if-no-files-found: ignore
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
+        run: |
+          git clone https://github.com/kaleidl/kaleidl-rs.git kaleidl-rs
+          git -C kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kaleidl-rs/wasm -> kaleidl-rs/wasm/target
+          env-vars: KALEIDL_RS_REF
+      - name: Build the wasm crate
+        run: cargo build --manifest-path kaleidl-rs/wasm/Cargo.toml --release --target wasm32-unknown-unknown
+      # The npm package: wasm-bindgen-cli must match the wasm-bindgen
+      # crate version the build's lock resolved.
+      - name: Cache wasm-bindgen-cli
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-${{ hashFiles('kaleidl-rs/wasm/Cargo.lock') }}
+      - name: Install wasm-bindgen-cli (the lock's wasm-bindgen version)
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/version = |"/, ""); print; exit}' kaleidl-rs/wasm/Cargo.lock)
+          if [ ! -x "$HOME/.cargo/bin/wasm-bindgen" ] || ! "$HOME/.cargo/bin/wasm-bindgen" --version | grep -q "$version"; then
+            cargo install wasm-bindgen-cli --version "$version" --locked
+          fi
+      - name: Generate the wasm bindings (wasm/pkg)
+        run: wasm-bindgen --target web --out-dir kaleidl-rs/wasm/pkg kaleidl-rs/wasm/target/wasm32-unknown-unknown/release/kaleidl_wasm.wasm
+      - name: Run the conformance kit against the wasm package
+        env:
+          KALEIDL_RS_DIR: ${{ github.workspace }}/kaleidl-rs
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/kaleidl-rs/wasm/pkg
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          python3 tools/conformance.py --runtime wasm --allow-missing-runtime \
+            --json-out conformance/wasm.json \
+            --badge-out conformance/kaleidl-conformant-wasm.svg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: conformance-wasm
+          path: conformance/
+          if-no-files-found: ignore
+
+  pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+      - name: Checkout the pure-Ruby reference (kaleidl/kaleidl)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl
+          path: kaleidl
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Install the reference gem's bundle
+        working-directory: kaleidl
+        run: bundle install --jobs 4 --retry 3
+      - name: Run the conformance kit against the pure-Ruby reference
+        env:
+          KALEIDL_GEM_DIR: ${{ github.workspace }}/kaleidl
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          python3 tools/conformance.py --runtime pure --allow-missing-runtime \
+            --json-out conformance/pure.json \
+            --badge-out conformance/kaleidl-conformant-pure.svg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: conformance-pure
+          path: conformance/
+          if-no-files-found: ignore
+
+  ts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+      - name: Checkout the TypeScript port (kaleidl/kaleidl-ts)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-ts
+          path: kaleidl-ts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install the port's dependencies
+        working-directory: kaleidl-ts
+        run: npm ci
+      - name: Run the conformance kit against the TypeScript port
+        env:
+          KALEIDL_TS_DIR: ${{ github.workspace }}/kaleidl-ts
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          python3 tools/conformance.py --runtime ts --allow-missing-runtime \
+            --json-out conformance/ts.json \
+            --badge-out conformance/kaleidl-conformant-ts.svg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: conformance-ts
+          path: conformance/
+          if-no-files-found: ignore

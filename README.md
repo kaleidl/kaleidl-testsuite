@@ -53,6 +53,28 @@ outputs:
 A conforming engine loads the profile, labels the document tree, and
 reproduces the expected map exactly.
 
+## Conformance kit
+
+An independent implementer checks a runtime against the whole vector
+suite with one command:
+
+    python3 tools/conformance.py --runtime rs \
+        --json-out result.json --badge-out kaleidl-conformant.svg
+
+It prints the machine-readable result (`kaleidl-conformance/1`,
+[`schemas/conformance.schema.json`](schemas/conformance.schema.json)),
+writes the deterministic flat SVG badge (`kaleidl | conformant` in green
+or `kaleidl | non-conformant` in red), and exits 0 when conformant, 1
+when not, 2 when the runtime is unavailable or the invocation is invalid
+(`--allow-missing-runtime` skips an unavailable runtime with exit 0).
+`--runtime` selects a built-in runtime (`rs`, `py`, `ts`, `ruby`, `pure`,
+`wasm`); an independent implementation supplies its own runner with
+`--runner-command`. See [`docs/conformance-kit.md`](docs/conformance-kit.md)
+for the runner interface, the result and badge contracts, and the
+limitations; the self-test is
+`python3 -m unittest discover -s tools/tests -v`. CI runs it in
+`.github/workflows/conformance-kit.yml`.
+
 ## Built-in definitions (shared SSOT)
 
 [`data/builtins.json`](data/builtins.json) is the runtime-independent

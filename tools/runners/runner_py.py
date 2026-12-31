@@ -49,6 +49,7 @@ def build(node: dict) -> kaleidl.Element:
         children=[build(child) for child in node.get("children", [])],
         definition=node.get("definition"),
         number=node.get("number"),
+        target=node.get("target"),
     )
 
 

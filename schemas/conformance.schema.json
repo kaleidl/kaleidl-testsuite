@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Conformance kit result — kaleidl-conformance/1",
+  "description": "The machine-readable result of `tools/conformance.py` (kaleidl/kaleidl-testsuite#122): one runtime checked against every expected labels map and every expected label manifest of the vector suite. `conformant` is true exactly when `failures` is empty; each failure names the vector (the expected file's path under the suite root), the element id where one applies, the field that differs (the label form, the manifest field, `order` for a manifest out of document order, or null for an element-level difference), and the expected and actual values. No timestamp: the same run produces the same document. The optional `skipped` list names vectors the runtime's runner cannot load (documented limitations, e.g. the wasm runner's profile-text API for LML modules); skipped vectors are not counted in `checked`.",
+  "type": "object",
+  "required": ["schema", "suite_version", "runtime", "conformant", "checked", "failures"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "The result format identifier, always `kaleidl-conformance/1`.",
+      "const": "kaleidl-conformance/1"
+    },
+    "suite_version": {
+      "description": "The vector suite's `VERSION` file contents (e.g. `0.1.10`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "runtime": {
+      "description": "The runtime checked: `name` as passed to `--runtime`, `version` probed from the runtime, `--runtime-version` when given, or `unknown`.",
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "version": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "conformant": {
+      "description": "True when every checked expected map and manifest reproduced exactly.",
+      "type": "boolean"
+    },
+    "checked": {
+      "description": "What the run compared: the distinct profile files, the distinct document files, and the expected artifacts (expected labels maps plus expected label manifests) checked.",
+      "type": "object",
+      "required": ["profiles", "documents", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "profiles": { "type": "integer", "minimum": 0 },
+        "documents": { "type": "integer", "minimum": 0 },
+        "expected": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "failures": {
+      "description": "One entry per difference: a label-form mismatch, a manifest field mismatch, a missing or unexpected element, a manifest out of document order, or a runner that failed on a vector (element and field null, actual the runner's error). Empty when conformant.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/failure" }
+    },
+    "skipped": {
+      "description": "Vectors the runtime's runner cannot load, with the reason. Present only when at least one vector was skipped; skipped vectors are excluded from `checked` and from the verdict.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["vector", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "vector": { "$ref": "#/$defs/nonEmptyString" },
+          "reason": { "$ref": "#/$defs/nonEmptyString" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "failure": {
+      "type": "object",
+      "required": ["vector", "element", "field", "expected", "actual"],
+      "additionalProperties": false,
+      "properties": {
+        "vector": {
+          "description": "The expected artifact's path under the suite root, e.g. `vectors/expected/golden-tree-labels.json`.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "element": {
+          "description": "The element id the difference is on; null for a whole-vector failure (runner error).",
+          "type": ["string", "null"]
+        },
+        "field": {
+          "description": "The differing field: `assignment` or `reference` in a labels map; the manifest members (`assignment`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`) or `order` in a manifest; null for a missing or unexpected element.",
+          "type": ["string", "null"]
+        },
+        "expected": {
+          "description": "The expected value (or the whole expected entry for a missing element); null when the runner failed or an element was unexpected."
+        },
+        "actual": {
+          "description": "The runtime's value (or the whole actual entry for an unexpected element); for a runner failure, the error text."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "kaleidl-conformance/1",
+      "suite_version": "0.1.10",
+      "runtime": { "name": "rs", "version": "0.1.28" },
+      "conformant": true,
+      "checked": { "profiles": 15, "documents": 20, "expected": 23 },
+      "failures": []
+    }
+  ]
+}

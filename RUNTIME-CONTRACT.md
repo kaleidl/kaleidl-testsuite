@@ -18,6 +18,7 @@ How a runtime consumes this suite, and what every file in it means.
       document.schema.json            # the content-tree document and vocabulary shapes
       expected.schema.json            # the expected labels map shape
       manifest.schema.json            # the expected label manifest shape
+      conformance.schema.json         # the conformance kit result shape (kaleidl-conformance/1)
     tools/
       validate_schemas.rb             # the schema gate: validates every vector file
       gen_vectors.rb                  # (legacy) regenerate an expected map from the reference
@@ -28,11 +29,17 @@ How a runtime consumes this suite, and what every file in it means.
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
       fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
+      contract_matrix.py              # the contract status JSON (live conformance page)
+      conformance.py                  # the conformance kit: one runtime against the whole vector suite
+      badge.py                        # the conformance badge (deterministic flat SVG)
+      tests/                          # the conformance kit's self-test (test_conformance.py) and schema fixture
       runners/                        # the per-runtime label-map runners the fuzzer drives (--manifest: the manifest; --relabel: the relabel of the fuzzer's edit; runner_wasm.mjs: the core's wasm package)
     docs/
       directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
+      conformance-kit.md              # the conformance kit: runner interface, result JSON, badge, limitations
     .github/workflows/ci.yml          # the schema gate (validate_schemas.rb)
     .github/workflows/contract.yml    # server-side re-proof of the contract
+    .github/workflows/conformance-kit.yml  # the conformance kit over the reference core, wasm, pure Ruby and TypeScript
     README.md, RUNTIME-CONTRACT.md, CHANGELOG.md, VERSION
 
 Runtime repos vendor the `vectors/` directory verbatim, as the
@@ -356,6 +363,33 @@ pairs derive identical instance data.
 
 The diff gate fails loudly on drift; refresh the vendored copy only by
 re-syncing from a published tag of this repository.
+
+## Conformance kit (`tools/conformance.py`)
+
+The independent-implementer entry point (kaleidl/kaleidl-testsuite#122):
+one command runs a runtime against the whole vector suite — every
+expected labels map and every expected label manifest — and prints the
+result JSON (`kaleidl-conformance/1`, published as
+[`schemas/conformance.schema.json`](schemas/conformance.schema.json))
+with an optional deterministic SVG badge:
+
+    python3 tools/conformance.py --runtime <rs|py|ts|ruby|pure|wasm> \
+        [--json-out result.json] [--badge-out kaleidl-conformant.svg] \
+        [--suite-dir .] [--allow-missing-runtime]
+
+The profile is handed over as its LML realization (the SSOT) with the
+host label catalog where the run takes one. A conforming runtime
+reproduces every expected labels map (`assignment` and `reference` per
+element id, no missing or extra elements) and every expected label
+manifest (the six members in document order) exactly; the result names
+each difference under `failures`. Exit 0 when conformant, 1 when not,
+2 on a usage error or an unavailable runtime (`--allow-missing-runtime`
+skips with exit 0). An independent implementation supplies its own
+runner with `--runner-command` (the `tools/runners/` interface:
+`<runner> [--manifest] <profile> <document> [catalog]`, JSON on
+stdout). The runner interface, the result contract, the badge and the
+limitations (vectors are the contract; this page is normative) are in
+[`docs/conformance-kit.md`](docs/conformance-kit.md).
 
 ## Versioning
 

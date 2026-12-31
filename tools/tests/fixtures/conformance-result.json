@@ -1,0 +1,53 @@
+{
+  "schema": "kaleidl-conformance/1",
+  "suite_version": "0.1.10",
+  "runtime": {
+    "name": "rs",
+    "version": "0.1.28"
+  },
+  "conformant": false,
+  "checked": {
+    "profiles": 15,
+    "documents": 20,
+    "expected": 23
+  },
+  "failures": [
+    {
+      "vector": "vectors/expected/golden-tree-labels.json",
+      "element": "scope",
+      "field": "reference",
+      "expected": "Clause 1",
+      "actual": "1"
+    },
+    {
+      "vector": "vectors/expected/golden-tree-labels.json",
+      "element": "ghost",
+      "field": null,
+      "expected": {
+        "assignment": "9",
+        "reference": "Clause 9"
+      },
+      "actual": null
+    },
+    {
+      "vector": "vectors/expected/golden-tree-manifest.json",
+      "element": "general",
+      "field": "order",
+      "expected": 1,
+      "actual": 2
+    },
+    {
+      "vector": "vectors/expected/golden-tree-labels.json",
+      "element": null,
+      "field": null,
+      "expected": null,
+      "actual": "runner exited 1: profile load failed"
+    }
+  ],
+  "skipped": [
+    {
+      "vector": "vectors/expected/modules-tree-labels.json",
+      "reason": "the wasm runner takes profile text; LML module imports resolve from the filesystem"
+    }
+  ]
+}
