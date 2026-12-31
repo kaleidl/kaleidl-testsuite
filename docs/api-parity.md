@@ -16,11 +16,12 @@ Differential fuzzing lives in `tools/fuzz.sh`.
 
 Port revisions audited: kaleidl 0.1.32+ (the pure-Ruby reference
 implementation, including the parity-closure tranche of
-kaleidl/kaleidl#128 and the wave-5 Metanorma flavor library and
-`label-report` command on main), kaleidl-py 0.1.30+, kaleidl-rs 0.1.30+,
-kaleidl-ts 0.1.30+, kaleidl-ruby 0.1.41+, and kaleidl-testsuite
-v0.1.12/v0.1.13 (the v0.1.12 flavor-corpus tag and the v0.1.13 snapshot
-on main; December 2026). The matrix is published as a page of its own at
+kaleidl/kaleidl#128, the wave-5 Metanorma flavor library and
+`label-report` command and the wave-6 JSON-LD label manifest export on
+main), kaleidl-py 0.1.30+, kaleidl-rs 0.1.30+, kaleidl-ts 0.1.30+,
+kaleidl-ruby 0.1.41+, and kaleidl-testsuite v0.1.13/v0.1.14 (the v0.1.13
+snapshot tag and the v0.1.14 snapshot on main carrying the wave-6
+vectors; December 2026). The matrix is published as a page of its own at
 https://www.kaleidl.org/reference/. Re-audited after the parity-closure
 wave, the rhoella/CLDR tranche, the cross-reference and LML-module
 tranche (kaleidl/kaleidl-rs#103, #87), the label manifest
@@ -33,8 +34,8 @@ SARIF (kaleidl/kaleidl-rs#127, kaleidl/kaleidl-py#103,
 kaleidl/kaleidl-ts#107, kaleidl/kaleidl-ruby#143, kaleidl/kaleidl#118),
 the command lines (kaleidl/kaleidl-rs#130, kaleidl/kaleidl-ts#109,
 kaleidl/kaleidl-py#104), the anchors, document lint and error-tolerant
-labeling surfaces (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123)
-and the wave-5 tranche — the Rust core's public `catalogue` module, the
+labeling surfaces (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123),
+the wave-5 tranche — the Rust core's public `catalogue` module, the
 wasm LML-module compilation and compiled-profile acceptance
 (kaleidl/kaleidl-rs#154, #155, #156), the TypeScript library catalogues,
 `WasmCore` wrappers, MCP tools and hosted API routes
@@ -43,11 +44,23 @@ Metanorma flavor library (kaleidl/kaleidl#130), the native Ruby label
 manifest library API (kaleidl/kaleidl-ruby#163) and the `label-report`
 command line in all five runtimes (kaleidl/kaleidl-rs#156,
 kaleidl/kaleidl-py#125, kaleidl/kaleidl-ts#147, kaleidl/kaleidl-ruby#164,
-kaleidl/kaleidl#131): the Result/Label surfaces, the extension-dispatching
-loaders, the cross-reference placeholders, the LML module loaders, the
-public sequence evaluation, the rhoella catalog renderer, the profile
-lint, the Precono diagnostics contract, the convention and flavor profile
-libraries and the error-tolerant `label-report` are in every runtime —
+kaleidl/kaleidl#131) — and the wave-6 tranche: the JSON-LD label
+manifest export in all five runtimes and the wasm core
+(kaleidl/kaleidl-rs#161, kaleidl/kaleidl-ts#155, kaleidl/kaleidl-py#130,
+kaleidl/kaleidl-ruby#169, kaleidl/kaleidl#134), the Python
+`label-report` `ResolutionError` message quoting alignment
+(kaleidl/kaleidl-py#132), the TypeScript agent distribution
+(kaleidl/kaleidl-ts#153) and hosted MCP endpoint
+(kaleidl/kaleidl-ts#154), and the testsuite's JSON-LD schema and
+fixtures (kaleidl/kaleidl-testsuite#151), ISO/IEC clause-prefixed
+variant (kaleidl/kaleidl-testsuite#150), render-error label-report
+vector (kaleidl/kaleidl-testsuite#155) and fuzz workflow fixes
+(kaleidl/kaleidl-testsuite#149, #157): the Result/Label surfaces, the
+extension-dispatching loaders, the cross-reference placeholders, the LML
+module loaders, the public sequence evaluation, the rhoella catalog
+renderer, the profile lint, the Precono diagnostics contract, the
+convention and flavor profile libraries, the error-tolerant
+`label-report` and the JSON-LD label manifest are in every runtime —
 the pure-Ruby reference included. The common error bases are in every
 port (the native Ruby runtime's typed hierarchy shipped in 0.1.28), every
 runtime carries the LML serialization (`profile_to_lml` /
@@ -56,14 +69,15 @@ the label manifest, the incremental relabel, the compiled profile, the
 convention and Metanorma flavor libraries and the `kaleidl` command line
 (kaleidl/kaleidl#128, #130, #131): those surfaces are audited in the
 matrices below. What remains beyond the pure-Ruby reference — the wasm
-core, the language integrations and hosted API, and the C ABI bindings —
-is listed under "Beyond the reference" below. The command lines are
-listed under "Command line" below. The anchors, document lint and
-error-tolerant labeling surfaces are audited in their own section below;
-the convention and flavor libraries, the conformance kit, the dynamic
-parity tests, the differential fuzz modes and the distribution surfaces
-of the 2026-12-31 wave are summarised under "Conventions, integrations
-and distribution" below.
+core, the language integrations, the agent distribution and hosted MCP
+surface, and the C ABI bindings — is listed under "Beyond the reference"
+below. The command lines are listed under "Command line" below. The
+anchors, document lint, error-tolerant labeling and JSON-LD manifest
+surfaces are audited in their own sections below; the convention and
+flavor libraries, the conformance kit, the dynamic parity tests, the
+differential fuzz modes and the distribution surfaces of the 2026-12-31
+waves are summarised under "Conventions, integrations and distribution"
+below.
 
 ## The reference surface (kaleidl, lib/)
 
@@ -83,7 +97,7 @@ and distribution" below.
 | Engine | `Runtime::Engine.new(profile_or_resolver, labels:)`, `#label(root)` (alias `label_document`), `#label_report(root)`, `#relabel(path, subtree)`, `result` / `resolved` readers, `Entry` struct | `lib/kaleidl/runtime/engine.rb` |
 | Incremental relabel | `Runtime::Engine#relabel(path, subtree)` — replaces the subtree at a child-index path (an empty path replaces the root), rebuilds the labeling over the edited tree so it equals a full `label` of the edited tree (anchors included) and raises `Kaleidl::Error` without a completed `label` or for a path not in the labeled tree; edits the engine's own tree snapshot | `lib/kaleidl/runtime/engine.rb` |
 | Result | `Runtime::Result` — `Enumerable`: `add`, `each`, `size` (alias `length`), `empty?`, `label_for(element)`, `local_for(element)`, `global_for(element)`, `labels_by_element_id`, `make_shareable` | `lib/kaleidl/runtime/result.rb` |
-| Label manifest | `Runtime::Result#manifest` → every labeled element's `Label#manifest` record keyed by element id in document order (`assignment`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`, `anchor` null when absent), `Result#manifest_json` (an empty manifest renders as `"{}\n"` on every Ruby version); `Runtime::Engine#manifest` / `#manifest_json`; `#labels_by_element_id` (alias `labels`) / `#anchors_by_element_id` | `lib/kaleidl/runtime/result.rb`, `lib/kaleidl/label.rb`, `lib/kaleidl/runtime/engine.rb` |
+| Label manifest | `Runtime::Result#manifest` → every labeled element's `Label#manifest` record keyed by element id in document order (`assignment`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`, `anchor` null when absent), `Result#manifest_json` (an empty manifest renders as `"{}\n"` on every Ruby version); `Runtime::Engine#manifest` / `#manifest_json`; `#labels_by_element_id` (alias `labels`) / `#anchors_by_element_id`. The JSON-LD projection — `Runtime::Result::MANIFEST_JSONLD_SCHEMA` (`kaleidl-label-manifest-jsonld/1`) / `MANIFEST_JSONLD_VOCAB`, `Result#manifest_jsonld` / `#manifest_jsonld_json`, `Engine#manifest_jsonld` / `#manifest_jsonld_json` — see "JSON-LD label manifest" below | `lib/kaleidl/runtime/result.rb`, `lib/kaleidl/label.rb`, `lib/kaleidl/runtime/engine.rb` |
 | Resolver | `Runtime::Resolver` — `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller?`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`, `profile` | `lib/kaleidl/runtime/resolver.rb` |
 | Renderer | `Runtime::Renderer.render(pattern, bindings)` — `%n` `%pn` `%h` `%parent` `%self` and the cross-reference placeholders `%target` (the target's reference form), `%target_assignment`, `%target_h` (its hierarchical path) and `%target_parent` (the target carrier's global label), resolved from the completed label map after the whole walk + `{key}` Fluent catalog (rhoella semantics: refs, selectors, CLDR plural categories via `_locale`); `Runtime::Defaults::LABEL_VOCABULARY` (English default vocabulary) | `lib/kaleidl/runtime/renderer.rb`, `lib/kaleidl/runtime/engine.rb` (`resolve_targets`), `lib/kaleidl/runtime/defaults.rb` |
 | Errors | `Error` (common base), `ParseError`, `ResolutionError`, `SequenceExhaustedError` | `lib/kaleidl/errors.rb` |
@@ -92,7 +106,7 @@ and distribution" below.
 | Document lint | `Kaleidl.lint_document(tree)` → `Kaleidl::DocumentFinding` values; `Kaleidl.document_lint_diagnostics(findings)` / `Kaleidl.diagnostic_for_document_finding(finding)` | `lib/kaleidl.rb`, `lib/kaleidl/document_lint.rb` |
 | Error-tolerant labeling | `Runtime::Engine#label_report(root)` → `Kaleidl::Runtime::LabelReport` (`result`, `errors`, `labels_by_element_id`, `anchors_by_element_id`); `Kaleidl::Runtime::LabelError` (`element`, `code`, `message`) + `Kaleidl.diagnostic_for_label_error` | `lib/kaleidl/runtime/engine.rb`, `lib/kaleidl/runtime/label_report.rb` |
 | Diagnostics (Precono) | `Kaleidl.precono_profile` / `Kaleidl.precono_channels` (the `kaleidl` profile fragment, schema 0.3.0, thirteen `KALEIDL_*` codes, the `kaleidl.instance` / `kaleidl.path` extensions and the `kaleidl.profile` channel); `Kaleidl.diagnostic_for(error)` / `Kaleidl::Error#diagnostic`; per-Ractor `Kaleidl.channel_logger`, `Kaleidl.channel_handler=` / `Kaleidl.channel_handler`, `Kaleidl.log`; SARIF through `Precono.to_sarif` — see "Diagnostics (Precono)" below | `lib/kaleidl/precono.rb`, `lib/kaleidl.rb`, `lib/kaleidl/errors.rb` (`Error#diagnostic`) |
-| Command line | `exe/kaleidl` (the gemspec ships the executable) over `Kaleidl::CLI` — `label`, `label-report`, `verify`, `compile`, `to-lml`, `validate`, `lint`, `diff`, `lint-document`, `profile list [--conventions\|--flavors]`, `init <convention>` / `init --flavor <id>`, `version`, `help`; see "Command line" below | `exe/kaleidl`, `lib/kaleidl/cli.rb` |
+| Command line | `exe/kaleidl` (the gemspec ships the executable) over `Kaleidl::CLI` — `label` (with `--format json\|text\|manifest\|jsonld`), `label-report`, `verify`, `compile`, `to-lml`, `validate`, `lint`, `diff`, `lint-document`, `profile list [--conventions\|--flavors]`, `init <convention>` / `init --flavor <id>`, `version`, `help`; see "Command line" below | `exe/kaleidl`, `lib/kaleidl/cli.rb` |
 
 ## kaleidl-py — `python/kaleidl/__init__.py` (single module)
 
@@ -110,11 +124,11 @@ and distribution" below.
 | Engine | HAVE | `Engine(profile_or_resolver, labels=None).label(root)`; `relabel(path, subtree)` (the incremental relabel, both backends — see "Incremental relabel" below); `result` (Result), `labels` (id→Label dict), `resolved`; accepts a `Profile` or an existing `Resolver`. |
 | Incremental relabel | HAVE | `Engine.relabel(path, subtree)` on both backends (the pure walk's port and the native `kaleidl._native.Session`); the result equals a full `label` of the edited tree, anchors included. |
 | Result | HAVE | `add`, `__iter__`, `__len__`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id` (`engine.result`); `manifest()` / `manifest_json()` (the label manifest, kaleidl/kaleidl-rs#85 — see "Label manifest" below). |
-| Label manifest | HAVE | `Result.manifest()` / `manifest_json()`, `Label.manifest()`, `Result.anchors_by_element_id()` (both backends). |
+| Label manifest | HAVE | `Result.manifest()` / `manifest_json()`, `Label.manifest()`, `Result.anchors_by_element_id()` (both backends); `Result.manifest_jsonld()` → the `kaleidl-label-manifest-jsonld/1` envelope dict and `Result.manifest_jsonld_json()` → pretty JSON with a trailing newline, and the CLI `kaleidl label --format jsonld` (kaleidl/kaleidl-py#130 — see "JSON-LD label manifest" below). |
 | Resolver | HAVE | `profile`, `labeller_for_context`, `context_name`, `contexts_with_parent`, `contexts_named`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `instance_name_of`, `parent_labeller_name`, `lookup_sequence`; validates LabelStyle references and labeller contexts at construction. |
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `LABEL_VOCABULARY` — rhoella Fluent semantics (references, selectors, CLDR plural categories) and the `%target` placeholders (`%target`, `%target_assignment`, `%target_h`, `%target_parent`) resolved from the completed label map after the walk. |
 | Sequences | HAVE | `value_for`, `Registry.defaults` / `.lookup`, `BUILTIN_SEQUENCE_SPECS` (34 built-ins: the 15 published, 15 amended, 4 national character sequences), `Formatters`. |
-| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError`; unknown condition types raise. |
+| Errors | HAVE | `KaleidlError` common base with `ParseError` / `ResolutionError` / `SequenceExhaustedError` / `LmlError`; unknown condition types raise. `ResolutionError` messages quote interpolated values with the core's `{:?}` double-quoted style (`_debug_quote`, `json.dumps(..., ensure_ascii=False)`) instead of Python's single-quoted `repr` — the `render()` `%pn`/`%parent`/`%self` and `{key}` template messages, the resolver, sequence, catalog-reference, instance-reference and condition-type messages; a missing or non-string condition type normalizes to the empty string as the core does (kaleidl/kaleidl-py#132). |
 | Profile lint | HAVE | `lint(profile)` / `Profile.lint()` return the five findings with the same codes, severities, messages and ordering as the core's `kaleidl::lint` (pure Python, both backends); `Finding`; `diagnostic_for_finding(finding)` / `Finding.diagnostic`; `lint_diagnostics(profile \| findings)`; `diagnostics_sarif` / `lint_sarif`; `kaleidl lint [--format text\|json\|sarif] [--json] [--sarif]` and `python -m kaleidl lint` (kaleidl/kaleidl-py#103). |
 | Diagnostics (Precono) | HAVE | `PRECONO_PROFILE` / `precono_profile()` / `precono_channels()` (schema 0.3.0, thirteen codes — the four failure, five lint and four document-lint codes), `diagnostic_for(error)` / `KaleidlError.diagnostic`; classification derived from the fragment declarations; `ChannelLogger` / `NullHandler` / `channel_logger()` / `set_channel_handler` / `with_channel_handler` / `log`; profile loading emits on `kaleidl.profile`; an `unreachable_instance` diagnostic carries a Precono `fix` — see "Diagnostics (Precono)" below. |
 
@@ -136,7 +150,7 @@ and distribution" below.
 | Engine | HAVE | `Engine::new<R: IntoResolver>(profile_or_resolver, labels) -> Result<Self, Error>`, `label(&tree) -> Result<&mut Self, Error>`, `relabel(path, subtree) -> Result<&mut Self, Error>` and `checkpoint()` (the incremental relabel, kaleidl/kaleidl-rs#91), `result() -> &Result`, `resolved() -> &Resolver`, public `labels: HashMap<String, Label>`; accepts a `Profile` or an existing `Resolver`. |
 | Incremental relabel | HAVE | `Engine::relabel(&mut self, path: &[usize], subtree: &Element)` / `checkpoint()`; `Session::label` / `relabel` / `result` / `tree`; CLI `relabel`. |
 | Result | HAVE | `new`, `add`, `iter`, `len`, `is_empty`, `label_for`, `local_for`, `global_for`, `labels_by_element_id`; `manifest() -> serde_json::Value` / `manifest_json() -> String` (the label manifest, kaleidl/kaleidl-rs#85 — see "Label manifest" below). |
-| Label manifest | HAVE | `Result::manifest()` / `manifest_json()`, `Label::manifest()`, `Result::anchors_by_element_id()`; the `manifest` bin and CLI `label --format manifest` / `manifest`. |
+| Label manifest | HAVE | `Result::manifest()` / `manifest_json()`, `Label::manifest()`, `Result::anchors_by_element_id()`; the `manifest` bin and CLI `label --format manifest` / `manifest`. JSON-LD: `MANIFEST_JSONLD_SCHEMA` (`kaleidl-label-manifest-jsonld/1`) / `MANIFEST_JSONLD_VOCAB`, `Result::manifest_jsonld() -> serde_json::Value` / `manifest_jsonld_json() -> String`, CLI `label --format jsonld` and `manifest --format jsonld`, and the wasm `manifest_jsonld` / `manifest_jsonld_compiled` / `Session::manifest_jsonld()` (kaleidl/kaleidl-rs#161 — see "JSON-LD label manifest" below). |
 | Resolver | HAVE | `Resolver::new(profile)`, `context_name`, `contexts_with_parent`, `contexts_named`, `lookup_sequence`, `sequence_value`, `descendant_labeller`, `ancestor_chain`, `parent_labeller_name`, `profile`; `labeller_index_for_context` returns a profile index dereferenced via `labeller`; validates LabelStyle references and labeller contexts. |
 | Renderer + vocabulary | HAVE | `render`, `resolve_message`, `Bindings`, `LABEL_VOCABULARY`, `label_vocabulary` — rhoella semantics and the `%target` placeholders (`%target`, `%target_assignment`, `%target_h`, `%target_parent`) resolved from the completed label map after the walk (`Engine::resolve_targets`). |
 | Sequences | HAVE | `sequence_value`, `builtin_sequence`, `format_number`, `digits`, `condition_holds`; 34 built-ins. |
@@ -162,7 +176,7 @@ and distribution" below.
 | Engine | HAVE | `new Engine(profileOrResolver, labels?).label(tree) -> this`; `relabel(path, subtree) -> this` (the incremental relabel, kaleidl/kaleidl-rs#91); `result` getter (Result), `resolved`; public `labels: Map<string, Label>`; accepts a `Profile` or an existing `Resolver`. |
 | Incremental relabel | HAVE | `Engine#relabel(path, subtree)`; `WasmCore#session(profile, tree, labels)` → `WasmSession#relabel(path, subtree)` (`#result()`, `#document`). |
 | Result | HAVE | `add`, iterator, `size`, `length`, `isEmpty`, `labelFor`, `localFor`, `globalFor`, `labelsByElementId`; `manifest()` / `manifestJson()` (the label manifest, kaleidl/kaleidl-rs#85 — see "Label manifest" below). |
-| Label manifest | HAVE | `Result.manifest()` / `manifestJson()`, `labelManifest(label)`, `Result#anchorsByElementId()`; `WasmCore#manifest` / `#manifestJson`, `#lintDocument`, `#labelReport` (see "Beyond the reference"). |
+| Label manifest | HAVE | `Result.manifest()` / `manifestJson()`, `labelManifest(label)`, `Result#anchorsByElementId()`; `WasmCore#manifest` / `#manifestJson`, `#lintDocument`, `#labelReport` (see "Beyond the reference"). JSON-LD: `Result#manifestJsonLd()` (`LabelManifestJsonLd` / `LabelManifestJsonLdEntry`) / `Result#manifestJsonLdJson()`, CLI `label --format jsonld`, and `WasmCore#manifestJsonLd` / `#manifestJsonLdCompiled` over the optional wasm exports (kaleidl/kaleidl-ts#155 — see "JSON-LD label manifest" below). |
 | Resolver | HAVE | `profile`, `labellerForContext`, `contextName`, `contextsWithParent`, `contextsNamed`, `sequenceValue`, `descendantLabeller`, `ancestorChain`, `instanceNameOf`, `parentLabellerName`, `lookupSequence`; validates LabelStyle references and labeller contexts. |
 | Renderer + vocabulary | HAVE | `render`, `resolveMessage`, `ref` / `refs`, `LABEL_VOCABULARY` — rhoella semantics and the `%target` placeholders (`%target`, `%target_assignment`, `%target_h`, `%target_parent`) resolved from the completed label map after the walk (`Engine#resolveTargets`). |
 | Sequences | HAVE | `lookupSequence`, `valueFor`, `DEFAULT_SEQUENCES`, `BUILTIN_SEQUENCE_SPECS` (34), `Formatters`, `SequenceLookup`. |
@@ -236,6 +250,14 @@ mapped from the core's `Error` enum (0.1.28), carries
   [--compiled] [--format json|text] PROFILE DOCUMENT` (kaleidl/kaleidl-ruby#163,
   #164); the `Kaleidl::Engine` also exposes `labels_by_element_id` and
   `anchors_by_element_id` in document order;
+- the JSON-LD label manifest — `Kaleidl::ManifestJsonld` (`SCHEMA`,
+  `CONTEXT`, `EMPTY_JSON`, `project`, `serialize`),
+  `Kaleidl::Result#manifest_jsonld` / `#manifest_jsonld_json` and
+  `Kaleidl::Engine#manifest_jsonld` / `#manifest_jsonld_json` (a frozen,
+  Ractor-shareable envelope; an empty manifest emits the envelope with
+  `"labels": []` verbatim on Ruby < 3.4) and `kaleidl label --format
+  jsonld` (kaleidl/kaleidl-ruby#169 — see "JSON-LD label manifest"
+  below);
 - the convention profile library — `Kaleidl::Conventions` (`SCHEMA`,
   `Convention`, `all`, `ids`, `find`) over `lib/kaleidl/conventions.json`;
 - the Metanorma flavor profile library — `Kaleidl::Flavors` (`SCHEMA`,
@@ -245,7 +267,8 @@ mapped from the core's `Error` enum (0.1.28), carries
 - the Precono diagnostics contract (kaleidl/kaleidl#114; Precono 0.1.2
   classification, fixes and SARIF in kaleidl/kaleidl-ruby#143) — see
   "Diagnostics (Precono)" below;
-- the CLI (`label`, `label-report`, `verify`, `compile`, `to-lml`,
+- the CLI (`label` with `--format json|text|manifest|jsonld`,
+  `label-report`, `verify`, `compile`, `to-lml`,
   `validate`, `lint`, `diff`, `lint-document`, `profile list`, `init`,
   `version`, `help`)
   and the Asciidoctor adapter
@@ -292,10 +315,18 @@ their LML/YAML loaders, `to_lml` and compiled-profile forms (the
 the four new Precono codes plus the `kaleidl.element` extension
 (string, public, on `Diagnostic`) in their `kaleidl` profile fragments.
 
-The testsuite's `anchors-tree`, `document-lint-tree` and
-`label-report-tree` vectors pin the three features; the conformance kit
-checks them for every built-in runtime (kaleidl/kaleidl-testsuite#123,
-#132).
+The testsuite's `anchors-tree`, `document-lint-tree`, `label-report-tree`
+and `render-error-tree` vectors pin the three features; the conformance
+kit checks them for every built-in runtime (kaleidl/kaleidl-testsuite#123,
+#132). `render-error-tree` / `render-error-report.json`
+(kaleidl/kaleidl-testsuite#155) pin the exact `KALEIDL_RESOLUTION_ERROR`
+messages of render-time failures — a `%pn.%n` template on a labeller
+with no parent labeller, the seed-14 shape (a parent declared but out of
+scope under an annex), and a `{missing_term} %n` token in neither the
+labels dictionary nor the default vocabulary — in document order around
+the labels and anchors that render. The messages carry the core's
+`{:?}` double-quoted style; the Python port's `ResolutionError` quoting
+was aligned to it in kaleidl/kaleidl-py#132.
 
 Every runtime's `label-report` command prints the conformance report
 shape `{ "labels": { "<id>": { "assignment", "reference" } }, "anchors":
@@ -303,7 +334,53 @@ shape `{ "labels": { "<id>": { "assignment", "reference" } }, "anchors":
 "KALEIDL_*", "message": "..." } ] }` as JSON by default (labels and
 anchors in document order, errors in document/plan order) and a
 `--format text` line form; it exits 0 even when `errors` is non-empty,
-1 on profile/document load failures and 2 on usage errors.
+1 on profile/document load failures and 2 on usage errors. The error
+messages are the core's own: `render-error-report.json` pins them
+verbatim across the runtimes.
+
+## JSON-LD label manifest (`kaleidl-label-manifest-jsonld/1`)
+
+The derived JSON-LD projection of the label manifest
+(kaleidl/kaleidl-rs#161, kaleidl/kaleidl-ts#155, kaleidl/kaleidl-py#130,
+kaleidl/kaleidl-ruby#169, kaleidl/kaleidl#134;
+kaleidl/kaleidl-testsuite#151): the manifest's records projected as
+`ElementLabel` nodes in a `LabelManifest` JSON-LD envelope — `@context`
+(`@vocab` `https://www.kaleidl.org/ns#`, `labels` as an ordered `@list`
+container), `@type`, `schema` `kaleidl-label-manifest-jsonld/1`,
+`labels` — under a fixed key order and pretty-printed (2-space indent,
+UTF-8 raw non-ASCII, trailing newline). It adds no labeling semantics:
+`labels` carries one `ElementLabel` per manifest entry, in the
+manifest's order and under its rules (elements without an id are
+omitted; a repeated id keeps its first position and takes the last
+label); `anchor` is always present (null when the manifest carries
+none) and doubles as a stable fragment identifier. An empty manifest
+still emits the envelope with `"labels": []`. The format is documented
+in the testsuite's [docs/jsonld.md](../docs/jsonld.md) and published as
+`schemas/label-manifest-jsonld.schema.json`.
+
+| Runtime | Surface |
+| --- | --- |
+| kaleidl (pure) | `Runtime::Result::MANIFEST_JSONLD_SCHEMA` (`kaleidl-label-manifest-jsonld/1`) / `MANIFEST_JSONLD_VOCAB` (`https://www.kaleidl.org/ns#`); `Result#manifest_jsonld` / `#manifest_jsonld_json`; `Engine#manifest_jsonld` / `#manifest_jsonld_json`; `kaleidl label --format jsonld`. |
+| kaleidl-ruby (native) | `Kaleidl::ManifestJsonld` (`SCHEMA`, `CONTEXT`, `EMPTY_JSON`, `project`, `serialize`; a frozen, Ractor-shareable Hash; the empty envelope is written out verbatim on Ruby < 3.4); `Kaleidl::Result#manifest_jsonld` / `#manifest_jsonld_json`; `Kaleidl::Engine#manifest_jsonld` / `#manifest_jsonld_json`; `kaleidl label --format jsonld` (kaleidl/kaleidl-ruby#169). |
+| kaleidl-rs | `MANIFEST_JSONLD_SCHEMA` / `MANIFEST_JSONLD_VOCAB`; `Result::manifest_jsonld() -> serde_json::Value` / `manifest_jsonld_json() -> String`; CLI `kaleidl label --format jsonld` and `kaleidl manifest --format jsonld` (each with `--catalog` and `--compiled`); wasm `manifest_jsonld(profile, document_json, labels_json?)`, `manifest_jsonld_compiled(compiled, document_json, labels_json?)` and `Session::manifest_jsonld()` (kaleidl/kaleidl-rs#161). |
+| kaleidl-ts | `Result#manifestJsonLd(): LabelManifestJsonLd` / `Result#manifestJsonLdJson(): string` (the `LabelManifestJsonLd` and `LabelManifestJsonLdEntry` interfaces); CLI `kaleidl label --format jsonld`; `WasmCore#manifestJsonLd(profile, tree, labels?)` / `#manifestJsonLdCompiled(compiled, tree, labels?)` over the optional wasm `manifest_jsonld` / `manifest_jsonld_compiled` exports (a package predating them throws "this kaleidl-wasm package predates manifest_jsonld…") (kaleidl/kaleidl-ts#155). |
+| kaleidl-py | `Result.manifest_jsonld() -> dict` / `Result.manifest_jsonld_json() -> str`; CLI `kaleidl label --format jsonld` (kaleidl/kaleidl-py#130). |
+
+The testsuite commits the two derived fixtures —
+`vectors/expected/golden-tree-manifest-jsonld.json` (17 labels) and
+`vectors/expected/anchors-tree-manifest-jsonld.json` (9 labels) —
+generated from the manifest maps by `tools/build_jsonld_manifest.py`
+(`--check` in the CI `schemas` job), validated against the schema and
+paired with their manifest maps by `tools/validate_schemas.rb`, and
+covered by `tools/tests/test_jsonld_manifest.py`. **The projection is
+not a conformance-kit runner mode**: `tools/conformance.py` checks no
+JSON-LD mode; each runtime's own tests pin the envelope's shape, fixed
+key order and content — built from its vendored manifest map
+(`golden-tree-manifest.json`, `anchors-tree-manifest.json`) — and the
+shared format pins cross-runtime parity. The committed
+`*-manifest-jsonld.json` fixtures are on the testsuite main line
+(v0.1.14) and are not yet in the ports' vendored vectors (pinned at
+v0.1.13).
 
 ## Diagnostics (Precono) (kaleidl/kaleidl#114)
 
@@ -347,19 +424,24 @@ API:
 
 | Runtime | Entry point | Subcommands |
 | --- | --- | --- |
-| kaleidl-rs | unified `kaleidl` bin (`src/bin/kaleidl.rs`, kaleidl/kaleidl-rs#130; flavor flags kaleidl/kaleidl-rs#150; `label-report` kaleidl/kaleidl-rs#156) | `label` (json/text/manifest, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json), `manifest`, `relabel`, `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help`; the standalone `lint` bin adds `--sarif` / `--format sarif` |
-| kaleidl-ts | `kaleidl` npm bin (`dist/cli.js`, `src/cli.ts` → `src/cli-core.ts`, kaleidl/kaleidl-ts#109; flavor flags kaleidl/kaleidl-ts#140; `label-report` kaleidl/kaleidl-ts#147) | `label`, `label-report` (json/text, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `lsp [--stdio]`, `mcp` (stdio JSON-RPC), `version`, `help` |
-| kaleidl-py | console script `kaleidl` (`kaleidl.cli:main`) and `python -m kaleidl` (kaleidl/kaleidl-py#104; flavor flags kaleidl/kaleidl-py#121; `label-report` kaleidl/kaleidl-py#125) | `label`, `label-report` (json/text, `--catalog`, `--compiled`, `--json`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help` |
-| kaleidl-ruby (native) | `exe/kaleidl` (`Kaleidl::CLI`; flavor flags kaleidl/kaleidl-ruby#159; `label-report` kaleidl/kaleidl-ruby#164) | `label` (json/text/manifest, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help` |
-| kaleidl (pure) | `exe/kaleidl` (`Kaleidl::CLI`; the gemspec ships the executable, kaleidl/kaleidl#128; flavor flags and `label-report` kaleidl/kaleidl#130, #131) | `label` (json/text/manifest, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify` (`--labels`, `--catalog`, `--format text\|json`, `--compiled`), `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help` |
+| kaleidl-rs | unified `kaleidl` bin (`src/bin/kaleidl.rs`, kaleidl/kaleidl-rs#130; flavor flags kaleidl/kaleidl-rs#150; `label-report` kaleidl/kaleidl-rs#156; JSON-LD `--format` kaleidl/kaleidl-rs#161) | `label` (json/text/manifest/jsonld, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json), `manifest` (json/jsonld, `--catalog`, `--compiled`), `relabel`, `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help`; the standalone `lint` bin adds `--sarif` / `--format sarif` |
+| kaleidl-ts | `kaleidl` npm bin (`dist/cli.js`, `src/cli.ts` → `src/cli-core.ts`, kaleidl/kaleidl-ts#109; flavor flags kaleidl/kaleidl-ts#140; `label-report` kaleidl/kaleidl-ts#147; JSON-LD `--format` kaleidl/kaleidl-ts#155) | `label` (json/text/manifest/jsonld, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `lsp [--stdio]`, `mcp` (stdio JSON-RPC), `version`, `help` |
+| kaleidl-py | console script `kaleidl` (`kaleidl.cli:main`) and `python -m kaleidl` (kaleidl/kaleidl-py#104; flavor flags kaleidl/kaleidl-py#121; `label-report` kaleidl/kaleidl-py#125; JSON-LD `--format` kaleidl/kaleidl-py#130) | `label` (json/text/manifest/jsonld, `--catalog`, `--compiled`, `--json`), `label-report` (json/text, `--catalog`, `--compiled`, `--json`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help` |
+| kaleidl-ruby (native) | `exe/kaleidl` (`Kaleidl::CLI`; flavor flags kaleidl/kaleidl-ruby#159; `label-report` kaleidl/kaleidl-ruby#164; JSON-LD `--format` kaleidl/kaleidl-ruby#169) | `label` (json/text/manifest/jsonld, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help` |
+| kaleidl (pure) | `exe/kaleidl` (`Kaleidl::CLI`; the gemspec ships the executable, kaleidl/kaleidl#128; flavor flags and `label-report` kaleidl/kaleidl#130, #131; JSON-LD `--format` kaleidl/kaleidl#134) | `label` (json/text/manifest/jsonld, `--catalog`, `--compiled`), `label-report` (json/text, `--catalog`, `--compiled`), `verify` (`--labels`, `--catalog`, `--format text\|json`, `--compiled`), `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `profile list [--conventions\|--flavors]` (text/json), `init <convention>` / `init --flavor <id>` (lml/yaml, `--out`), `version`, `help` |
 
 The manifest is available through `label --format manifest` on each of
 those command lines, and on kaleidl-rs also as the `manifest` subcommand.
-`label-report` prints the error-tolerant label report (`{labels,
-anchors, errors}`; JSON by default, `--format text`; exits 0 even when
-`errors` is non-empty) on all five command lines, over both the public
-API and the `--compiled` profile form. `profile list` defaults to the
-convention catalogue; `--conventions` and `--flavors` are mutually
+`label --format jsonld` prints the JSON-LD label manifest
+(`kaleidl-label-manifest-jsonld/1`) on all five command lines — and
+`manifest --format jsonld` on kaleidl-rs — in the fixed key order and
+pretty-printed form of the JSON-LD section above; `--compiled` reads a
+compiled profile. `label-report` prints the error-tolerant label report
+(`{labels, anchors, errors}`; JSON by default, `--format text`; exits 0
+even when `errors` is non-empty; the error messages pinned by
+`render-error-report.json`) on all five command lines, over both the
+public API and the `--compiled` profile form. `profile list` defaults to
+the convention catalogue; `--conventions` and `--flavors` are mutually
 exclusive, and `init` takes either a convention argument or `--flavor
 <id>`, not both. All five command lines carry both catalogues: the
 pure-Ruby reference (`Kaleidl::Conventions` / `Kaleidl::Flavors`,
@@ -433,25 +515,29 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
 - **Conformance kit** (kaleidl/kaleidl-testsuite#122, #132, #141):
   `tools/conformance.py` (result schema `kaleidl-conformance/1`), the
   deterministic SVG badge (`tools/badge.py`) and `docs/conformance-kit.md`;
-  the kit checks the whole vector suite — all 71 expected artifacts at
-  v0.1.12 (66 expected labels maps: the 20 golden, 7 convention and 36
-  flavor runs, collection, modules and anchors; plus the two manifests,
-  the anchors map, the document-lint findings and the label report) —
-  against the six built-in runtimes (`rs`, `py`, `ts`, `ruby`, `pure`,
-  `wasm`) or an independent implementer's runner (`--runner-command`;
-  exit 3 for a mode the runner does not support records the vector under
-  `skipped`). The `rs` adapter drives the core's `gen_vectors` and
-  `manifest` bins, the `kaleidl lint-document` CLI and the
-  `tools/core_probe.py` probe for `label_report`; each port runs its
-  `tools/runners/` runner. Every runner implements `--manifest` (with
-  the `anchor` member), `--lint-document` and `--label-report`; all six
-  built-in runtimes check all 71 artifacts — the wasm runner through
-  the package's `lint_document_json` and `label_report_json` exports
-  (kaleidl/kaleidl-rs#148) and, for the LML-module vector, its
+  the kit checks the whole vector suite — all 73 expected artifacts on
+  the v0.1.14 snapshot (67 expected labels maps: the 21 golden, 7
+  convention and 36 flavor runs, collection, modules and anchors; plus
+  the two manifests, the anchors map, the document-lint findings and the
+  two label reports) — against the six built-in runtimes (`rs`, `py`,
+  `ts`,
+  `ruby`, `pure`, `wasm`) or an independent implementer's runner
+  (`--runner-command`; exit 3 for a mode the runner does not support
+  records the vector under `skipped`). The `rs` adapter drives the
+  core's `gen_vectors` and `manifest` bins, the `kaleidl lint-document`
+  CLI and the `tools/core_probe.py` probe for `label_report`; each port
+  runs its `tools/runners/` runner. Every runner implements `--manifest`
+  (with the `anchor` member), `--lint-document` and `--label-report`;
+  all six built-in runtimes check all 73 artifacts — the wasm runner
+  through the package's `lint_document_json` and `label_report_json`
+  exports (kaleidl/kaleidl-rs#148) and, for the LML-module vector, its
   `compile_profile_with_imports` export over the module directory's
   `.lml` files as an in-memory map (kaleidl/kaleidl-rs#154) — with no
-  skips. The conformance-kit workflow runs the self-test and all
-  six runtimes; the py and ruby jobs build each port's extension first.
+  skips. An audit run of `python3 tools/conformance.py --runtime rs`
+  over the testsuite main line reports conformant: 61 profiles, 68
+  documents, 73 expected artifacts, 0 failures, 0 skipped. The
+  conformance-kit workflow runs the self-test and all six runtimes; the
+  py and ruby jobs build each port's extension first.
 - **Dynamic full-suite parity tests** (kaleidl/kaleidl-rs#149,
   kaleidl/kaleidl-py#120, kaleidl/kaleidl-ts#139,
   kaleidl/kaleidl-ruby#158): the four port suites discover every
@@ -462,10 +548,11 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   `spec/golden_parity_spec.rb` (native Ruby) — resolving each map's
   profile, document and optional catalog with the conformance kit's
   path rules (`tools/conformance.py::_heuristic_metadata` plus the
-  registered golden sets), and exercise all 66 expected labels maps of
-  v0.1.12 (the golden sets, the seven conventions, the 36 Metanorma
-  flavors, collection, modules and anchors). A new vector tranche is
-  exercised with no test-list edit.
+  registered golden sets), and exercise every expected labels map of
+  the vendored snapshot — 66 at v0.1.13, and 67 on the testsuite main
+  line with `clause-prefixed-tree` (the 21 golden sets, the seven
+  conventions, the 36 Metanorma flavors, collection, modules and
+  anchors). A new vector tranche is exercised with no test-list edit.
 - **Flavor-corpus differential fuzzing**
   (kaleidl/kaleidl-testsuite#134): `tools/fuzz.sh --flavors` swaps the
   synthetic generator for `tools/gen_flavor_fuzz_case.py`: seed N takes
@@ -497,6 +584,101 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   and run in the nightly fuzz workflow (`lint_document`, `label_report`
   dispatch inputs); the wasm row is included (`lint_document_json`,
   `label_report_json`).
+- **JSON-LD label manifest** (kaleidl/kaleidl-testsuite#151;
+  kaleidl/kaleidl-rs#161, kaleidl/kaleidl-ts#155, kaleidl/kaleidl-py#130,
+  kaleidl/kaleidl-ruby#169, kaleidl/kaleidl#134): the derived
+  `kaleidl-label-manifest-jsonld/1` projection of the label manifest in
+  all five runtimes and the wasm core — see the "JSON-LD label manifest"
+  section above. The testsuite ships
+  `schemas/label-manifest-jsonld.schema.json` (JSON Schema draft
+  2020-12), `tools/build_jsonld_manifest.py` (`--check` in the CI
+  `schemas` job), `tools/tests/test_jsonld_manifest.py`,
+  `docs/jsonld.md` and the two fixtures
+  `vectors/expected/golden-tree-manifest-jsonld.json` (17 labels) and
+  `vectors/expected/anchors-tree-manifest-jsonld.json` (9 labels);
+  `tools/validate_schemas.rb` validates both against the schema and
+  pairs each with its manifest map. The projection is derived only and
+  **not a conformance-kit runner mode**.
+- **ISO/IEC clause-prefixed numbering variant**
+  (kaleidl/kaleidl-testsuite#150):
+  `vectors/profiles/iso_iec_clause_prefixed_label_style.{lml,yaml}` (the
+  LML realization the SSOT; the YAML realization verified equivalent)
+  implements the ISO/IEC Directives, Part 2:2021 alternative numbering
+  system (27.3 formulae, 28.3.1 figures, 29.3 tables) as a variant
+  profile: body-clause figure/table/formula labellers bound to
+  `ClauseContext` with `ClauseLabeller` as parent and hyphenated
+  templates (`Figure %pn-%n`, `Table %pn-%n`, `(%pn-%n)` /
+  `Formula (%pn-%n)`, `parent_separator "-"` so a subfigure reads
+  `Figure 3-1 a)`); `iso_iec_label_style` and the annex numbering
+  (`Figure A.1`, `Table A.1`, `Formula (A.1)`) are unchanged.
+  `vectors/documents/clause-prefixed-tree.json` +
+  `vectors/expected/clause-prefixed-tree-labels.json` (registered in
+  `GOLDEN`) pin it; the golden runs, contract-matrix vector runs and
+  benchmark sets are now 21, 65 and 21. `docs/directives-part2-validation.md` moves rule 16
+  from N/A to CONFORMING (hyphen separator per the IEC Q&A; annexes keep
+  annex-letter numbering; page-continuation forms not modelled) and
+  updates the 2026 edition status (Part 1:2026; Amendment 1 to
+  Part 2:2021).
+- **Render-error label-report vector** (kaleidl/kaleidl-testsuite#155):
+  `vectors/profiles/render_error_label_style.{lml,yaml}`,
+  `vectors/documents/render-error-tree.json` and
+  `vectors/expected/render-error-report.json` (registered in
+  `LABEL_REPORT` beside `label-report.json`) pin the exact
+  `KALEIDL_RESOLUTION_ERROR` messages of render-time failures — a
+  `%pn.%n` labeller with no parent labeller, the seed-14 shape (a parent
+  declared but out of scope under an annex), and a `{missing_term} %n`
+  token — in document order around the labels and anchors that render.
+  The Python port's `ResolutionError` message quoting was aligned to the
+  core's `{:?}` double-quoted style (kaleidl/kaleidl-py#132). The
+  conformance kit's `--label-report` mode checks both reports on all six
+  built-in runtimes.
+- **Fuzz workflow fixes** (kaleidl/kaleidl-testsuite#149, #157): the
+  workflow writes the base pass's argument array one element per line
+  with `printf '%s\n' "${args[@]}"` and each follow-up step reads it
+  back into a bash array (`echo "$args"` expanded only `--cases`, so
+  every follow-up pass ran `tools/fuzz.sh --cases --manifest ...`,
+  checked zero cases and printed `overall: OK`); `tools/fuzz.sh` rejects
+  any `--cases` or `--seed` that is not a positive integer (exit 2),
+  fails on an empty seed range and refuses to report `overall: OK` when
+  no case was checked; the six follow-up step conditions are
+  `github.event_name != 'workflow_dispatch' || inputs.<name> != false`,
+  so the nightly `schedule` runs every follow-up pass (label manifests,
+  incremental relabel, LML modules, Metanorma flavor profiles, document
+  lint and label report) where `inputs.*` is null, and a dispatch still
+  disables one with `false`. `tools/tests/test_fuzz_args.py` covers the
+  argument validation, the zero-case guard, the workflow scripts'
+  argument round-trip and all six conditions.
+- **Agent distribution** (kaleidl/kaleidl-ts#153): the Agent Skill
+  `skills/kaleidl-labeling/SKILL.md` (Agent Skills `SKILL.md` frontmatter
+  `name: kaleidl-labeling`; shipped in the npm package via `files`;
+  `npx skills add kaleidl/kaleidl-ts`), the repository guide `AGENTS.md`,
+  the MCP Registry manifest `server.json` (schema `2025-12-11`, name
+  `io.github.kaleidl/kaleidl`, npm package `kaleidl` (version `0.1.30`)
+  run as `npx -y kaleidl mcp` over stdio; `package.json` carries the
+  matching `mcpName`), `docs/agents.md` and the README "For AI agents"
+  section;
+  `test/agents.test.ts` pins the skill frontmatter, the tool list against
+  `MCP_TOOLS`, the CLI commands the skill names and the `server.json`
+  version sync with `package.json`.
+- **Hosted MCP endpoint** (kaleidl/kaleidl-ts#154): the Worker serves
+  `POST /mcp` — MCP Streamable HTTP, stateless JSON-RPC 2.0, sharing the
+  twelve-tool registry with the stdio server (`src/mcp-tools.ts` is
+  shared by `src/mcp.ts` and `worker/src/mcp.ts`; the stdio server's
+  behaviour is unchanged). `initialize` negotiates the Streamable HTTP
+  revisions `2025-11-25`, `2025-06-18` and `2025-03-26` (echoing a
+  supported requested revision and answering `2025-11-25` otherwise) and
+  returns `capabilities: { tools: { listChanged: false } }`; requests
+  answer JSON, notifications answer `202` with no body, parse/invalid
+  requests answer `400` JSON-RPC errors, method-not-found / invalid
+  params / internal errors answer `200` JSON-RPC errors and tool
+  failures are `isError: true` results; the `MCP-Protocol-Version`
+  header is validated (unsupported value `400 KALEIDL_INVALID_REQUEST`;
+  absent treated as `2025-03-26`); no `Mcp-Session-Id` is minted and no
+  SSE stream is opened, `GET`/`DELETE /mcp` answer `405` (`Allow: POST`),
+  bodies are capped at 1 MiB and `OPTIONS` answers `204`; `2024-11-05`
+  and `2026-07-28` are not served. `/mcp` is described in
+  `worker/openapi.json`; `https://api.kaleidl.org/mcp` is not live yet
+  (the Worker's `api.kaleidl.org` custom domain is owner-gated on DNS).
 - **Integrations** (kaleidl/kaleidl-ts#124, #125, #126, #127; wave-5
   MCP tools kaleidl/kaleidl-ts#145 and worker routes
   kaleidl/kaleidl-ts#148): the standalone `kaleidl lsp` server (also the
@@ -507,13 +689,15 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   read-only tools: `validate_profile`, `lint_profile`, `label_document`,
   `format_lml`, `list_sequences`, `explain_label`, `lint_document`,
   `label_report`, `list_conventions`, `get_convention`, `list_flavors`,
-  `get_flavor`), and the Cloudflare Worker API source in `worker/` with
-  `openapi.json` (not deployed; hosted at the owner's discretion) —
-  `POST /label`, `/lint`, `/lint-document`, `/label-report`, `/compile`,
-  `/validate`, `/sarif`, `GET /conventions`, `/conventions/<id>`,
-  `/flavors`, `/flavors/<id>`, `GET /health`, `GET /openapi.json`, with an
-  optional `files` map of relative LML module paths on every
-  profile-bearing route (`format: "yaml"` with `files` is a 400).
+  `get_flavor`; the registry lives in the edge-safe `src/mcp-tools.ts`
+  shared with the Worker's `/mcp`, kaleidl/kaleidl-ts#154), and the
+  Cloudflare Worker API source in `worker/` with `openapi.json` (not
+  deployed; hosted at the owner's discretion) — `POST /label`, `/lint`,
+  `/lint-document`, `/label-report`, `/compile`, `/validate`, `/sarif`,
+  `/mcp`, `GET /conventions`, `/conventions/<id>`, `/flavors`,
+  `/flavors/<id>`, `GET /health`, `GET /openapi.json`, with an optional
+  `files` map of relative LML module paths on every profile-bearing
+  route (`format: "yaml"` with `files` is a 400).
 - **C ABI and language bindings** (kaleidl/kaleidl-rs#138): the
   standalone `c-abi/` crate (`kaleidl_version`, `kaleidl_call`,
   `kaleidl_free`; JSON request/response envelope; ops `label`,
@@ -528,25 +712,29 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
 ## Beyond the reference
 
 The pure-Ruby reference (kaleidl 0.1.32+) is the baseline of the matrix
-above. With the parity closure of kaleidl/kaleidl#128 and the wave-5
+above. With the parity closure of kaleidl/kaleidl#128, the wave-5
 Metanorma flavor library and `label-report` command (kaleidl/kaleidl#130,
-#131) it carries every audited API surface itself — the label manifest,
-the incremental relabel, the compiled profile, the convention and
-Metanorma flavor profile libraries and their command lines, document
-lint, error-tolerant labeling and a `kaleidl` command line; those
-surfaces are audited in the matrices above. The subsections below — the
-wasm core, and the TypeScript language integrations and hosted API — are
-the runtime surfaces that remain beyond the pure-Ruby reference, held to
-the core by the conformance contract (`RUNTIME-CONTRACT.md`) and the
-testsuite runners; the C ABI bindings (above) sit outside the conformance
-contract.
+#131) and the wave-6 JSON-LD label manifest export (kaleidl/kaleidl#134)
+it carries every audited API surface itself — the label manifest and its
+JSON-LD projection, the incremental relabel, the compiled profile, the
+convention and Metanorma flavor profile libraries and their command
+lines, document lint, error-tolerant labeling and a `kaleidl` command
+line; those surfaces are audited in the matrices above. The subsections
+below — the wasm core, and the TypeScript language integrations, agent
+distribution and hosted API — are the runtime surfaces that remain
+beyond the pure-Ruby reference, held to the core by the conformance
+contract (`RUNTIME-CONTRACT.md`) and the testsuite runners; the C ABI
+bindings (above) sit outside the conformance contract.
 
 ### Wasm core (kaleidl-rs `wasm/`)
 
 The core compiled to WebAssembly (`kaleidl-wasm-pkg`, shipped as the
 `kaleidl/wasm` export of kaleidl-ts and loaded by the site playground)
 exposes the core's JSON-in / JSON-out surface: `label(profile,
-documentJson, labelsJson)`, `manifest(...)`, `profile_to_lml(profile)`,
+documentJson, labelsJson)`, `manifest(...)`,
+`manifest_jsonld(profile, documentJson, labelsJson?)` and
+`manifest_jsonld_compiled(compiled, documentJson, labelsJson?)` (the
+JSON-LD label manifest, kaleidl/kaleidl-rs#161), `profile_to_lml(profile)`,
 the compiled-profile calls `compile_profile` / `label_compiled` /
 `manifest_compiled` and `compile_profile_with_imports(profileSource,
 basePath, filesJson)` — the compiled envelope of an LML module whose
@@ -559,41 +747,54 @@ calls `lint_document_json(documentJson)` and `label_report_json(
 profileText, documentJson, labelsJson)` (kaleidl/kaleidl-rs#148), and the
 stateful `Session` — `new Session(compiled, documentJson, labelsJson)`,
 `relabel(path, subtreeJson)` → the edited document's manifest JSON,
-`manifest()`.
+`manifest()`, `manifest_jsonld()`.
 
 The TypeScript wrappers are `WasmCore` and `WasmSession` (exported from
 kaleidl-ts, kaleidl/kaleidl-ts#146): `WasmCore#compileProfile`,
 `#compileProfileWithImports(profileSource, files, basePath?)`,
 `#lintDocument(tree)`, `#labelReport(profile, tree, labels?)` (the
 conformance `{ labels, anchors, errors }` shape; a profile source is
-compiled first, a compiled envelope passed through) and `#manifest` /
-`#manifestJson`, each over the wasm package's corresponding export (an
-older package throws a "this kaleidl-wasm package predates …" error);
-`WasmSession` wraps `Session` (`#relabel(path, subtree)`, `#result()`,
-`#document`). The wasm row takes profile text for a single-file profile
-and compiles an LML module from the profile directory's `.lml` files
-through `compile_profile_with_imports` (kaleidl/kaleidl-rs#154), so the
+compiled first, a compiled envelope passed through), `#manifest` /
+`#manifestJson` and `#manifestJsonLd` / `#manifestJsonLdCompiled`
+(kaleidl/kaleidl-ts#155; the JSON-LD pair over the optional
+`manifest_jsonld` / `manifest_jsonld_compiled` exports — a package
+predating them throws a "this kaleidl-wasm package predates …" error),
+each over the wasm package's corresponding export; `WasmSession` wraps
+`Session` (`#relabel(path, subtree)`, `#result()`, `#document`). The
+wasm row
+takes profile text for a single-file profile and compiles an LML
+module from the profile directory's `.lml` files through
+`compile_profile_with_imports` (kaleidl/kaleidl-rs#154), so the
 LML-module vector runs on the wasm runtime too and the conformance kit's
-wasm adapter checks all 71 artifacts with no skips.
+wasm adapter checks all 73 artifacts with no skips.
 
 ### Language integrations and hosted API (kaleidl-ts)
 
 The language integrations (the `lsp` server, the tree-sitter grammar, the
 remark plugin, the composite action and the pre-commit hooks) are listed
-under "Conventions, integrations and distribution" above. The two server
-surfaces added in wave 5:
+under "Conventions, integrations and distribution" above; the agent
+distribution files (`skills/kaleidl-labeling/SKILL.md`, `AGENTS.md`,
+`server.json`, `docs/agents.md`) and the wave-6 hosted MCP endpoint are
+listed there too. The server surfaces:
 
 - The stdio MCP server `kaleidl mcp` (kaleidl/kaleidl-ts#145) advertises
   twelve read-only tools: `validate_profile`, `lint_profile`,
   `label_document`, `format_lml`, `list_sequences`, `explain_label`,
   `lint_document`, `label_report`, `list_conventions`, `get_convention`,
   `list_flavors` and `get_flavor` (an unknown catalogue id is a tool
-  error `KALEIDL_UNKNOWN_CONVENTION` / `KALEIDL_UNKNOWN_FLAVOR`).
+  error `KALEIDL_UNKNOWN_CONVENTION` / `KALEIDL_UNKNOWN_FLAVOR`). The
+  tool registry, input handling and JSON-RPC handler live in the
+  edge-safe `src/mcp-tools.ts`, shared with the hosted `/mcp` endpoint
+  (kaleidl/kaleidl-ts#154); `src/mcp.ts` keeps the stdio framing and
+  re-exports the same public API.
 - The hosted API worker (`worker/`, kaleidl/kaleidl-ts#148; not deployed,
   hosted at the owner's discretion) serves `POST /label`, `/lint`,
   `/lint-document` (`{ document }` → `{ findings }`), `/label-report` (the
   `label-report.json` shape), `/compile` (the `kaleidl-profile-compiled/1`
-  envelope), `/validate`, `/sarif`, `GET /conventions` and
+  envelope), `/validate`, `/sarif`, `/mcp` (MCP Streamable HTTP,
+  kaleidl/kaleidl-ts#154 — stateless JSON-RPC 2.0 over the twelve shared
+  tools; see "Conventions, integrations and distribution" above),
+  `GET /conventions` and
   `/conventions/<id>`, `GET /flavors` and `/flavors/<id>`, `GET /health`
   and `GET /openapi.json`. Every profile-bearing route (`/label`, `/lint`,
   `/validate`, `/sarif`, `/label-report`, `/compile`) accepts an optional
@@ -601,7 +802,9 @@ surfaces added in wave 5:
   compiled through `compile_profile_with_imports` with base path `"."`;
   `format: "yaml"` with `files` is a 400 `KALEIDL_INVALID_REQUEST`, and
   `/lint` and `/sarif` hydrate the compiled envelope with
-  `loadProfileCompiled`.
+  `loadProfileCompiled`. `worker/openapi.json` documents `/mcp` and its
+  `McpRequest` / `McpResponse` / `McpError` schemas; the hosted URL
+  `https://api.kaleidl.org/mcp` is not live yet (owner-gated on DNS).
 
 ## Fleet notes
 
@@ -624,10 +827,12 @@ surfaces added in wave 5:
   resolves the autoload tree for worker Ractors.
 - **Fleet versions:** the core crate and the runtimes move in lockstep at
   0.1.x (audited here at 0.1.30+, with the wave-5 catalogue, manifest
-  and CLI work on main); the pure-Ruby reference continues the pure gem
-  line (0.1.32+, with the Metanorma flavor library and `label-report`
-  on main) and the native kaleidl-ruby runtime continues the bare-name
-  `kaleidl` gem record (0.1.41+, with the manifest API and `label-report`
+  and CLI work and the wave-6 JSON-LD manifest export, agent
+  distribution and hosted MCP endpoint on main); the pure-Ruby reference
+  continues the pure gem line (0.1.32+, with the Metanorma flavor
+  library, `label-report` and the JSON-LD export on main) and the native
+  kaleidl-ruby runtime continues the bare-name `kaleidl` gem record
+  (0.1.41+, with the manifest API, `label-report` and the JSON-LD export
   on main).
 
 ## Contract deltas — what remains
@@ -709,16 +914,40 @@ surfaces added in wave 5:
     kaleidl/kaleidl-py#125, kaleidl/kaleidl-ts#147,
     kaleidl/kaleidl-ruby#164, kaleidl/kaleidl#131).
 11. **Beyond-reference surfaces — see "Beyond the reference" above.**
-    The wasm core (with `compile_profile_with_imports` and its
+    The wasm core (with `compile_profile_with_imports`, its
+    `manifest_jsonld` / `manifest_jsonld_compiled` exports and its
     `lint_document_json` / `label_report_json` exports), the TypeScript
-    language integrations (MCP server, hosted API worker) and the C ABI
-    bindings sit outside the reference matrix. The profile lint, the
-    Precono diagnostics contract (fragment, classification, lint fixes,
-    channels and SARIF), the convention and Metanorma flavor libraries
-    and the error-tolerant `label-report` are in all five runtimes.
+    language integrations (MCP server, the agent distribution files and
+    the hosted API worker with `/mcp`) and the C ABI bindings sit
+    outside the reference matrix. The profile lint, the Precono
+    diagnostics contract (fragment, classification, lint fixes, channels
+    and SARIF), the convention and Metanorma flavor libraries, the
+    error-tolerant `label-report` and the JSON-LD label manifest are in
+    all five runtimes.
 12. **Residual native-Ruby difference.** The native Ruby runtime has no
     source-string `load_lml_with_base`: its `Kaleidl.load_lml(source)`
     takes no base path and refuses imports, while
     `Kaleidl.load_profile(path)` resolves a module's imports (the pure
     Ruby reference and the three ports also expose the source-string
     loader) — see the native runtime section above.
+13. **JSON-LD label manifest — closed.** All five runtimes export the
+    `kaleidl-label-manifest-jsonld/1` projection of the label manifest
+    (`Runtime::Result#manifest_jsonld` / `#manifest_jsonld_json` in the
+    pure-Ruby reference, `Kaleidl::ManifestJsonld` and
+    `Result#manifest_jsonld` / `Engine#manifest_jsonld` in the native
+    runtime, `Result::manifest_jsonld()` / `manifest_jsonld_json()` in
+    rs, `Result#manifestJsonLd()` / `manifestJsonLdJson()` in ts,
+    `Result.manifest_jsonld()` / `manifest_jsonld_json()` in py; CLI
+    `label --format jsonld` everywhere and `manifest --format jsonld` in
+    rs; wasm `manifest_jsonld` / `manifest_jsonld_compiled` /
+    `Session::manifest_jsonld()`) — kaleidl/kaleidl-rs#161,
+    kaleidl/kaleidl-ts#155, kaleidl/kaleidl-py#130,
+    kaleidl/kaleidl-ruby#169, kaleidl/kaleidl#134. The projection is
+    derived only: the testsuite commits the schema
+    (`schemas/label-manifest-jsonld.schema.json`), the generator
+    (`tools/build_jsonld_manifest.py`, `--check` in CI), the two
+    fixtures and `docs/jsonld.md` (kaleidl/kaleidl-testsuite#151), and
+    the conformance kit checks no JSON-LD mode — the runtime tests pin
+    the envelope. The `label-report` error messages are aligned with the
+    core's `{:?}` quoting in Python (kaleidl/kaleidl-py#132) and pinned
+    by `render-error-report.json` (kaleidl/kaleidl-testsuite#155).
