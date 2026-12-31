@@ -550,7 +550,8 @@ plus one appended copy of its first child, the copy's id suffixed
 `relabel` bin (which also checks itself against a full label and exits 1
 on drift), the native Ruby runtime's `Engine#relabel`, the Python port's
 `Engine.relabel` (native and pure), the TypeScript port's `Engine#relabel`
-and the wasm `Session`. The pure-Ruby reference has no relabel: its row
+and the wasm `Session`. The pure-Ruby reference carries
+`Engine#relabel` too (kaleidl/kaleidl#128); the fuzzer's pure row still
 labels the edited tree in full and is the oracle. The outputs are diffed
 like a label run (and, with `--manifest`, the manifests of the edited
 trees), so a relabel that drifts from a full walk is a divergence.
