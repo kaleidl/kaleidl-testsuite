@@ -26,6 +26,20 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   report `overall: OK` when no case was checked;
   `tools/tests/test_fuzz_args.py` covers the argument validation, the
   zero-case guard and the workflow scripts' argument round-trip.
+- The six follow-up `fuzz` workflow passes — label manifests,
+  incremental relabel, LML modules, Metanorma flavor profiles,
+  document lint and label report — now also run on the nightly
+  `schedule` (kaleidl/kaleidl-testsuite#157). Their step conditions
+  were `inputs.<name> != false`; on `schedule` `inputs.*` is null and
+  GitHub's loose equality makes `null != false` false, so every
+  follow-up pass of the scheduled run 52965128583 was skipped and the
+  run reported green. The conditions are now
+  `github.event_name != 'workflow_dispatch' || inputs.<name> != false`:
+  a non-dispatch run always executes the pass, and a dispatch can still
+  disable it with `false`. The schedule defaults (`--cases 25` and
+  `--flavors --cases 36`) are unchanged, and
+  `tools/tests/test_fuzz_args.py` evaluates the six conditions on a
+  schedule and on dispatch with `true`/`false` inputs.
 
 ## [0.1.13] - 2026-12-31
 

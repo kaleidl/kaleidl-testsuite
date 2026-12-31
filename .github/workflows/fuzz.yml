@@ -47,9 +47,15 @@ name: fuzz
 # findings arrays — codes, severities, element ids, messages and order —
 # must be identical across the rows.
 #
-# Nightly, and on dispatch with the generator's switches. Each runtime
-# is checked out at its default branch — the fuzzer tests what the
-# fleet ships next, not a pinned snapshot (the snapshot is the vectors).
+# Nightly, and on dispatch with the generator's switches. The six
+# follow-up passes always run on a non-dispatch trigger (the nightly
+# schedule), and on dispatch unless their input is explicitly false: on
+# a schedule `inputs.*` is null, and `inputs.<name> != false` alone is
+# false under GitHub's loose equality (`null == false`), which skipped
+# every follow-up pass of a scheduled run (kaleidl/kaleidl-testsuite#157).
+# Each runtime is checked out at its default branch — the fuzzer tests
+# what the fleet ships next, not a pinned snapshot (the snapshot is the
+# vectors).
 
 on:
   workflow_dispatch:
@@ -266,7 +272,7 @@ jobs:
       # The same seeds, the full label records (kaleidl/kaleidl-rs#85):
       # provenance and document order diffed across the six rows.
       - name: Run the differential fuzzer (label manifests)
-        if: "${{ inputs.manifest != false }}"
+        if: "${{ github.event_name != 'workflow_dispatch' || inputs.manifest != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
@@ -282,7 +288,7 @@ jobs:
       # the edited tree's labels through every runtime's `relabel`,
       # diffed against each other and against the reference's full label.
       - name: Run the differential fuzzer (incremental relabel)
-        if: "${{ inputs.relabel != false }}"
+        if: "${{ github.event_name != 'workflow_dispatch' || inputs.relabel != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
@@ -300,7 +306,7 @@ jobs:
       # child.lml and is diffed against the core's gen_vectors on the flat
       # profile.
       - name: Run the differential fuzzer (LML modules)
-        if: "${{ inputs.modules != false }}"
+        if: "${{ github.event_name != 'workflow_dispatch' || inputs.modules != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
@@ -318,7 +324,7 @@ jobs:
       # same runtime rows and diffed pairwise. The default 36-case sweep
       # exercises every flavor profile every night.
       - name: Run the differential fuzzer (Metanorma flavor profiles)
-        if: "${{ inputs.flavors != false }}"
+        if: "${{ github.event_name != 'workflow_dispatch' || inputs.flavors != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
@@ -342,7 +348,7 @@ jobs:
       # rule's finding non-empty, and the findings arrays must be
       # identical across the rows.
       - name: Run the differential fuzzer (document lint)
-        if: "${{ inputs.lint_document != false }}"
+        if: "${{ github.event_name != 'workflow_dispatch' || inputs.lint_document != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
@@ -360,7 +366,7 @@ jobs:
       # errors non-empty) diffed across the rows, the core through the
       # core probe binary.
       - name: Run the differential fuzzer (label report)
-        if: "${{ inputs.label_report != false }}"
+        if: "${{ github.event_name != 'workflow_dispatch' || inputs.label_report != false }}"
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg

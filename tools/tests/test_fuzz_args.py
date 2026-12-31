@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for the fuzz runner's argument handling (kaleidl/kaleidl-testsuite#149).
+"""Tests for the fuzz runner's argument handling (kaleidl/kaleidl-testsuite#149,
+kaleidl/kaleidl-testsuite#157).
 
     python3 -m unittest discover -s tools/tests -v
     python3 tools/tests/test_fuzz_args.py
@@ -13,7 +14,14 @@ only its first element (`--cases`), so every follow-up pass ran
 `--manifest` as an integer, checked zero cases and still printed
 `overall: OK` with exit 0.
 
-The tests pin both sides of the fix:
+A follow-up pass is also gated by a step `if:` condition. After #149 the
+conditions read `inputs.<name> != false`; on a `schedule` trigger
+`inputs.*` is null, and GitHub's loose equality makes `null != false`
+false, so the nightly run skipped all six follow-up passes
+(kaleidl/kaleidl-testsuite#157). The conditions now run on any
+non-dispatch trigger and on dispatch unless the input is false.
+
+The tests pin the fixes:
 
 * `tools/fuzz.sh` rejects a `--cases` or `--seed` value that is not a
   positive integer — including the flag-looking `--cases --manifest`
@@ -21,7 +29,10 @@ The tests pin both sides of the fix:
   over zero cases;
 * the workflow's own run scripts round-trip the whole argument list
   from the base pass to every follow-up pass, so each pass receives the
-  configured `--cases` (or `--seed`) and variant flags.
+  configured `--cases` (or `--seed`) and variant flags, and the
+  schedule defaults fall back to 25 and 36 cases;
+* the six follow-up `if:` conditions evaluate true on a schedule (null
+  inputs) and still allow a dispatch to disable each pass with `false`.
 
 Python 3 stdlib only.
 """
@@ -55,6 +66,14 @@ FOLLOW_UP_STEPS = [
     ("Run the differential fuzzer (document lint)", ["--lint-document"]),
     ("Run the differential fuzzer (label report)", ["--label-report"]),
 ]
+FOLLOW_UP_INPUTS = {
+    "Run the differential fuzzer (label manifests)": "manifest",
+    "Run the differential fuzzer (incremental relabel)": "relabel",
+    "Run the differential fuzzer (LML modules)": "modules",
+    "Run the differential fuzzer (Metanorma flavor profiles)": "flavors",
+    "Run the differential fuzzer (document lint)": "lint_document",
+    "Run the differential fuzzer (label report)": "label_report",
+}
 
 
 def workflow_run_block(step_name):
@@ -80,6 +99,145 @@ def workflow_run_block(step_name):
             break
         body.append(line[len(block_indent):])
     return "\n".join(body).rstrip("\n") + "\n"
+
+
+def workflow_step_condition(step_name):
+    """The `if:` expression of the workflow step named <step_name>, with
+    its `${{ ... }}` wrapper removed; None when the step has no `if:`."""
+    lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
+    marker = f"- name: {step_name}"
+    start = next((index for index, line in enumerate(lines)
+                  if line.strip() == marker), None)
+    if start is None:
+        raise AssertionError(f"no workflow step named {step_name!r}")
+    for line in lines[start + 1:]:
+        if line.startswith("      - "):
+            break
+        if line.strip().startswith("if:"):
+            value = line.strip()[len("if:"):].strip()
+            if value.startswith('"${{') and value.endswith('}}"'):
+                value = value[len('"${{'):-len('}}"')].strip()
+            return value
+    return None
+
+
+def run_workflow_step(step_name, args_file, env=None):
+    """Execute a workflow step's run script against a stub tools/fuzz.sh
+    that records its argv; return the argv list."""
+    script = workflow_run_block(step_name)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        record = root / "argv.txt"
+        stub = root / "fuzz.sh"
+        stub.write_text(
+            "#!/usr/bin/env bash\n"
+            'printf "%s\\n" "$@" > "$FUZZ_STUB_ARGV"\n',
+            encoding="utf-8",
+        )
+        stub.chmod(0o755)
+        script = script.replace("tools/fuzz.sh", str(stub))
+        script = script.replace("/tmp/fuzz-args", str(args_file))
+        run_env = {
+            **os.environ,
+            "FUZZ_STUB_ARGV": str(record),
+            "IN_CASES": "25",
+            "IN_SEED": "",
+            "IN_EXPLICIT": "false",
+            "IN_AMENDED": "false",
+            "IN_CATALOG": "false",
+        }
+        run_env.update(env or {})
+        completed = subprocess.run(
+            ["bash", "-c", script], cwd=root, env=run_env,
+            capture_output=True, text=True,
+        )
+        if completed.returncode != 0:
+            raise AssertionError(
+                f"step {step_name!r} failed: {completed.stderr}")
+        return record.read_text(encoding="utf-8").splitlines()
+
+
+def github_number(value):
+    """GitHub Actions' numeric coercion for loose equality."""
+    if value is None or value is False:
+        return 0
+    if value is True:
+        return 1
+    if isinstance(value, str):
+        if value.strip() == "":
+            return 0
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
+
+
+def github_equal(left, right):
+    if type(left) is type(right):
+        return left == right
+    a = github_number(left)
+    b = github_number(right)
+    if a is None or b is None:
+        return False
+    return a == b
+
+
+def github_truthy(value):
+    if value is None or value is False:
+        return False
+    if value is True:
+        return True
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value != ""
+    return bool(value)
+
+
+def github_operand(token, event_name, inputs):
+    token = token.strip()
+    if len(token) >= 2 and token.startswith("'") and token.endswith("'"):
+        return token[1:-1]
+    if token == "true":
+        return True
+    if token == "false":
+        return False
+    if token == "null":
+        return None
+    if token == "github.event_name":
+        return event_name
+    if token.startswith("inputs."):
+        return inputs.get(token[len("inputs."):])
+    raise AssertionError(f"unhandled GitHub expression operand: {token!r}")
+
+
+def evaluate_condition(expression, event_name, inputs):
+    """Evaluate the restricted GitHub Actions expression subset used by
+    the fuzz workflow's step `if:` conditions: `||`, `==` and `!=` over
+    `github.event_name`, `inputs.<name>` and literals."""
+    text = expression.strip()
+    if text.startswith("${{") and text.endswith("}}"):
+        text = text[3:-3].strip()
+    for clause in text.split("||"):
+        clause = clause.strip()
+        if "!=" in clause:
+            left, right = clause.split("!=", 1)
+            result = not github_equal(
+                github_operand(left, event_name, inputs),
+                github_operand(right, event_name, inputs),
+            )
+        elif "==" in clause:
+            left, right = clause.split("==", 1)
+            result = github_equal(
+                github_operand(left, event_name, inputs),
+                github_operand(right, event_name, inputs),
+            )
+        else:
+            result = github_operand(clause, event_name, inputs)
+        if github_truthy(result):
+            return True
+    return False
 
 
 class FuzzArgumentValidationTest(unittest.TestCase):
@@ -166,37 +324,7 @@ class FuzzZeroCaseGuardTest(unittest.TestCase):
 
 class FuzzWorkflowArgsTest(unittest.TestCase):
     def run_step(self, step_name, args_file, env=None):
-        """Execute a workflow step's run script against a stub
-        tools/fuzz.sh that records its argv; return the argv list."""
-        script = workflow_run_block(step_name)
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            record = root / "argv.txt"
-            stub = root / "fuzz.sh"
-            stub.write_text(
-                "#!/usr/bin/env bash\n"
-                'printf "%s\\n" "$@" > "$FUZZ_STUB_ARGV"\n',
-                encoding="utf-8",
-            )
-            stub.chmod(0o755)
-            script = script.replace("tools/fuzz.sh", str(stub))
-            script = script.replace("/tmp/fuzz-args", str(args_file))
-            run_env = {
-                **os.environ,
-                "FUZZ_STUB_ARGV": str(record),
-                "IN_CASES": "25",
-                "IN_SEED": "",
-                "IN_EXPLICIT": "false",
-                "IN_AMENDED": "false",
-                "IN_CATALOG": "false",
-            }
-            run_env.update(env or {})
-            completed = subprocess.run(
-                ["bash", "-c", script], cwd=root, env=run_env,
-                capture_output=True, text=True,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            return record.read_text(encoding="utf-8").splitlines()
+        return run_workflow_step(step_name, args_file, env=env)
 
     def test_every_follow_up_pass_gets_the_configured_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -247,6 +375,79 @@ class FuzzWorkflowArgsTest(unittest.TestCase):
         self.assertNotIn('echo "$args" > /tmp/fuzz-args', text)
         self.assertNotIn("$(cat /tmp/fuzz-args)", text)
         self.assertIn('printf \'%s\\n\' "${args[@]}" > /tmp/fuzz-args', text)
+
+
+class FuzzWorkflowScheduleConditionTest(unittest.TestCase):
+    """The six follow-up passes execute on the nightly schedule
+    (kaleidl/kaleidl-testsuite#157)."""
+
+    def test_follow_up_passes_run_on_a_scheduled_run(self):
+        # On a schedule there are no dispatch inputs: inputs.* is null,
+        # and GitHub's loose equality makes `null != false` false.
+        for step in FOLLOW_UP_INPUTS:
+            condition = workflow_step_condition(step)
+            self.assertIsNotNone(condition, f"{step}: no if: condition")
+            self.assertTrue(
+                evaluate_condition(condition, "schedule", {}),
+                f"{step} is skipped on schedule: {condition}",
+            )
+
+    def test_dispatch_can_still_disable_each_follow_up_pass(self):
+        for step, name in FOLLOW_UP_INPUTS.items():
+            condition = workflow_step_condition(step)
+            self.assertIsNotNone(condition, f"{step}: no if: condition")
+            self.assertTrue(
+                evaluate_condition(
+                    condition, "workflow_dispatch", {name: True}),
+                f"{step} is skipped on dispatch with {name}=true: "
+                f"{condition}",
+            )
+            self.assertFalse(
+                evaluate_condition(
+                    condition, "workflow_dispatch", {name: False}),
+                f"{step} runs on dispatch with {name}=false: {condition}",
+            )
+
+    def test_evaluator_reproduces_the_skipped_schedule(self):
+        # The pre-fix condition alone skipped every follow-up pass on a
+        # schedule: null == false under GitHub's loose equality.
+        for name in FOLLOW_UP_INPUTS.values():
+            old = f"${{{{ inputs.{name} != false }}}}"
+            self.assertFalse(
+                evaluate_condition(old, "schedule", {}),
+                f"old condition unexpectedly runs {name} on schedule",
+            )
+            self.assertFalse(
+                evaluate_condition(old, "workflow_dispatch", {name: False}))
+            self.assertTrue(
+                evaluate_condition(old, "workflow_dispatch", {name: True}))
+
+    def test_schedule_falls_back_to_the_default_case_counts(self):
+        # On a schedule `${{ inputs.x }}` of null arrives as an empty
+        # string: the base pass falls back to 25 cases and the flavor
+        # sweep to 36.
+        schedule_env = {
+            "IN_CASES": "",
+            "IN_SEED": "",
+            "IN_EXPLICIT": "",
+            "IN_AMENDED": "",
+            "IN_CATALOG": "",
+            "IN_FLAVOR_CASES": "",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            args_file = Path(tmp) / "fuzz-args"
+            base = run_workflow_step(
+                "Run the differential fuzzer", args_file, env=schedule_env)
+            self.assertEqual(
+                base,
+                ["--cases", "25", "--report", "conformance/fuzz.json",
+                 *CHECKOUTS],
+            )
+            flavor = run_workflow_step(
+                "Run the differential fuzzer (Metanorma flavor profiles)",
+                args_file, env=schedule_env)
+            self.assertEqual(
+                flavor, ["--flavors", "--cases", "36", *CHECKOUTS])
 
 
 if __name__ == "__main__":
