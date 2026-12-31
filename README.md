@@ -247,6 +247,20 @@ key by element id with `assignment` and `reference` forms.
   sequentially through the document (26.3); bibliography entries are
   numbered `[n]` (21.4); the unnumbered Introduction numbers its
   subclauses `0.1`, `0.2` (13.4).
+- `clause-prefixed-tree` (`iso_iec_clause_prefixed_label_style`) — the
+  ISO/IEC Directives, Part 2:2021 alternative clause-prefixed numbering
+  for figures, tables and formulae (27.3, 28.3.1, 29.3): body-clause
+  figures, tables and formulae carry the clause number as a prefix, a
+  hyphen separator and the sequence within the clause (`Figure 1-1`,
+  `Table 1-1`, `(1-1)` / `Formula (1-1)`), restarting per clause
+  (`Figure 2-1` in a single-figure clause); a figure in a subclause
+  takes the enclosing clause's prefix and sequence (`Figure 3-1`), and
+  its note and subfigure follow the clause-prefixed figure
+  (`Figure 3-1, NOTE`, `Figure 3-1 a)`); annex figures, tables and
+  formulae keep the annex-letter numbering (`Figure A.1`, `Table A.1`,
+  `Formula (A.1)`). The variant differs from `iso_iec_label_style`
+  only in the three body-clause asset labellers; see
+  `docs/directives-part2-validation.md` (rule 16).
 - `vocab-tree` (`vocab-label-style`) — term words are `{key}` tokens
   resolved through the host labels dictionary with the English default
   vocabulary fallback. Two runs: `vocab-tree-labels.json` (no labels)
@@ -449,7 +463,7 @@ Python tooling (standard library only):
 
 - `tools/contract_matrix.py --core <kaleidl-rs checkout>` — the
   contract in one run: the profile lint, the LML/YAML realization
-  equivalence, the labeller coverage, the 64 vector runs (20 golden +
+  equivalence, the labeller coverage, the 65 vector runs (21 golden +
   anchors + 7 convention + 36 flavor), the label manifests, the anchors
   map derived from the manifest, the document-lint findings from the
   core CLI, the label report through `tools/core_probe.py`, and the ISA
@@ -474,7 +488,7 @@ anchors maps, document-lint findings and label reports).
 
 ## Cross-runtime benchmark
 
-`tools/bench.sh` times the 20 vector sets end to end on every runtime
+`tools/bench.sh` times the 21 vector sets end to end on every runtime
 the checkouts provide — the runtime's own runner in `tools/runners/`
 (process start-up + profile load + label), wall-clock milliseconds,
 the mean over `--rounds` (default 3):
