@@ -2,8 +2,9 @@
 
 # The schema gate: validates every profile, document, expected map and
 # label manifest under vectors/ against the JSON Schema artifacts in
-# schemas/, and prints a per-file PASS/FAIL summary. Exits nonzero if
-# any file fails.
+# schemas/ — plus the conformance kit's result fixture against
+# schemas/conformance.schema.json (kaleidl/kaleidl-testsuite#122) — and
+# prints a per-file PASS/FAIL summary. Exits nonzero if any file fails.
 #
 #   ruby tools/validate_schemas.rb            # the whole vectors/ tree
 #   ruby tools/validate_schemas.rb <path>...  # only the named vector files
@@ -78,6 +79,15 @@ CLASSES = {
     schema: "manifest.schema.json",
     reader: ->(text) { JSON.parse(text) },
     what: "expected label manifest"
+  },
+  # The conformance kit's result document (kaleidl/kaleidl-testsuite#122):
+  # the fixture is a `tools/conformance.py` output; the schema is published
+  # as schemas/conformance.schema.json and checked here with the rest.
+  "conformance" => {
+    glob: File.join(ROOT, "tools", "tests", "fixtures", "conformance-result.json"),
+    schema: "conformance.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "conformance kit result (kaleidl-conformance/1)"
   }
 }.freeze
 
@@ -331,5 +341,5 @@ files.each do |path, class_name|
 end
 
 puts "#{files.size - failures}/#{files.size} file(s) PASS against schemas/ " \
-     "(profiles, documents, expected maps, label manifests)"
+     "(profiles, documents, expected maps, label manifests, conformance results)"
 exit(failures.zero? && schema_failures.zero? ? 0 : 1)

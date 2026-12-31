@@ -64,7 +64,9 @@ def build(node)
     id: node["id"],
     type: node["type"],
     label_context: node["context"],
+    definition: node["definition"],
     number: node["number"],
+    target: node["target"],
     children: (node["children"] || []).map { |child| build(child) },
   )
 end

@@ -44,7 +44,8 @@ require_relative "manifest"
 def build_element(node)
   element = Kaleidl::ContentElement.new(
     id: node["id"], type: node["type"], context: node["context"],
-    definition: node["definition"], number: node["number"]
+    definition: node["definition"], number: node["number"],
+    target: node["target"]
   )
   (node["children"] || []).each { |child| element.add_child(build_element(child)) }
   element

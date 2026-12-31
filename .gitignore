@@ -6,3 +6,6 @@
 # Saved fuzz failures (tools/fuzz.sh): local evidence of a divergence,
 # reproducible from its seed, never part of the snapshot.
 /fuzz-failures/
+
+# Python bytecode from the conformance kit and its self-test.
+__pycache__/
