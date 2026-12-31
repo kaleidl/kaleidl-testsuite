@@ -114,7 +114,7 @@ under "Conventions, integrations and distribution" below.
 | `load_profile` | HAVE | `load_profile(path)` dispatches `.yaml`/`.yml` (case-insensitive) via serde_yaml, everything else through the LML path; `load_yaml(source)` also public. Also `profile_to_compiled` / `load_profile_compiled` (`COMPILED_PROFILE_SCHEMA`, kaleidl/kaleidl-rs#86 — see "Compiled profile" below). |
 | LML loading | HAVE | `load_lml`, `load_lml_file`, `load_lml_with_base(source, base_path)`, `load_lml_file_with_imports(path) -> Result<(Profile, Vec<String>)>`, `profile_from_lml_tree`, `LML_ARTIFACT`, `LML_ARTIFACT_CHECKSUM`, `LmlError` (`src/lml.rs`, re-exported from `src/lib.rs`). The LML modules (`import "path"` + `override`, kaleidl/kaleidl-rs#87) resolve in `load_lml_file` and `load_lml_with_base`; `load_lml(source)` refuses imports. |
 | LML serialization | HAVE | `profile_to_lml(profile)` / `write_instance(instance)` (`src/lml.rs`) — the inverse of `load_lml`, property order preserved. |
-| Compiled profile | HAVE | `COMPILED_PROFILE_SCHEMA`, `profile_to_compiled(&Profile) -> Result<Vec<u8>, Error>`, `load_profile_compiled(&[u8]) -> Result<Profile, Error>`; the wasm `compile_profile` / `label_compiled` / `manifest_compiled`. |
+| Compiled profile | HAVE | `COMPILED_PROFILE_SCHEMA`, `profile_to_compiled(&Profile) -> Result<Vec<u8>, Error>`, `load_profile_compiled(&[u8]) -> Result<Profile, Error>`; the wasm `compile_profile` / `compile_profile_with_imports` / `label_compiled` / `manifest_compiled`. |
 | Convention library | PARTIAL | CLI `profile list [--conventions\|--flavors]` and `init` over embedded `src/conventions.json` (and `src/flavors.json`); no library accessor. |
 | Profile | HAVE | `pub struct Profile { instances: Vec<Instance> }` with `labeller`, `labeller_by_id`, `context`, `template`, `sequence`, `style`, `element`, `label` and the four `*_names` listings; `Profile::lint()` (kaleidl/kaleidl-rs#101 — see "Profile lint" below). |
 | Core models | MISSING | No typed model classes; `Instance { name, instance_type, properties }` with `ref_`, `refs`, `prop_str`, `pattern`, `condition`. |
@@ -400,9 +400,10 @@ ts and ruby command lines.
   the `anchor` member), `--lint-document` and `--label-report`; all six
   built-in runtimes check all 71 artifacts — the wasm runner through
   the package's `lint_document_json` and `label_report_json` exports
-  (kaleidl/kaleidl-rs#148) — and the wasm runner skips only
-  `vectors/expected/modules-tree-labels.json` (profile text has no
-  filesystem). The conformance-kit workflow runs the self-test and all
+  (kaleidl/kaleidl-rs#148) and, for the LML-module vector, its
+  `compile_profile_with_imports` export over the module directory's
+  `.lml` files as an in-memory map (kaleidl/kaleidl-rs#154) — with no
+  skips. The conformance-kit workflow runs the self-test and all
   six runtimes; the py and ruby jobs build each port's extension first.
 - **Dynamic full-suite parity tests** (kaleidl/kaleidl-rs#149,
   kaleidl/kaleidl-py#120, kaleidl/kaleidl-ts#139,
@@ -484,18 +485,24 @@ The core compiled to WebAssembly (`kaleidl-wasm-pkg`, shipped as the
 exposes the core's JSON-in / JSON-out surface: `label(profile,
 documentJson, labelsJson)`, `manifest(...)`, `profile_to_lml(profile)`,
 the compiled-profile calls `compile_profile` / `label_compiled` /
-`manifest_compiled`, the in-memory CLDR loader
-(`load_cldr_data_text` / `set_cldr_artifact`,
+`manifest_compiled` and `compile_profile_with_imports(profileSource,
+basePath, filesJson)` — the compiled envelope of an LML module whose
+`import "path"` directives resolve from the in-memory files map
+(kaleidl/kaleidl-rs#154; the profile-taking entry points accept the
+compiled envelope beside the LML and YAML sources); the in-memory CLDR
+loader (`load_cldr_data_text` / `set_cldr_artifact`,
 kaleidl/kaleidl-rs#102), the document lint and error-tolerant labeling
 calls `lint_document_json(documentJson)` and `label_report_json(
 profileText, documentJson, labelsJson)` (kaleidl/kaleidl-rs#148), and the
 stateful `Session` — `new Session(compiled, documentJson, labelsJson)`,
 `relabel(path, subtreeJson)` → the edited document's manifest JSON,
 `manifest()`. The TypeScript wrappers are `WasmCore` and `WasmSession`
-(exported from kaleidl-ts). The wasm row takes profile text (imports
-resolve from the filesystem), so the LML module vectors run on the
-native runtimes and the conformance kit's wasm adapter skips only the
-LML-module vector.
+(exported from kaleidl-ts). The wasm row takes profile text for a
+single-file profile and compiles an LML module from the profile
+directory's `.lml` files through `compile_profile_with_imports`
+(kaleidl/kaleidl-rs#154), so the LML-module vector runs on the wasm
+runtime too and the conformance kit's wasm adapter checks all 71
+artifacts with no skips.
 
 ## Fleet notes
 

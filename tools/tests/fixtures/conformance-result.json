@@ -46,8 +46,8 @@
   ],
   "skipped": [
     {
-      "vector": "vectors/expected/modules-tree-labels.json",
-      "reason": "the wasm runner takes profile text; LML module imports resolve from the filesystem"
+      "vector": "vectors/expected/label-report.json",
+      "reason": "the runner does not implement --label-report"
     }
   ]
 }

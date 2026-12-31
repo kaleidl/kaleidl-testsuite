@@ -110,6 +110,10 @@ template override that changes the labels) and its flattened twin
 profile and the twin derive equivalent instance data and label
 `modules-tree.json` identically to `expected/modules-tree-labels.json`.
 The YAML realization stays a single file (it is the flattened form).
+The conformance kit checks the module vector on every built-in runtime:
+the wasm runner compiles the module from the profile directory's
+`.lml` files through the package's `compile_profile_with_imports`
+(kaleidl/kaleidl-rs#154).
 
 ### Collection cross-references (`kaleidl/kaleidl-rs#103`)
 
@@ -669,8 +673,11 @@ runtimes — `rs`, `py`, `ts`, `ruby`, `pure` and `wasm` — check all of
 them: their engines expose anchors, document lint and `label_report`,
 and their runners implement `--lint-document` and `--label-report` (the
 wasm runner through the package's `lint_document_json` and
-`label_report_json` exports, kaleidl/kaleidl-rs#148). The wasm adapter
-skips only the LML-module vector (profile text has no filesystem). The
+`label_report_json` exports, kaleidl/kaleidl-rs#148). No built-in
+runtime skips a vector: the wasm runner loads the LML-module vector
+through the package's `compile_profile_with_imports` export
+(kaleidl/kaleidl-rs#154), handing it the module directory's `.lml`
+files as an in-memory map. The
 runner interface, the result contract, the badge and the limitations
 (vectors are the contract; this page is normative) are in
 [`docs/conformance-kit.md`](docs/conformance-kit.md).
