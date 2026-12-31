@@ -231,7 +231,7 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
   "suite_version": "0.1.13",
   "runtime": { "name": "rs", "version": "0.1.30" },
   "conformant": true,
-  "checked": { "profiles": 59, "documents": 66, "expected": 71 },
+  "checked": { "profiles": 60, "documents": 67, "expected": 72 },
   "failures": []
 }
 ```

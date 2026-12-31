@@ -7,7 +7,7 @@ the live conformance status) and writes the result as JSON:
 * the profile lint over every vector profile (no error finding);
 * the LML/YAML realization equivalence over every profile pair;
 * the labeller coverage over every vector profile (no unused labeller);
-* the twenty golden vector runs, the seven convention vector runs
+* the twenty-one golden vector runs, the seven convention vector runs
   (kaleidl/kaleidl-testsuite#121), the thirty-six Metanorma flavor
   vector runs (the real flavor profiles, docs/flavors.md) and the
   anchors vector run, the ISA spelling parity and the label manifests —
@@ -51,6 +51,8 @@ GOLDEN = [
     ("iso_iec_label_style.lml", "multi-annex-tree.json", "multi-annex-tree-labels.json", None),
     ("iso_iec_label_style.lml", "list-levels-tree.json", "list-levels-tree-labels.json", None),
     ("iso_iec_label_style.lml", "directives-rules-tree.json", "directives-rules-tree-labels.json", None),
+    ("iso_iec_clause_prefixed_label_style.lml", "clause-prefixed-tree.json",
+     "clause-prefixed-tree-labels.json", None),
     ("vocab-label-style.lml", "vocab-tree.json", "vocab-tree-labels.json", None),
     ("vocab-label-style.lml", "vocab-tree.json", "vocab-tree-labels-fr.json", "labels-fr.json"),
     ("mn112a-label-style.lml", "mn112a-tree.json", "mn112a-tree-labels.json", None),

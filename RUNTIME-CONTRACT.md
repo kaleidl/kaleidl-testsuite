@@ -46,7 +46,7 @@ How a runtime consumes this suite, and what every file in it means.
       check_realization.rb            # (legacy) LML/YAML instance-data equivalence check
       coverage.rb                     # (legacy) unused-labeller report over the vector documents
       parity.sh                       # the cross-runtime mutual-parity runner
-      bench.sh                        # the cross-runtime benchmark over the 20 vector sets
+      bench.sh                        # the cross-runtime benchmark over the 21 vector sets
       bench-external.sh               # kaleidl against Asciidoctor's :sectnums: (synthetic document)
       fuzz.sh                         # the seeded differential fuzzer (--manifest: the label manifests; --relabel: the incremental relabel; --modules: the LML module case; --flavors: the Metanorma flavor corpus; --lint-document: the document lint over faulted trees; --label-report: the error-tolerant label report)
       gen_fuzz_case.py                # one seeded fuzz case: profile.yaml + tree.json
@@ -337,10 +337,11 @@ The shape is published as
 [`schemas/expected.schema.json`](schemas/expected.schema.json).
 
 A conforming runtime loads the profile, labels the document tree, and
-reproduces the map exactly. The twenty vector runs (eighteen trees;
+reproduces the map exactly. The twenty-one vector runs (nineteen trees;
 `vocab-tree` and `mn112a-tree` each also run against `labels-fr.json`)
 are enumerated in the README: `golden-tree`, `multi-annex-tree`,
-`list-levels-tree`, `directives-rules-tree`, `vocab-tree`, `mn112a-tree`,
+`list-levels-tree`, `directives-rules-tree`, `clause-prefixed-tree`,
+`vocab-tree`, `mn112a-tree`,
 `sequences-tree`, `zoo-tree`, `gb-tree`, `gb-terms-tree`, `jis-tree`,
 `explicit-number-tree`, `ledger-financial-tree`, `i18n-sota-tree`,
 `cldr-plurals-tree`, `numerals-2-tree`, `mixed-join-tree` and
@@ -352,7 +353,7 @@ check); see the sections above. The anchors vector's labels map
 convention runs (`conventions/<id>-tree`, see "Convention profile
 library" above) and the 36 flavor runs (`flavors/<id>-tree`, see
 "Metanorma flavor profile corpus" above) bring the matrix's vector runs
-to 64 expected maps.
+to 65 expected maps.
 
 ## Label manifests (`vectors/expected/*-manifest.json`)
 
@@ -606,8 +607,8 @@ trees), so a relabel that drifts from a full walk is a divergence.
 
 The suite publishes what its workflows just proved (kaleidl/kaleidl-testsuite#96):
 the contract job runs `tools/contract_matrix.py` (the profile lint, the
-realization equivalence, the labeller coverage, the 64 vector runs (the
-twenty golden, the anchors vector, seven convention and 36 flavor runs),
+realization equivalence, the labeller coverage, the 65 vector runs (the
+twenty-one golden, the anchors vector, seven convention and 36 flavor runs),
 the manifest and the ISA parity — one run, one result) and publishes its
 JSON to the `conformance-contract` branch; the nightly fuzz workflow runs
 `tools/fuzz.sh ... --report` and publishes the run's summary to the

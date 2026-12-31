@@ -5,12 +5,12 @@
 #   tools/bench.sh [--rounds N] <kaleidl-gem> <kaleidl-py> <kaleidl-rs> \
 #     <kaleidl-ts> <kaleidl-ruby>
 #
-# For each of the 20 vector sets (the pairing of the runtimes' golden
+# For each of the 21 vector sets (the pairing of the runtimes' golden
 # tests) times one runtime invocation — the runtime's own runner in
 # tools/runners/ loading the YAML profile, the document JSON and, when
 # the set carries one, the label catalog, and printing the labels — as
 # wall-clock milliseconds: process start-up + profile load + label.
-# Reports the mean over --rounds (default 3) per runtime, over the 20
+# Reports the mean over --rounds (default 3) per runtime, over the 21
 # sets. For in-process engine numbers (YAML load, LML load, engine +
 # label, no process start-up) use the kaleidl-rs core:
 #
@@ -106,12 +106,13 @@ if [ -z "$SKIP_RUBY" ]; then
   fi
 fi
 
-# ---- the 20 vector sets (the runtimes' golden pairing) -----------------------
+# ---- the 21 vector sets (the runtimes' golden pairing) -----------------------
 SETS=(
   "iso_iec_label_style.yaml golden-tree.json -"
   "iso_iec_label_style.yaml multi-annex-tree.json -"
   "iso_iec_label_style.yaml list-levels-tree.json -"
   "iso_iec_label_style.yaml directives-rules-tree.json -"
+  "iso_iec_clause_prefixed_label_style.yaml clause-prefixed-tree.json -"
   "vocab-label-style.yaml vocab-tree.json -"
   "vocab-label-style.yaml vocab-tree.json labels-fr.json"
   "mn112a-label-style.yaml mn112a-tree.json -"
@@ -148,7 +149,7 @@ sys.exit(result.returncode)
 PY
 }
 
-# bench_row <name> <skip-reason> <invoke-function>: runs the 20 sets ×
+# bench_row <name> <skip-reason> <invoke-function>: runs the 21 sets ×
 # ROUNDS and prints one Markdown table row (mean ms per set).
 run_row() {
   local name=$1 skip=$2 invoke=$3
@@ -208,9 +209,9 @@ invoke_ruby() {
   time_cmd "$RUBY_DIR" env RUBYLIB="$RUBY_DIR/lib" ruby "$RUNNERS/runner_ruby.rb" "$1" "$2" ${extra[@]+"${extra[@]}"}
 }
 
-echo "=== kaleidl cross-runtime benchmark: 20 vector sets × ${ROUNDS} rounds, wall-clock ms per invocation (start-up + load + label) ==="
+echo "=== kaleidl cross-runtime benchmark: 21 vector sets × ${ROUNDS} rounds, wall-clock ms per invocation (start-up + load + label) ==="
 echo
-echo "| runtime | mean ms per vector | total ms (20 vectors) |"
+echo "| runtime | mean ms per vector | total ms (21 vectors) |"
 echo "| --- | ---: | ---: |"
 run_row "ruby reference (pure)" "$SKIP_GEM" invoke_gem
 run_row "python native (PyO3)" "$SKIP_PY" invoke_py
