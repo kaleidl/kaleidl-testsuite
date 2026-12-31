@@ -656,8 +656,12 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.11`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`581c994`): it adds the convention profile
+this snapshot is `v0.1.12`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`375fa10`): it adds the Metanorma flavor
+profile corpus — 36 real flavor LADL label-style profiles from the
+Metanorma flavor gems, metanorma-taste and the metanorma/ladl-profiles
+staging repository, each with a probe tree and a core-generated expected
+labels map (see `docs/flavors.md`) — and carries the convention profile
 library (seven representative profiles with vectors and the
 `data/conventions.json` catalogue: IETF RFC, IEEE-SA, legal, patents,
 academic, book and Markdown documentation), the engine-feature vectors

@@ -6,13 +6,12 @@ name: conformance-kit
 # tools/tests/test_conformance.py proves the kit itself against a
 # synthetic suite and a fake runner — conformant against the known-good
 # runner, non-conformant against a deliberately broken expected map, the
-# manifest order, the badge and the exit codes. The runtimes a default
-# ubuntu-latest job builds reliably — the reference core (rs), its wasm
-# package (wasm), the pure-Ruby reference (pure) and the TypeScript port
-# (ts) — then run the kit over the real vectors, uploading each result
-# JSON and badge. The Python and native-Ruby ports need a built extension
-# on every run; they are checked locally against their checkouts
-# (docs/conformance-kit.md).
+# manifest order, the badge and the exit codes. All six runtimes — the
+# reference core (rs), its wasm package (wasm), the pure-Ruby reference
+# (pure), the TypeScript port (ts), the Python port (py) and the native
+# Ruby port (ruby) — run the kit over the real vectors, uploading each
+# result JSON and badge. The Python and native-Ruby jobs build each
+# port's extension from its checkout first (docs/conformance-kit.md).
 on:
   push:
     branches: [main]
@@ -194,5 +193,90 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: conformance-ts
+          path: conformance/
+          if-no-files-found: ignore
+
+  py:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+      - name: Checkout the Python port (kaleidl/kaleidl-py)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-py
+          path: kaleidl-py
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kaleidl-py -> kaleidl-py/target
+      - name: Install the Python port (builds the PyO3 extension)
+        working-directory: kaleidl-py
+        run: pip install . pytest
+      - name: Run the conformance kit against the Python port
+        env:
+          KALEIDL_PY_DIR: ${{ github.workspace }}/kaleidl-py
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          python3 tools/conformance.py --runtime py --allow-missing-runtime \
+            --json-out conformance/py.json \
+            --badge-out conformance/kaleidl-conformant-py.svg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: conformance-py
+          path: conformance/
+          if-no-files-found: ignore
+
+  ruby:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
+        uses: actions/checkout@v7
+        with:
+          repository: rhoella/rhoella-cldr
+          path: rhoella-cldr
+      - name: Checkout the native Ruby port (kaleidl/kaleidl-ruby)
+        uses: actions/checkout@v7
+        with:
+          repository: kaleidl/kaleidl-ruby
+          path: kaleidl-ruby
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kaleidl-ruby -> kaleidl-ruby/target
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - name: Put libruby on the loader path (Linux)
+        run: echo "LD_LIBRARY_PATH=$(ruby -e 'puts RbConfig::CONFIG["libdir"]')${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+      - name: Install the gem dependencies
+        working-directory: kaleidl-ruby
+        run: bundle install
+      - name: Compile the magnus extension
+        working-directory: kaleidl-ruby
+        run: bundle exec rake compile
+        env:
+          BINDGEN_EXTRA_CLANG_ARGS: "-include stdbool.h"
+      - name: Run the conformance kit against the native Ruby port
+        env:
+          KALEIDL_RUBY_DIR: ${{ github.workspace }}/kaleidl-ruby
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+        run: |
+          python3 tools/conformance.py --runtime ruby --allow-missing-runtime \
+            --json-out conformance/ruby.json \
+            --badge-out conformance/kaleidl-conformant-ruby.svg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: conformance-ruby
           path: conformance/
           if-no-files-found: ignore
