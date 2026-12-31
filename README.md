@@ -57,7 +57,12 @@ outputs:
   and expected map `vectors/expected/flavors/<id>-labels.json`.
   Provenance (upstream repository, path, commit), the canonical-home
   resolution rule and the probe-tree shapes are in
-  [docs/flavors.md](docs/flavors.md).
+  [docs/flavors.md](docs/flavors.md). The machine-readable catalogue
+  `data/flavors.json` (schema `kaleidl-flavors/1`, generated from the
+  profiles and the provenance table by `tools/build_flavors_json.py`,
+  checked in CI) carries each flavor's `id`, `title`, `description`,
+  `upstream`, `home` and full `lml` and `yaml` sources for the CLIs and
+  the website.
 - **Engine features — anchors, document lint, error-tolerant labeling**
   (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123):
   - `vectors/profiles/anchors_label_style.{lml,yaml}` declares labeller
@@ -452,6 +457,10 @@ Python tooling (standard library only):
 - `tools/build_conventions_json.py` — regenerates the convention
   catalogue `data/conventions.json` from `vectors/profiles/`;
   `--check` is the CI up-to-date gate.
+- `tools/build_flavors_json.py` — regenerates the Metanorma flavor
+  catalogue `data/flavors.json` from the 36 profiles in
+  `vectors/profiles/` and the provenance table in `docs/flavors.md`;
+  `--check` validates the catalogue and is the CI up-to-date gate.
 
 `tools/validate_schemas.rb` covers every profile, tree and expected map
 under `vectors/` (including `documents/conventions/`,

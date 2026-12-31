@@ -41,6 +41,8 @@ jobs:
         run: bundle exec ruby tools/validate_schemas.rb
       - name: Check the convention catalogue (data/conventions.json) is up to date
         run: python3 tools/build_conventions_json.py --check
+      - name: Check the flavor catalogue (data/flavors.json) is up to date
+        run: python3 tools/build_flavors_json.py --check
       - name: Check the real-standards corpus against the published numbering
         run: bundle exec ruby tools/check_real_corpus.rb
 
