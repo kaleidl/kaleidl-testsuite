@@ -7,6 +7,8 @@
  *     node tools/runners/runner_wasm.mjs [--manifest] [--relabel] \
  *     <profile.yaml> <tree.json> [labels.json]
  *   KALEIDL_WASM_PKG=<dir> node tools/runners/runner_wasm.mjs \
+ *     --manifest-jsonld <profile.yaml> <tree.json> [labels.json]
+ *   KALEIDL_WASM_PKG=<dir> node tools/runners/runner_wasm.mjs \
  *     --lint-document <tree.json>
  *   KALEIDL_WASM_PKG=<dir> node tools/runners/runner_wasm.mjs \
  *     --label-report <profile.yaml> <tree.json> [labels.json]
@@ -16,9 +18,16 @@
  * { assignment, reference }), the two forms of the suite's expected
  * maps. With --manifest it writes the label manifest instead
  * (kaleidl/kaleidl-rs#85): the full record per element in document
- * order, the same text the core's `manifest` bin prints. The profile
- * source is read as text — the wasm bindings parse both the YAML and
- * the LML realization themselves.
+ * order, the same text the core's `manifest` bin prints. With
+ * --manifest-jsonld it writes the JSON-LD label manifest
+ * (kaleidl-label-manifest-jsonld/1, docs/jsonld.md) instead: the
+ * package's `manifest_jsonld` output — the `LabelManifest` envelope
+ * (`@context`, `@type`, `schema`, `labels`) with one `ElementLabel` per
+ * manifest entry, in document order, pretty-printed with a trailing
+ * newline; the fixtures `vectors/expected/*-manifest-jsonld.json` are
+ * the exact output the conformance kit compares. The profile source is
+ * read as text — the wasm bindings parse both the YAML and the LML
+ * realization themselves.
  *
  * With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
  * a `Session` labels the document once from the compiled profile, the
@@ -50,6 +59,12 @@
  * built before #154 exits 3 with the reason. Non-module profiles keep
  * the direct profile-text path.
  *
+ * The JSON-LD label manifest (kaleidl/kaleidl-rs#161): the package's
+ * `manifest_jsonld` export, or `manifest_jsonld_compiled` for a module
+ * profile, with `Session#manifest_jsonld()` after a relabel. A package
+ * built before #161 exits 3 with the reason, the runner interface's
+ * unsupported-mode signal.
+ *
  * The CLDR plural selectors: a browser-side core has no filesystem, so
  * the package is installed from memory (kaleidl/kaleidl-rs#102) — when
  * RHOELLA_CLDR_DATA names a rhoella-cldr data directory (tools/fuzz.sh's
@@ -74,13 +89,21 @@ if (!pkgDir) {
 }
 const args = process.argv.slice(2);
 const manifest = args.includes("--manifest");
+const manifestJsonldMode = args.includes("--manifest-jsonld");
 const relabel = args.includes("--relabel");
 const lintDocumentMode = args.includes("--lint-document");
 const labelReportMode = args.includes("--label-report");
-const FLAGS = ["--manifest", "--relabel", "--lint-document", "--label-report"];
+const FLAGS = [
+  "--manifest",
+  "--manifest-jsonld",
+  "--relabel",
+  "--lint-document",
+  "--label-report",
+];
 const positional = args.filter((a) => !FLAGS.includes(a));
 const usage =
   "usage: runner_wasm.mjs [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]\n" +
+  "       runner_wasm.mjs --manifest-jsonld <profile.yaml> <tree.json> [labels.json]\n" +
   "       runner_wasm.mjs --lint-document <tree.json>\n" +
   "       runner_wasm.mjs --label-report <profile.yaml> <tree.json> [labels.json]";
 if (lintDocumentMode) {
@@ -211,7 +234,16 @@ if (lintDocumentMode) {
         Uint32Array.from(path),
         JSON.stringify(replacement),
       );
-      if (manifest) {
+      if (manifestJsonldMode) {
+        if (typeof session.manifest_jsonld !== "function") {
+          console.error(
+            "this wasm package does not export Session#manifest_jsonld " +
+              "(kaleidl/kaleidl-rs#161)",
+          );
+          process.exit(3);
+        }
+        out = session.manifest_jsonld();
+      } else if (manifest) {
         out = manifestText;
       } else {
         const map = {};
@@ -221,13 +253,34 @@ if (lintDocumentMode) {
         out = JSON.stringify(map);
       }
     } else if (compiledText !== null) {
-      out = manifest
-        ? pkg.manifest_compiled(compiledText, documentText, labelsText)
-        : pkg.label_compiled(compiledText, documentText, labelsText);
+      if (manifestJsonldMode) {
+        if (typeof pkg.manifest_jsonld_compiled !== "function") {
+          console.error(
+            "this wasm package does not export manifest_jsonld_compiled " +
+              "(kaleidl/kaleidl-rs#161)",
+          );
+          process.exit(3);
+        }
+        out = pkg.manifest_jsonld_compiled(compiledText, documentText, labelsText);
+      } else {
+        out = manifest
+          ? pkg.manifest_compiled(compiledText, documentText, labelsText)
+          : pkg.label_compiled(compiledText, documentText, labelsText);
+      }
     } else {
-      out = manifest
-        ? pkg.manifest(profileText, documentText, labelsText)
-        : pkg.label(profileText, documentText, labelsText);
+      if (manifestJsonldMode) {
+        if (typeof pkg.manifest_jsonld !== "function") {
+          console.error(
+            "this wasm package does not export manifest_jsonld (kaleidl/kaleidl-rs#161)",
+          );
+          process.exit(3);
+        }
+        out = pkg.manifest_jsonld(profileText, documentText, labelsText);
+      } else {
+        out = manifest
+          ? pkg.manifest(profileText, documentText, labelsText)
+          : pkg.label(profileText, documentText, labelsText);
+      }
     }
     process.stdout.write(out);
   }

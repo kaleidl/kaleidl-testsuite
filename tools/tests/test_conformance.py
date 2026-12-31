@@ -78,7 +78,8 @@ if "--lint-document" in args:
     sys.exit(0)
 label_report = "--label-report" in args
 manifest = "--manifest" in args
-args = [arg for arg in args if arg not in ("--manifest", "--label-report")]
+manifest_jsonld = "--manifest-jsonld" in args
+args = [arg for arg in args if arg not in ("--manifest", "--manifest-jsonld", "--label-report")]
 profile, tree_path = args[0], args[1]
 catalog = args[2] if len(args) > 2 else None
 with open(tree_path, encoding="utf-8") as handle:
@@ -120,6 +121,29 @@ if label_report:
         "anchors": {key: value["anchor"] for key, value in out.items()},
         "errors": [],
     }))
+elif manifest_jsonld:
+    print(json.dumps({
+        "@context": {
+            "@vocab": "https://www.kaleidl.org/ns#",
+            "labels": {"@container": "@list"},
+        },
+        "@type": "LabelManifest",
+        "schema": "kaleidl-label-manifest-jsonld/1",
+        "labels": [
+            {
+                "@type": "ElementLabel",
+                "element": element_id,
+                "assignment": entry["assignment"],
+                "reference": entry["reference"],
+                "hierarchical": entry["hierarchical"],
+                "sequence_value": entry["sequence_value"],
+                "position": entry["position"],
+                "labeller_id": entry["labeller_id"],
+                "anchor": entry["anchor"],
+            }
+            for element_id, entry in out.items()
+        ],
+    }, indent=2))
 elif manifest:
     print(json.dumps(out))
 else:
@@ -185,6 +209,33 @@ def fake_anchors(tree: dict) -> dict:
     return anchors
 
 
+def fake_jsonld(manifest: dict) -> dict:
+    """The JSON-LD label manifest envelope (`kaleidl-label-manifest-jsonld/1`)
+    of a fake manifest map: the fixed member order, `anchor` always present."""
+    return {
+        "@context": {
+            "@vocab": "https://www.kaleidl.org/ns#",
+            "labels": {"@container": "@list"},
+        },
+        "@type": "LabelManifest",
+        "schema": "kaleidl-label-manifest-jsonld/1",
+        "labels": [
+            {
+                "@type": "ElementLabel",
+                "element": element_id,
+                "assignment": entry["assignment"],
+                "reference": entry["reference"],
+                "hierarchical": entry["hierarchical"],
+                "sequence_value": entry["sequence_value"],
+                "position": entry["position"],
+                "labeller_id": entry["labeller_id"],
+                "anchor": entry["anchor"],
+            }
+            for element_id, entry in manifest.items()
+        ],
+    }
+
+
 FAKE_LINT_FINDINGS = [
     {
         "code": "missing_element_id",
@@ -237,6 +288,10 @@ def build_mini_suite(root: Path) -> Path:
         vectors / "expected" / "foo-tree-labels-fr.json", fake_labels(FOO_TREE, FR_CATALOG)
     )
     write_json(vectors / "expected" / "foo-tree-manifest.json", fake_manifest(FOO_TREE))
+    write_json(
+        vectors / "expected" / "foo-tree-manifest-jsonld.json",
+        fake_jsonld(fake_manifest(FOO_TREE)),
+    )
     write_json(vectors / "expected" / "foo-tree-anchors.json", fake_anchors(FOO_TREE))
     write_json(vectors / "expected" / "foo-lint.json", FAKE_LINT_FINDINGS)
     write_json(vectors / "expected" / "foo-report.json", fake_label_report(FOO_TREE))
@@ -372,9 +427,23 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertEqual(result["runtime"], {"name": "fake", "version": "unknown"})
         self.assertTrue(result["conformant"])
         self.assertEqual(
-            result["checked"], {"profiles": 2, "documents": 4, "expected": 7}
+            result["checked"], {"profiles": 2, "documents": 4, "expected": 8}
         )
         self.assertEqual(result["failures"], [])
+        self.assertEqual(
+            result["jsonld"],
+            {
+                "checked": 1,
+                "skipped": 0,
+                "failures": 0,
+                "runs": [
+                    {
+                        "vector": "vectors/expected/foo-tree-manifest-jsonld.json",
+                        "status": "identical",
+                    }
+                ],
+            },
+        )
         self.assertNotIn("skipped", result)
         validate_schema(result, self.schema)
 
@@ -585,6 +654,10 @@ class ConformanceKitTests(unittest.TestCase):
             path.relative_to(expected_root).as_posix()
             for path in expected_root.rglob("*-manifest.json")
         )
+        expected_jsonld = sorted(
+            path.relative_to(expected_root).as_posix()
+            for path in expected_root.rglob("*-manifest-jsonld.json")
+        )
         expected_anchors = sorted(
             path.relative_to(expected_root).as_posix()
             for path in expected_root.rglob("*-anchors.json")
@@ -610,6 +683,37 @@ class ConformanceKitTests(unittest.TestCase):
                 for case in cases.manifests
             ),
             expected_manifests,
+        )
+        self.assertEqual(
+            sorted(
+                Path(case.vector).relative_to("vectors/expected").as_posix()
+                for case in cases.jsonld
+            ),
+            expected_jsonld,
+        )
+        jsonld_by_vector = {case.vector: case for case in cases.jsonld}
+        self.assertEqual(
+            sorted(jsonld_by_vector),
+            [
+                "vectors/expected/anchors-tree-manifest-jsonld.json",
+                "vectors/expected/golden-tree-manifest-jsonld.json",
+            ],
+        )
+        self.assertEqual(
+            jsonld_by_vector["vectors/expected/golden-tree-manifest-jsonld.json"].profile,
+            SUITE / "vectors/profiles/iso_iec_label_style.lml",
+        )
+        self.assertEqual(
+            jsonld_by_vector["vectors/expected/golden-tree-manifest-jsonld.json"].document,
+            SUITE / "vectors/documents/golden-tree.json",
+        )
+        self.assertEqual(
+            jsonld_by_vector["vectors/expected/anchors-tree-manifest-jsonld.json"].profile,
+            SUITE / "vectors/profiles/anchors_label_style.lml",
+        )
+        self.assertEqual(
+            jsonld_by_vector["vectors/expected/anchors-tree-manifest-jsonld.json"].document,
+            SUITE / "vectors/documents/anchors-tree.json",
         )
         self.assertEqual(
             sorted(
@@ -667,11 +771,30 @@ class ConformanceKitTests(unittest.TestCase):
         expected_artifacts = (
             len(list(expected_root.rglob("*-labels*.json")))
             + len(list(expected_root.rglob("*-manifest.json")))
+            + len(list(expected_root.rglob("*-manifest-jsonld.json")))
             + len(list(expected_root.rglob("*-anchors.json")))
             + len(list(expected_root.rglob("*-lint.json")))
             + len(list(expected_root.rglob("*-report.json")))
         )
         self.assertEqual(result["checked"]["expected"], expected_artifacts)
+        self.assertEqual(
+            result["jsonld"],
+            {
+                "checked": 2,
+                "skipped": 0,
+                "failures": 0,
+                "runs": [
+                    {
+                        "vector": "vectors/expected/anchors-tree-manifest-jsonld.json",
+                        "status": "identical",
+                    },
+                    {
+                        "vector": "vectors/expected/golden-tree-manifest-jsonld.json",
+                        "status": "identical",
+                    },
+                ],
+            },
+        )
         self.assertEqual(result["runtime"]["name"], "rs")
         self.assertNotEqual(result["runtime"]["version"], "unknown")
         validate_schema(result, self.schema)
@@ -708,14 +831,299 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         result = json.loads(proc.stdout)
         self.assertTrue(result["conformant"])
-        self.assertEqual(result["checked"]["expected"], 5)
+        self.assertEqual(result["checked"]["expected"], 6)
         skipped = {item["vector"]: item["reason"] for item in result["skipped"]}
         self.assertEqual(
             sorted(skipped),
             ["vectors/expected/foo-lint.json", "vectors/expected/foo-report.json"],
         )
         self.assertIn("not implemented", skipped["vectors/expected/foo-lint.json"])
+        self.assertEqual(result["jsonld"]["checked"], 1)
         validate_schema(result, self.schema)
+
+    def test_runner_exit_3_for_jsonld_records_skipped(self) -> None:
+        """A runner that does not implement --manifest-jsonld exits 3 with
+        the reason: the JSON-LD fixture is recorded under `skipped` (and
+        in the `jsonld` section's `skipped` count), not failed."""
+        suite = self.tmp / "no-jsonld"
+        shutil.copytree(self.suite, suite)
+        runner = suite / "fake_runner.py"
+        source = runner.read_text(encoding="utf-8")
+        hook = (
+            'if "--manifest-jsonld" in args:\n'
+            '    sys.stderr.write("the jsonld mode is not implemented\\n")\n'
+            "    sys.exit(3)\n"
+        )
+        runner.write_text(
+            source.replace("args = sys.argv[1:]\n", "args = sys.argv[1:]\n" + hook, 1),
+            encoding="utf-8",
+        )
+        command = f"{shlex.quote(sys.executable)} {shlex.quote(str(runner))}"
+        proc = run_kit([
+            "--runtime",
+            "fake",
+            "--runner-command",
+            command,
+            "--suite-dir",
+            str(suite),
+        ])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertTrue(result["conformant"])
+        self.assertEqual(result["failures"], [])
+        self.assertEqual(result["checked"]["expected"], 7)
+        vector = "vectors/expected/foo-tree-manifest-jsonld.json"
+        skipped = {item["vector"]: item["reason"] for item in result["skipped"]}
+        self.assertEqual(list(skipped), [vector])
+        self.assertIn("jsonld mode is not implemented", skipped[vector])
+        self.assertEqual(
+            result["jsonld"],
+            {
+                "checked": 0,
+                "skipped": 1,
+                "failures": 0,
+                "runs": [{"vector": vector, "status": "skipped"}],
+            },
+        )
+        validate_schema(result, self.schema)
+
+    def test_jsonld_mismatch_via_stub_runner_is_non_conformant(self) -> None:
+        """A stub runner whose --manifest-jsonld output reorders keys or
+        changes a member fails the JSON-LD check with the exact failure
+        entries; the format's key order is significant."""
+        suite = self.tmp / "broken-jsonld"
+        shutil.copytree(self.suite, suite)
+        fixture = json.loads(
+            (suite / "vectors" / "expected" / "foo-tree-manifest-jsonld.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        broken = {
+            "@type": fixture["@type"],
+            "@context": fixture["@context"],
+            "schema": fixture["schema"],
+            "labels": [dict(entry) for entry in fixture["labels"]],
+        }
+        first = broken["labels"][0]
+        broken["labels"][0] = {
+            "element": first["element"],
+            **{key: value for key, value in first.items() if key != "element"},
+        }
+        broken["labels"][1]["assignment"] = "WRONG"
+        del broken["labels"][2]["anchor"]
+        write_json(suite / "broken-jsonld.json", broken)
+
+        wrapper = suite / "jsonld_stub_runner.py"
+        wrapper.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys\n"
+            "here = os.path.dirname(os.path.abspath(__file__))\n"
+            'if "--manifest-jsonld" in sys.argv[1:]:\n'
+            '    with open(os.path.join(here, "broken-jsonld.json"), encoding="utf-8") as handle:\n'
+            "        envelope = json.load(handle)\n"
+            "    print(json.dumps(envelope, indent=2))\n"
+            "    sys.exit(0)\n"
+            "os.execv(sys.executable, [\n"
+            "    sys.executable,\n"
+            '    os.path.join(here, "fake_runner.py"),\n'
+            "    *sys.argv[1:],\n"
+            "])\n",
+            encoding="utf-8",
+        )
+        command = f"{shlex.quote(sys.executable)} {shlex.quote(str(wrapper))}"
+        proc = run_kit([
+            "--runtime",
+            "stub",
+            "--runner-command",
+            command,
+            "--suite-dir",
+            str(suite),
+        ])
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertFalse(result["conformant"])
+        vector = "vectors/expected/foo-tree-manifest-jsonld.json"
+        entry_keys = [
+            "@type",
+            "element",
+            "assignment",
+            "reference",
+            "hierarchical",
+            "sequence_value",
+            "position",
+            "labeller_id",
+            "anchor",
+        ]
+        self.assertEqual(
+            result["failures"],
+            [
+                {
+                    "vector": vector,
+                    "element": None,
+                    "field": "order",
+                    "expected": ["@context", "@type", "schema", "labels"],
+                    "actual": ["@type", "@context", "schema", "labels"],
+                },
+                {
+                    "vector": vector,
+                    "element": "a",
+                    "field": "order",
+                    "expected": entry_keys,
+                    "actual": ["element", *[key for key in entry_keys if key != "element"]],
+                },
+                {
+                    "vector": vector,
+                    "element": "b",
+                    "field": "assignment",
+                    "expected": "b",
+                    "actual": "WRONG",
+                },
+                {
+                    "vector": vector,
+                    "element": "c",
+                    "field": "anchor",
+                    "expected": "anchor-c",
+                    "actual": None,
+                },
+            ],
+        )
+        self.assertEqual(
+            result["jsonld"],
+            {
+                "checked": 1,
+                "skipped": 0,
+                "failures": 4,
+                "runs": [{"vector": vector, "status": "differs"}],
+            },
+        )
+        validate_schema(result, self.schema)
+
+    def test_jsonld_comparison_is_exact_and_order_significant(self) -> None:
+        expected = fake_jsonld(fake_manifest(FOO_TREE))
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, json.loads(json.dumps(expected))),
+            [],
+        )
+
+        # Same envelope members, different key order.
+        envelope = json.loads(json.dumps(expected))
+        reordered_envelope = {
+            "@type": envelope["@type"],
+            "@context": envelope["@context"],
+            "schema": envelope["schema"],
+            "labels": envelope["labels"],
+        }
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, reordered_envelope),
+            [
+                {
+                    "vector": "v",
+                    "element": None,
+                    "field": "order",
+                    "expected": ["@context", "@type", "schema", "labels"],
+                    "actual": ["@type", "@context", "schema", "labels"],
+                }
+            ],
+        )
+
+        # Same entry members, different key order.
+        entry_order = json.loads(json.dumps(expected))
+        entry = entry_order["labels"][0]
+        entry_order["labels"][0] = {
+            "element": entry["element"],
+            **{key: value for key, value in entry.items() if key != "element"},
+        }
+        failures = conformance.compare_jsonld("v", expected, entry_order)
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0]["element"], "a")
+        self.assertEqual(failures[0]["field"], "order")
+
+        # A missing or unexpected member is a failure on that member.
+        extra_member = json.loads(json.dumps(expected))
+        extra_member["labels"][0]["extra"] = True
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, extra_member),
+            [{
+                "vector": "v",
+                "element": "a",
+                "field": "extra",
+                "expected": None,
+                "actual": True,
+            }],
+        )
+        dropped_anchor = json.loads(json.dumps(expected))
+        del dropped_anchor["labels"][0]["anchor"]
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, dropped_anchor),
+            [{
+                "vector": "v",
+                "element": "a",
+                "field": "anchor",
+                "expected": "anchor-a",
+                "actual": None,
+            }],
+        )
+
+        # A reordered labels list is an entry-level mismatch.
+        swapped = json.loads(json.dumps(expected))
+        swapped["labels"][0], swapped["labels"][1] = (
+            swapped["labels"][1],
+            swapped["labels"][0],
+        )
+        failures = conformance.compare_jsonld("v", expected, swapped)
+        self.assertTrue(
+            any(failure["element"] == "a" and failure["field"] == "element"
+                for failure in failures)
+        )
+
+        # A missing or unexpected entry is a whole-entry failure.
+        short = json.loads(json.dumps(expected))
+        dropped = short["labels"].pop()
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, short),
+            [{
+                "vector": "v",
+                "element": "d",
+                "field": None,
+                "expected": dropped,
+                "actual": None,
+            }],
+        )
+        ghost = {
+            "@type": "ElementLabel",
+            "element": "ghost",
+            "assignment": "g",
+            "reference": "Clause g",
+            "hierarchical": "g",
+            "sequence_value": "g",
+            "position": 9,
+            "labeller_id": "fake_labeller",
+            "anchor": "anchor-ghost",
+        }
+        long = json.loads(json.dumps(expected))
+        long["labels"].append(ghost)
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, long),
+            [{
+                "vector": "v",
+                "element": "ghost",
+                "field": None,
+                "expected": None,
+                "actual": ghost,
+            }],
+        )
+
+        # A non-object output is a whole-vector failure.
+        self.assertEqual(
+            conformance.compare_jsonld("v", expected, ["not", "an", "object"]),
+            [{
+                "vector": "v",
+                "element": None,
+                "field": None,
+                "expected": expected,
+                "actual": ["not", "an", "object"],
+            }],
+        )
 
     def test_anchors_document_lint_and_label_report_comparisons(self) -> None:
         anchors_expected = {"a": "anchor-a"}

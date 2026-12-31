@@ -4,12 +4,14 @@
 Runs one runtime against the whole vector suite — every expected labels
 map (element id -> `assignment` / `reference`), every expected label
 manifest (the full record per element, in document order), every
-expected anchors map (kaleidl/kaleidl-rs#136), the document-lint
-findings and the label report — prints the machine-readable result
-(`kaleidl-conformance/1`), optionally writes it and renders the
-deterministic SVG badge, and exits 0 when conformant, 1 when not, 2 on
-a usage error or an unavailable runtime (kaleidl/kaleidl-testsuite#122,
-#123).
+expected JSON-LD label manifest (`kaleidl-label-manifest-jsonld/1`,
+exact JSON equality with key order significant,
+kaleidl/kaleidl-testsuite#151), every expected anchors map
+(kaleidl/kaleidl-rs#136), the document-lint findings and the label
+report — prints the machine-readable result (`kaleidl-conformance/1`),
+optionally writes it and renders the deterministic SVG badge, and exits
+0 when conformant, 1 when not, 2 on a usage error or an unavailable
+runtime (kaleidl/kaleidl-testsuite#122, #123).
 
     python3 tools/conformance.py --runtime <rs|py|ts|ruby|pure|wasm> \\
         [--runtime-version X] [--json-out result.json] \\
@@ -25,6 +27,7 @@ a usage error or an unavailable runtime (kaleidl/kaleidl-testsuite#122,
 A runner is invoked in its checkout directory as
 
     <runner> [--manifest] <profile> <document> [catalog]
+    <runner> --manifest-jsonld <profile> <document> [catalog]
     <runner> --lint-document <document>
     <runner> --label-report <profile> <document> [catalog]
 
@@ -32,12 +35,14 @@ with the profile as its LML realization (the SSOT), the content-tree
 document and, for the `-fr` / CLDR / i18n vector runs, the host label
 catalog; it prints one JSON object to stdout and exits 0. With
 `--manifest` it prints the label manifest of the same run; with
-`--lint-document` the document-lint findings array (no profile); with
-`--label-report` the error-tolerant label report. A runner that does
-not implement a mode exits 3 with the reason on stderr: the kit records
-that vector under `skipped` (the `anchors` expected map is derived from
-the `--manifest` run's non-null `anchor` members, so no mode of its
-own).
+`--manifest-jsonld` the JSON-LD label manifest envelope of the same run
+(taken from the runtime's `manifest_jsonld` / `manifestJsonLdJson` /
+`manifest_jsonld_json` export); with `--lint-document` the
+document-lint findings array (no profile); with `--label-report` the
+error-tolerant label report. A runner that does not implement a mode
+exits 3 with the reason on stderr: the kit records that vector under
+`skipped` (the `anchors` expected map is derived from the `--manifest`
+run's non-null `anchor` members, so no mode of its own).
 
 `--runtime` names the implementation: the six built-in names drive the
 per-runtime runners under `tools/runners/` (checkouts are located as
@@ -53,8 +58,12 @@ maps under `vectors/expected/` discovered by their path and name
 `vectors/profiles/<dir>/<name>_label_style.lml`). The anchors,
 document-lint and label-report vectors (kaleidl/kaleidl-rs#136) come
 from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables and
-are checked by all six built-in runtimes. The wasm adapter loads the
-LML-module vector through the wasm package's
+are checked by all six built-in runtimes. Every `*-manifest-jsonld.json`
+projection is discovered by its sibling labels map (the matrix's JSONLD
+table for the corpus) and checked through the runner's `--manifest-jsonld`
+mode; today that is the `golden-tree` and `anchors-tree` runs, whose
+fixtures are the JSON-LD projections of the manifest maps. The wasm
+adapter loads the LML-module vector through the wasm package's
 `compile_profile_with_imports` (kaleidl/kaleidl-rs#154; the runner
 hands it the module directory's `.lml` files as an in-memory map) and
 the engine-feature vectors through `lint_document_json` and
@@ -161,6 +170,18 @@ class ManifestCase:
 
 
 @dataclass(frozen=True)
+class JsonLdCase:
+    """One expected JSON-LD label manifest of the same profile x document
+    run (`*-manifest-jsonld.json`, `kaleidl-label-manifest-jsonld/1`)."""
+
+    vector: str
+    profile: Path
+    document: Path
+    catalog: Path | None
+    expected: Path
+
+
+@dataclass(frozen=True)
 class AnchorsCase:
     """One expected anchors map of the same profile x document run."""
 
@@ -191,7 +212,7 @@ class LabelReportCase:
     expected: Path
 
 
-Case = LabelCase | ManifestCase | AnchorsCase | DocumentLintCase | LabelReportCase
+Case = LabelCase | ManifestCase | JsonLdCase | AnchorsCase | DocumentLintCase | LabelReportCase
 
 
 @dataclass
@@ -209,9 +230,10 @@ class RuntimeAdapter:
     """A runtime the kit can drive: availability, version, one run.
 
     `run(mode, profile, document, catalog)` where mode is `labels`,
-    `manifest`, `document-lint` or `label-report`; `anchors` is derived
-    from the `manifest` run. `unsupported(case, mode, expected)` names
-    why a case cannot be checked by this runtime (recorded as skipped)."""
+    `manifest`, `manifest-jsonld`, `document-lint` or `label-report`;
+    `anchors` is derived from the `manifest` run. `unsupported(case,
+    mode, expected)` names why a case cannot be checked by this runtime
+    (recorded as skipped)."""
 
     name: str
     available: Callable[[], str | None]
@@ -309,12 +331,21 @@ def _label_report_registry() -> dict[str, tuple[str, str, str | None]]:
     }
 
 
+def _jsonld_registry() -> dict[str, tuple[str, str, str | None]]:
+    """Expected JSON-LD label manifest -> (profile, document, catalog)."""
+    return {
+        Path(expected).as_posix(): (profile, document, None)
+        for profile, document, expected in contract_matrix.JSONLD
+    }
+
+
 @dataclass
 class CaseSet:
     """Every expected artifact of the suite, by vector category."""
 
     labels: list[LabelCase]
     manifests: list[ManifestCase]
+    jsonld: list[JsonLdCase]
     anchors: list[AnchorsCase]
     document_lint: list[DocumentLintCase]
     label_reports: list[LabelReportCase]
@@ -323,6 +354,7 @@ class CaseSet:
         return [
             *self.labels,
             *self.manifests,
+            *self.jsonld,
             *self.anchors,
             *self.document_lint,
             *self.label_reports,
@@ -347,8 +379,8 @@ def _resolve_registered(
 
 
 def discover_cases(suite_dir: Path) -> CaseSet:
-    """Every expected labels map, manifest, anchors map, document-lint
-    findings array and label report of the suite."""
+    """Every expected labels map, manifest, JSON-LD manifest, anchors
+    map, document-lint findings array and label report of the suite."""
     vectors = suite_dir / "vectors"
     if not vectors.is_dir():
         raise SuiteError(f"not a vector suite (no vectors/ under {suite_dir}): {vectors}")
@@ -414,6 +446,46 @@ def discover_cases(suite_dir: Path) -> CaseSet:
             manifest_cases.append(
                 ManifestCase(
                     vector=f"vectors/expected/{rel.as_posix()}",
+                    profile=profile_path,
+                    document=document_path,
+                    catalog=catalog_path,
+                    expected=path,
+                )
+            )
+
+    jsonld_cases: list[JsonLdCase] = []
+    if expected_root.is_dir():
+        jsonld_registry = _jsonld_registry()
+        for path in sorted(expected_root.rglob("*-manifest-jsonld.json")):
+            rel = path.relative_to(expected_root)
+            rel_posix = rel.as_posix()
+            registered = jsonld_registry.get(rel_posix)
+            if registered is not None:
+                profile_path, document_path, catalog_path = _resolve_registered(
+                    suite_dir, registered, rel_posix
+                )
+            else:
+                base = path.stem[: -len("-manifest-jsonld")]
+                sibling_labels = path.with_name(f"{base}-labels.json")
+                source = labels_by_expected.get(sibling_labels.resolve())
+                if source is not None:
+                    profile_path, document_path, catalog_path = (
+                        source.profile,
+                        source.document,
+                        source.catalog,
+                    )
+                else:
+                    profile_path, document_path, catalog_path = _heuristic_metadata(
+                        suite_dir, rel.parent, base, None
+                    )
+                    if profile_path is None or document_path is None:
+                        raise SuiteError(
+                            "cannot resolve a profile and document for "
+                            f"vectors/expected/{rel_posix}"
+                        )
+            jsonld_cases.append(
+                JsonLdCase(
+                    vector=f"vectors/expected/{rel_posix}",
                     profile=profile_path,
                     document=document_path,
                     catalog=catalog_path,
@@ -542,6 +614,7 @@ def discover_cases(suite_dir: Path) -> CaseSet:
     return CaseSet(
         labels=labels_cases,
         manifests=manifest_cases,
+        jsonld=jsonld_cases,
         anchors=anchors_cases,
         document_lint=document_lint_cases,
         label_reports=label_report_cases,
@@ -657,6 +730,118 @@ def compare_manifest(vector: str, expected: dict, actual: dict) -> list[dict]:
         for field_name in sorted(actual_entry):
             if field_name not in expected_entry:
                 failures.append(_failure(vector, element_id, field_name, None, actual_entry[field_name]))
+    return failures
+
+
+def _entry_element(entry: object) -> str | None:
+    """The `element` id of a JSON-LD ElementLabel entry, when it has one."""
+    if isinstance(entry, dict):
+        element = entry.get("element")
+        if isinstance(element, str):
+            return element
+    return None
+
+
+def _ordered_equal(expected: object, actual: object) -> bool:
+    """Exact JSON equality with object key order significant.
+
+    Python dicts compare equal regardless of insertion order, but the
+    JSON-LD manifest format fixes its key order for byte-for-byte parity:
+    two objects with the same members in a different order are not equal.
+    `True`/`False` never equal `1`/`0` here (JSON booleans are not
+    numbers)."""
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict):
+            return False
+        if list(expected.keys()) != list(actual.keys()):
+            return False
+        return all(_ordered_equal(expected[key], actual[key]) for key in expected)
+    if isinstance(expected, list):
+        if not isinstance(actual, list):
+            return False
+        return len(expected) == len(actual) and all(
+            _ordered_equal(exp, act) for exp, act in zip(expected, actual)
+        )
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return isinstance(expected, bool) and isinstance(actual, bool) and expected == actual
+    return expected == actual
+
+
+def _compare_json_members(
+    vector: str,
+    element: str | None,
+    expected: dict,
+    actual: dict,
+    skip_values: tuple[str, ...] = (),
+) -> list[dict]:
+    """Every difference between two JSON objects (the envelope or one
+    ElementLabel entry): a missing or unexpected member, a differing
+    member order (the same members in a different order is a failure on
+    `field: "order"`, expected/actual the key lists), or a differing
+    member value compared with key order significant. Members named in
+    `skip_values` are still checked for presence and position, but their
+    value is compared by the caller."""
+    failures: list[dict] = []
+    expected_keys = list(expected)
+    actual_keys = list(actual)
+    for key in expected_keys:
+        if key not in actual:
+            failures.append(_failure(vector, element, key, expected[key], None))
+    for key in actual_keys:
+        if key not in expected:
+            failures.append(_failure(vector, element, key, None, actual[key]))
+    shared_expected = [key for key in expected_keys if key in actual]
+    shared_actual = [key for key in actual_keys if key in expected]
+    if shared_expected != shared_actual:
+        failures.append(_failure(vector, element, "order", shared_expected, shared_actual))
+    for key in expected_keys:
+        if key not in actual or key in skip_values:
+            continue
+        exp, act = expected[key], actual[key]
+        if not _ordered_equal(exp, act):
+            failures.append(_failure(vector, element, key, exp, act))
+    return failures
+
+
+def compare_jsonld(vector: str, expected: object, actual: object) -> list[dict]:
+    """Every difference between an expected JSON-LD label manifest and a
+    runtime's output: exact JSON equality with key order significant.
+
+    The envelope (`@context`, `@type`, `schema`, `labels`) and every
+    `ElementLabel` entry are compared member by member in the format's
+    fixed key order. A missing or unexpected member is a failure on that
+    member; a differing member order is a failure on `field: "order"`
+    with the two key lists; a differing value is a failure on that
+    member with the expected and actual values. Entry failures carry the
+    entry's `element` id; envelope failures carry null. A missing or
+    unexpected `labels` entry is a whole-entry failure (`field` null).
+    """
+    if not isinstance(expected, dict) or not isinstance(actual, dict):
+        return [_failure(vector, None, None, expected, actual)]
+    failures = _compare_json_members(vector, None, expected, actual, skip_values=("labels",))
+    if "labels" not in actual:
+        return failures
+    expected_labels = expected.get("labels")
+    actual_labels = actual["labels"]
+    if not isinstance(expected_labels, list) or not isinstance(actual_labels, list):
+        failures.append(_failure(vector, None, "labels", expected_labels, actual_labels))
+        return failures
+    for index in range(max(len(expected_labels), len(actual_labels))):
+        if index >= len(actual_labels):
+            entry = expected_labels[index]
+            failures.append(_failure(vector, _entry_element(entry), None, entry, None))
+            continue
+        if index >= len(expected_labels):
+            entry = actual_labels[index]
+            failures.append(_failure(vector, _entry_element(entry), None, None, entry))
+            continue
+        exp, act = expected_labels[index], actual_labels[index]
+        element = _entry_element(exp) or _entry_element(act)
+        if not isinstance(exp, dict) or not isinstance(act, dict):
+            if not _ordered_equal(exp, act):
+                failures.append(_failure(vector, element, None, exp, act))
+            continue
+        failures.extend(_compare_json_members(vector, element, exp, act))
     return failures
 
 
@@ -818,6 +1003,7 @@ def _parse_json_stdout(proc: subprocess.CompletedProcess) -> RunResult:
 RUNNER_MODE_FLAGS = {
     "labels": [],
     "manifest": ["--manifest"],
+    "manifest-jsonld": ["--manifest-jsonld"],
     "label-report": ["--label-report"],
     "document-lint": ["--lint-document"],
 }
@@ -831,6 +1017,7 @@ def _stdout_runner(
     """The tools/runners/ interface:
 
     `<runner> [--manifest] <profile> <document> [catalog]`
+    `<runner> --manifest-jsonld <profile> <document> [catalog]`
     `<runner> --lint-document <document>`
     `<runner> --label-report <profile> <document> [catalog]`
     """
@@ -1063,9 +1250,9 @@ def _ts_runtime(suite_dir: Path) -> RuntimeAdapter:
 
 def _rs_runtime(suite_dir: Path) -> RuntimeAdapter:
     """The Rust core (kaleidl/kaleidl-rs): the `gen_vectors` / `manifest`
-    bins, the `kaleidl` CLI (`lint-document`) and the core probe
-    (`tools/core_probe.py`) for the `label_report` API (the core also
-    ships `kaleidl label-report`, kaleidl/kaleidl-rs#156)."""
+    bins, the `kaleidl` CLI (`lint-document`, `manifest --format jsonld`)
+    and the core probe (`tools/core_probe.py`) for the `label_report` API
+    (the core also ships `kaleidl label-report`, kaleidl/kaleidl-rs#156)."""
     rs_dir = _checkout(suite_dir, "KALEIDL_RS_DIR", "kaleidl-rs")
     bins = rs_dir / "target" / "release"
     gen_vectors = bins / "gen_vectors"
@@ -1095,6 +1282,20 @@ def _rs_runtime(suite_dir: Path) -> RuntimeAdapter:
             argv = [str(manifest_bin), str(profile), str(document)]
             if catalog is not None:
                 argv.append(str(catalog))
+            return _parse_json_stdout(_run(argv, cwd=rs_dir))
+        if mode == "manifest-jsonld":
+            # The core's JSON-LD export is the unified `kaleidl` CLI's
+            # `manifest --format jsonld` (kaleidl/kaleidl-rs#161); the
+            # standalone `manifest` bin prints the manifest map only.
+            if not os.access(cli_bin, os.X_OK):
+                return RunResult(
+                    None,
+                    f"kaleidl bin not built in {bins} (cargo build --release --bins)",
+                )
+            argv = [str(cli_bin), "manifest", "--format", "jsonld"]
+            if catalog is not None:
+                argv.extend(["--catalog", str(catalog)])
+            argv.extend([str(profile), str(document)])
             return _parse_json_stdout(_run(argv, cwd=rs_dir))
         if mode == "document-lint":
             if not os.access(cli_bin, os.X_OK):
@@ -1285,10 +1486,21 @@ def evaluate(
     profiles: set[str] = set()
     documents: set[str] = set()
     expected_count = 0
+    jsonld_checked = 0
+    jsonld_skipped = 0
+    jsonld_failures = 0
+    jsonld_runs: list[dict] = []
 
     def check(case: Case, mode: str) -> None:
-        nonlocal expected_count
+        nonlocal expected_count, jsonld_checked, jsonld_skipped, jsonld_failures
+        is_jsonld = mode == "manifest-jsonld"
         expected = expected_maps[case.vector]
+
+        def record_jsonld_skip() -> None:
+            nonlocal jsonld_skipped
+            jsonld_skipped += 1
+            jsonld_runs.append({"vector": case.vector, "status": "skipped"})
+
         reason = (
             adapter.unsupported(case, mode, expected)
             if adapter.unsupported is not None
@@ -1296,6 +1508,8 @@ def evaluate(
         )
         if reason:
             skipped.append({"vector": case.vector, "reason": reason})
+            if is_jsonld:
+                record_jsonld_skip()
             return
         profile = getattr(case, "profile", None)
         catalog = getattr(case, "catalog", None)
@@ -1305,11 +1519,31 @@ def evaluate(
         result = adapter.run(run_mode, profile, case.document, catalog)
         if result.unsupported is not None:
             skipped.append({"vector": case.vector, "reason": result.unsupported})
+            if is_jsonld:
+                record_jsonld_skip()
             return
         expected_count += 1
         if profile is not None:
             profiles.add(profile.relative_to(suite_dir).as_posix())
         documents.add(case.document.relative_to(suite_dir).as_posix())
+        if is_jsonld:
+            jsonld_checked += 1
+            before = len(failures)
+            if result.error is not None:
+                failures.append(_failure(case.vector, None, None, None, result.error))
+            elif not isinstance(result.data, dict):
+                failures.append(
+                    _failure(case.vector, None, None, None, "runner output is not a JSON object")
+                )
+            else:
+                failures.extend(compare_jsonld(case.vector, expected, result.data))
+            run_failures = len(failures) - before
+            jsonld_failures += run_failures
+            jsonld_runs.append({
+                "vector": case.vector,
+                "status": "identical" if run_failures == 0 else "differs",
+            })
+            return
         if result.error is not None:
             failures.append(_failure(case.vector, None, None, None, result.error))
             return
@@ -1349,6 +1583,8 @@ def evaluate(
         check(case, "labels")
     for case in cases.manifests:
         check(case, "manifest")
+    for case in cases.jsonld:
+        check(case, "manifest-jsonld")
     for case in cases.anchors:
         check(case, "anchors")
     for case in cases.document_lint:
@@ -1368,6 +1604,12 @@ def evaluate(
             "expected": expected_count,
         },
         "failures": failures,
+        "jsonld": {
+            "checked": jsonld_checked,
+            "skipped": jsonld_skipped,
+            "failures": jsonld_failures,
+            "runs": jsonld_runs,
+        },
     }
     if skipped:
         result["skipped"] = skipped
@@ -1414,7 +1656,9 @@ def main(argv: list[str] | None = None) -> int:
         "--runner-command",
         help=(
             "an independent implementation's runner command: invoked with "
-            "[--manifest] <profile> <document> [catalog] and printing JSON to stdout"
+            "[--manifest|--manifest-jsonld] <profile> <document> [catalog], "
+            "--lint-document <document> or --label-report <profile> <document> "
+            "[catalog] and printing JSON to stdout"
         ),
     )
     parser.add_argument(

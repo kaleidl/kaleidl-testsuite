@@ -33,6 +33,7 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 import build_jsonld_manifest as jsonld  # noqa: E402
+import conformance  # noqa: E402
 
 EXPECTED = SUITE / "vectors" / "expected"
 SCHEMA_PATH = SUITE / "schemas" / "label-manifest-jsonld.schema.json"
@@ -381,6 +382,23 @@ class JsonLdManifestFixtureTests(unittest.TestCase):
             manifests,
             sorted(manifest_name for _name, manifest_name, _fixture in PAIRS),
         )
+
+    def test_conformance_kit_discovers_every_fixture(self) -> None:
+        """Every JSON-LD fixture is a conformance-kit case: discovered by
+        its path and name, with its profile and document resolved (the
+        conformance kit's `--manifest-jsonld` mode, issue #163)."""
+        cases = conformance.discover_cases(SUITE)
+        by_vector = {case.vector: case for case in cases.jsonld}
+        self.assertEqual(
+            sorted(by_vector),
+            sorted(f"vectors/expected/{fixture_name}" for _name, _m, fixture_name in PAIRS),
+        )
+        for name, _manifest_name, fixture_name in PAIRS:
+            with self.subTest(vector=name):
+                case = by_vector[f"vectors/expected/{fixture_name}"]
+                self.assertTrue(case.profile.is_file(), case.vector)
+                self.assertTrue(case.document.is_file(), case.vector)
+                self.assertEqual(case.vector, f"vectors/expected/{fixture_name}")
 
 
 if __name__ == "__main__":

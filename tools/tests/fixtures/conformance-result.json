@@ -44,6 +44,21 @@
       "actual": "runner exited 1: profile load failed"
     }
   ],
+  "jsonld": {
+    "checked": 2,
+    "skipped": 0,
+    "failures": 0,
+    "runs": [
+      {
+        "vector": "vectors/expected/golden-tree-manifest-jsonld.json",
+        "status": "identical"
+      },
+      {
+        "vector": "vectors/expected/anchors-tree-manifest-jsonld.json",
+        "status": "identical"
+      }
+    ]
+  },
   "skipped": [
     {
       "vector": "vectors/expected/label-report.json",

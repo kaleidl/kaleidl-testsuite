@@ -1,6 +1,7 @@
 """The fuzz and conformance runner of the Python port (kaleidl/kaleidl-py).
 
     python tools/runners/runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+    python tools/runners/runner_py.py --manifest-jsonld <profile.yaml> <tree.json> [labels.json]
     python tools/runners/runner_py.py --lint-document <tree.json>
     python tools/runners/runner_py.py --label-report <profile.yaml> <tree.json> [labels.json]
 
@@ -14,6 +15,14 @@ With --manifest it writes the label manifest instead
 (assignment, reference, hierarchical, sequence_value, position,
 labeller_id, anchor) keyed by element id in document order —
 `Result.manifest_json()`, the same text the core's `manifest` bin prints.
+
+With --manifest-jsonld it writes the JSON-LD label manifest
+(kaleidl-label-manifest-jsonld/1, docs/jsonld.md) instead:
+`Result.manifest_jsonld_json()` — the `LabelManifest` envelope
+(`@context`, `@type`, `schema`, `labels`) with one `ElementLabel` per
+manifest entry, in document order, pretty-printed with a trailing
+newline; the fixtures `vectors/expected/*-manifest-jsonld.json` are the
+exact output the conformance kit compares.
 
 With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
 the tree is labeled, the fuzzer's deterministic edit is applied (the
@@ -55,10 +64,11 @@ import kaleidl
 
 USAGE = (
     "usage: runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]\n"
+    "       runner_py.py --manifest-jsonld <profile.yaml> <tree.json> [labels.json]\n"
     "       runner_py.py --lint-document <tree.json>\n"
     "       runner_py.py --label-report <profile.yaml> <tree.json> [labels.json]"
 )
-FLAGS = ("--manifest", "--relabel", "--lint-document", "--label-report")
+FLAGS = ("--manifest", "--manifest-jsonld", "--relabel", "--lint-document", "--label-report")
 
 
 def build(node: dict) -> kaleidl.Element:
@@ -103,6 +113,7 @@ def fuzz_edit(root: dict):
 
 def main(argv: list[str]) -> int:
     manifest = "--manifest" in argv
+    manifest_jsonld = "--manifest-jsonld" in argv
     relabel = "--relabel" in argv
     lint_document = "--lint-document" in argv
     label_report = "--label-report" in argv
@@ -143,6 +154,9 @@ def main(argv: list[str]) -> int:
     if relabel:
         path, replacement = fuzz_edit(document["root"])
         engine.relabel(path, build(replacement))
+    if manifest_jsonld:
+        sys.stdout.write(engine.result.manifest_jsonld_json())
+        return 0
     if manifest:
         sys.stdout.write(engine.result.manifest_json())
         return 0
