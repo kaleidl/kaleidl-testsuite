@@ -1,8 +1,13 @@
 /**
- * The fuzz runner of the TypeScript port (kaleidl/kaleidl-ts).
+ * The fuzz and conformance runner of the TypeScript port
+ * (kaleidl/kaleidl-ts).
  *
  *   node --experimental-strip-types --import tsx \
  *     tools/runners/runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+ *   node --experimental-strip-types --import tsx \
+ *     tools/runners/runner_ts.mts --lint-document <tree.json>
+ *   node --experimental-strip-types --import tsx \
+ *     tools/runners/runner_ts.mts --label-report <profile.yaml> <tree.json> [labels.json]
  *
  * Loads the profile through kaleidl/node's `loadProfileFile` (the
  * file-system loader over the pure core) — or, for an `.lml` path, the
@@ -16,7 +21,7 @@
  * With --manifest it writes the label manifest instead
  * (kaleidl/kaleidl-rs#85): every labeled element's full record
  * (assignment, reference, hierarchical, sequence_value, position,
- * labeller_id) keyed by element id in document order —
+ * labeller_id, anchor) keyed by element id in document order —
  * `Result.manifestJson()`, the same text the core's `manifest` bin
  * prints.
  *
@@ -27,6 +32,17 @@
  * through `Engine#relabel`; the output is the edited tree's labels. The
  * same edit on every runtime, so tools/fuzz.sh --relabel diffs the
  * relabels against each other and against the reference's full label.
+ *
+ * With --lint-document it writes the document-lint findings array
+ * (kaleidl/kaleidl-rs#136) of the document — no profile is loaded:
+ * `[ { code, severity, element, message } ]` in depth-first pre-order,
+ * per element in the fixed rule order.
+ *
+ * With --label-report it writes the error-tolerant label report
+ * (kaleidl/kaleidl-rs#136): `{ labels, anchors, errors }` —
+ * `Engine#labelReport`'s partial result (`labels` and `anchors` keyed by
+ * element id in document order) and its ordered per-element errors
+ * (`{ element, code, message }`).
  *
  * The optional labels JSON is the host label catalog of MN 112 "Label
  * catalog messages": message id -> Fluent pattern, the language selection
@@ -51,11 +67,21 @@ if (!tsDir) {
 const args = process.argv.slice(2);
 const manifest = args.includes("--manifest");
 const relabel = args.includes("--relabel");
-const [profilePath, treePath, labelsPath] = args.filter(
-  (a) => a !== "--manifest" && a !== "--relabel",
-);
-if (!profilePath || !treePath) {
-  console.error("usage: runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]");
+const lintDocumentMode = args.includes("--lint-document");
+const labelReportMode = args.includes("--label-report");
+const FLAGS = ["--manifest", "--relabel", "--lint-document", "--label-report"];
+const usage =
+  "usage: runner_ts.mts [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]\n" +
+  "       runner_ts.mts --lint-document <tree.json>\n" +
+  "       runner_ts.mts --label-report <profile.yaml> <tree.json> [labels.json]";
+const positional = args.filter((a) => !FLAGS.includes(a));
+if (lintDocumentMode) {
+  if (positional.length !== 1) {
+    console.error(usage);
+    process.exit(2);
+  }
+} else if (positional.length < 2 || positional.length > 3) {
+  console.error(usage);
   process.exit(2);
 }
 
@@ -64,12 +90,12 @@ const source = (entry: string) =>
 // The checkout's own entries, imported as source: kaleidl/node for the
 // file-system loaders, the browser-pure core for the engine.
 const { loadProfile, loadProfileFile } = await import(source("node.ts"));
-const { Engine, Element } = await import(source("index.ts"));
+const { Engine, Element, lintDocument } = await import(source("index.ts"));
 
 function build(node: any): Element {
   return new Element({
     type: node.type,
-    id: node.id,
+    id: node.id ?? "",
     context: node.context ?? null,
     definition: node.definition ?? null,
     number: node.number ?? null,
@@ -78,45 +104,71 @@ function build(node: any): Element {
   });
 }
 
-// The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the root's
-// first child (or the root when it has none) with one appended copy of
-// its first child, the copy's id suffixed `--added`.
-function fuzzEdit(root: any): { path: number[]; replacement: any } {
-  const children: any[] = root.children ?? [];
-  const hasChildren = children.length > 0;
-  const node = hasChildren ? children[0] : root;
-  const replacement = structuredClone(node);
-  const nodeChildren: any[] = replacement.children ?? [];
-  const template = nodeChildren.length
-    ? nodeChildren[0]
-    : { ...structuredClone(replacement), children: [] };
-  const added = structuredClone(template);
-  added.id = `${template.id ?? ""}--added`;
-  added.children = [];
-  replacement.children = [...nodeChildren, added];
-  return { path: hasChildren ? [0] : [], replacement };
-}
-
-const profile = profilePath.toLowerCase().endsWith(".lml")
-  ? await loadProfile(profilePath)
-  : loadProfileFile(profilePath);
-const document = JSON.parse(fs.readFileSync(treePath, "utf8"));
-const catalog: Record<string, string> = labelsPath
-  ? JSON.parse(fs.readFileSync(labelsPath, "utf8"))
-  : {};
-const engine = new Engine(profile, catalog);
-engine.label(build(document.root));
-if (relabel) {
-  const { path, replacement } = fuzzEdit(document.root);
-  engine.relabel(path, build(replacement));
-}
-
-if (manifest) {
-  process.stdout.write(engine.result.manifestJson());
+if (lintDocumentMode) {
+  const document = JSON.parse(fs.readFileSync(positional[0], "utf8"));
+  process.stdout.write(JSON.stringify(lintDocument(build(document.root))));
 } else {
-  const out: Record<string, { assignment: string; reference: string }> = {};
-  for (const [id, label] of Object.entries(engine.result.labelsByElementId())) {
-    out[id] = { assignment: label.value, reference: label.reference };
+  const [profilePath, treePath, labelsPath] = positional;
+
+  // The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the root's
+  // first child (or the root when it has none) with one appended copy of
+  // its first child, the copy's id suffixed `--added`.
+  function fuzzEdit(root: any): { path: number[]; replacement: any } {
+    const children: any[] = root.children ?? [];
+    const hasChildren = children.length > 0;
+    const node = hasChildren ? children[0] : root;
+    const replacement = structuredClone(node);
+    const nodeChildren: any[] = replacement.children ?? [];
+    const template = nodeChildren.length
+      ? nodeChildren[0]
+      : { ...structuredClone(replacement), children: [] };
+    const added = structuredClone(template);
+    added.id = `${template.id ?? ""}--added`;
+    added.children = [];
+    replacement.children = [...nodeChildren, added];
+    return { path: hasChildren ? [0] : [], replacement };
   }
-  process.stdout.write(JSON.stringify(out));
+
+  const profile = profilePath.toLowerCase().endsWith(".lml")
+    ? await loadProfile(profilePath)
+    : loadProfileFile(profilePath);
+  const document = JSON.parse(fs.readFileSync(treePath, "utf8"));
+  const catalog: Record<string, string> = labelsPath
+    ? JSON.parse(fs.readFileSync(labelsPath, "utf8"))
+    : {};
+  const engine = new Engine(profile, catalog);
+
+  if (labelReportMode) {
+    const report = engine.labelReport(build(document.root));
+    const labels: Record<string, { assignment: string; reference: string }> = {};
+    for (const [id, label] of Object.entries(report.result.labelsByElementId())) {
+      labels[id] = { assignment: label.value, reference: label.reference };
+    }
+    const out = {
+      labels,
+      anchors: report.result.anchorsByElementId(),
+      errors: report.errors.map((error) => ({
+        element: error.element,
+        code: error.code,
+        message: error.message,
+      })),
+    };
+    process.stdout.write(JSON.stringify(out));
+  } else {
+    engine.label(build(document.root));
+    if (relabel) {
+      const { path, replacement } = fuzzEdit(document.root);
+      engine.relabel(path, build(replacement));
+    }
+
+    if (manifest) {
+      process.stdout.write(engine.result.manifestJson());
+    } else {
+      const out: Record<string, { assignment: string; reference: string }> = {};
+      for (const [id, label] of Object.entries(engine.result.labelsByElementId())) {
+        out[id] = { assignment: label.value, reference: label.reference };
+      }
+      process.stdout.write(JSON.stringify(out));
+    }
+  }
 }

@@ -40,16 +40,21 @@ on stderr (one line). `tools/conformance.py` records that vector under
 `skipped` with the reason instead of failing the run. Any other nonzero
 exit is a runner failure.
 
-The bundled runners for the ports (`runner_gem.rb`, `runner_ruby.rb`,
-`runner_py.py`, `runner_ts.mts`, `runner_wasm.mjs`) implement the
-labels, `--manifest` and `--relabel` modes; the port engines predate
-kaleidl/kaleidl-rs#136, so the kit skips the engine-feature vectors for
-them before invoking the runner (recorded under `skipped`). Each runner
-gains the `--lint-document` and `--label-report` modes when its runtime
-exposes `lint_document` and `label_report`; the reference `rs` adapter
-lives in `tools/conformance.py` (core bins, the `kaleidl` CLI
-`lint-document`, and the `tools/core_probe.py` probe for
-`label_report`).
+The bundled runners (`runner_gem.rb`, `runner_ruby.rb`, `runner_py.py`,
+`runner_ts.mts`, `runner_wasm.mjs`) implement the labels, `--manifest`,
+`--relabel`, `--lint-document` and `--label-report` modes. The four
+port engines expose the kaleidl/kaleidl-rs#136 surfaces
+(`lint_document` / `Engine.label_report`; `lintDocument` /
+`Engine#labelReport`; `Kaleidl.lint_document` /
+`Engine#label_report`), and their runners emit the
+`vectors/expected/document-lint.json` findings array and the
+`vectors/expected/label-report.json` report shapes. `runner_wasm.mjs`
+calls the wasm package's `lint_document_json` and `label_report_json`
+exports (kaleidl/kaleidl-rs#148) and exits 3 when the package predates
+them; the kit's wasm adapter stays gated on the pinned package until the
+core pin is bumped. The reference `rs` adapter lives in
+`tools/conformance.py` (core bins, the `kaleidl` CLI `lint-document`,
+and the `tools/core_probe.py` probe for `label_report`).
 
 The new modes and their vectors are specified in
 [`../../RUNTIME-CONTRACT.md`](../../RUNTIME-CONTRACT.md) and

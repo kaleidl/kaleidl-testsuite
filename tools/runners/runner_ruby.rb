@@ -1,10 +1,15 @@
 # frozen_string_literal: true
 
-# The fuzz runner of the Ruby native runtime (kaleidl/kaleidl-ruby, the
-# magnus-backed gem that continues the reference's gem record).
+# The fuzz and conformance runner of the Ruby native runtime
+# (kaleidl/kaleidl-ruby, the magnus-backed gem that continues the
+# reference's gem record).
 #
 #   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
 #     [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+#   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
+#     --lint-document <tree.json>
+#   RUBYLIB=<kaleidl-ruby>/lib ruby tools/runners/runner_ruby.rb \
+#     --label-report <profile.yaml> <tree.json> [labels.json]
 #
 # Loads the profile, labels the document tree and writes the labels map
 # to stdout as JSON: element id -> { "assignment" =>, "reference" => },
@@ -14,8 +19,8 @@
 # With --manifest it writes the label manifest instead
 # (kaleidl/kaleidl-rs#85): every labeled element's full Label record
 # (assignment, reference, hierarchical, sequence_value, position,
-# labeller_id) keyed by element id in document order — the record the
-# core's `manifest` bin prints.
+# labeller_id, anchor) keyed by element id in document order — the
+# record the core's `manifest` bin prints.
 #
 # With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
 # the tree is labeled, the fuzzer's deterministic edit is applied (the
@@ -24,6 +29,17 @@
 # through `Engine#relabel`; the output is the edited tree's labels. The
 # same edit on every runtime, so tools/fuzz.sh --relabel diffs the
 # relabels against each other and against the reference's full label.
+#
+# With --lint-document it writes the document-lint findings array
+# (kaleidl/kaleidl-rs#136) of the document — no profile is loaded:
+# `[ { "code", "severity", "element", "message" } ]` in depth-first
+# pre-order, per element in the fixed rule order.
+#
+# With --label-report it writes the error-tolerant label report
+# (kaleidl/kaleidl-rs#136): `{ "labels", "anchors", "errors" }` —
+# `Engine#label_report`'s partial result (`labels` and `anchors` keyed by
+# element id in document order) and its ordered per-element errors
+# (`{ "element", "code", "message" }`).
 #
 # The optional third argument is the host label catalog of MN 112 "Label
 # catalog messages": message id -> Fluent pattern, the language selection
@@ -38,6 +54,12 @@ require "kaleidl"
 require "json"
 require_relative "manifest"
 
+USAGE = <<~TEXT
+  usage: runner_ruby.rb [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+         runner_ruby.rb --lint-document <tree.json>
+         runner_ruby.rb --label-report <profile.yaml> <tree.json> [labels.json]
+TEXT
+
 # Builds the document JSON into typed Kaleidl::ContentElement
 # instances — the runtime's documented primary API, exercised by every
 # differential fuzz and vector run.
@@ -49,6 +71,22 @@ def build_element(node)
   )
   (node["children"] || []).each { |child| element.add_child(build_element(child)) }
   element
+end
+
+# The entries of an element-id -> value map keyed in document order
+# (the native engine's map comes from a HashMap): walking the tree
+# keeps the first position of a repeated id and the map's last value,
+# matching the core's labels_by_element_id / anchors_by_element_id.
+def in_document_order(tree, entries)
+  out = {}
+  tree.each do |element|
+    id = element.id
+    next if id.nil? || id.empty?
+    next unless entries.key?(id)
+
+    out[id] = entries[id]
+  end
+  out
 end
 
 # The fuzzer's deterministic edit (tools/fuzz.sh --relabel): the root's
@@ -83,14 +121,41 @@ end
 args = ARGV.dup
 manifest = !args.delete("--manifest").nil?
 relabel = !args.delete("--relabel").nil?
+lint_document = !args.delete("--lint-document").nil?
+label_report = !args.delete("--label-report").nil?
+
+if lint_document
+  abort USAGE unless args.length == 1
+  root = JSON.parse(File.read(args[0]))["root"]
+  findings = Kaleidl.lint_document(build_element(root))
+  $stdout.write(JSON.generate(findings.map(&:to_h)))
+  exit 0
+end
+
 profile_path, tree_path, labels_path = args
-abort "usage: runner_ruby.rb [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]" if tree_path.nil?
+abort USAGE if tree_path.nil? || args.length > 3
 
 profile = Kaleidl.load_profile(profile_path)
 root = JSON.parse(File.read(tree_path))["root"]
 tree = build_element(root)
 catalog = labels_path ? JSON.parse(File.read(labels_path)) : {}
-engine = Kaleidl::Engine.new(profile, catalog).label(tree)
+engine = Kaleidl::Engine.new(profile, catalog)
+
+if label_report
+  report = engine.label_report(tree)
+  labels = in_document_order(tree, report.result.labels_by_element_id)
+  out = {
+    "labels" => labels.transform_values do |label|
+      { "assignment" => label.value, "reference" => label.reference }
+    end,
+    "anchors" => in_document_order(tree, report.result.anchors_by_element_id),
+    "errors" => report.errors.map(&:to_h),
+  }
+  $stdout.write(JSON.generate(out))
+  exit 0
+end
+
+engine.label(tree)
 if relabel
   path, replacement, edited = fuzz_edit(root)
   engine.relabel(path, build_element(replacement))

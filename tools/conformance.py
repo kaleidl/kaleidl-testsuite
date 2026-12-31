@@ -52,9 +52,11 @@ maps under `vectors/expected/` discovered by their path and name
 `vectors/documents/<dir>/<name>-tree.json` and
 `vectors/profiles/<dir>/<name>_label_style.lml`). The anchors,
 document-lint and label-report vectors (kaleidl/kaleidl-rs#136) come
-from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables;
-built-in runtimes whose engines predate #136 report those vectors under
-`skipped` with the reason.
+from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables. The
+`rs`, `py`, `ts`, `ruby` and `pure` runtimes check all of them; the
+`wasm` adapter stays gated on its pinned core package, which predates
+#136, and reports those vectors under `skipped` with the reason
+(kaleidl/kaleidl-rs#148 adds the wasm exports).
 
 The result JSON is written to stdout always (and to `--json-out` when
 given); progress and skip notices go to stderr. No timestamps: the same
@@ -937,7 +939,6 @@ def _pure_runtime(suite_dir: Path) -> RuntimeAdapter:
             lambda: ["bundle", "exec", "ruby", str(runner)],
             cwd=gem_dir,
         ),
-        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -994,7 +995,6 @@ def _ruby_runtime(suite_dir: Path) -> RuntimeAdapter:
             cwd=ruby_dir,
             env_builder=ruby_env,
         ),
-        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -1045,7 +1045,6 @@ def _py_runtime(suite_dir: Path) -> RuntimeAdapter:
             lambda: [probe().get("python", "python3"), str(runner)],
             cwd=py_dir,
         ),
-        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -1091,7 +1090,6 @@ def _ts_runtime(suite_dir: Path) -> RuntimeAdapter:
             cwd=ts_dir,
             env_builder=ts_env,
         ),
-        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -1216,6 +1214,8 @@ def _wasm_runtime(suite_dir: Path) -> RuntimeAdapter:
             state["version"] = version
         return state
 
+    # The pinned wasm package predates kaleidl/kaleidl-rs#136 (its
+    # loader cannot resolve LML module imports either).
     pre_136 = _without_engine_features(ENGINE_FEATURES_PENDING)
 
     def unsupported(case: Case, mode: str, expected: object) -> str | None:

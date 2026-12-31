@@ -1,6 +1,8 @@
-"""The fuzz runner of the Python port (kaleidl/kaleidl-py).
+"""The fuzz and conformance runner of the Python port (kaleidl/kaleidl-py).
 
     python tools/runners/runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]
+    python tools/runners/runner_py.py --lint-document <tree.json>
+    python tools/runners/runner_py.py --label-report <profile.yaml> <tree.json> [labels.json]
 
 Loads the profile, labels the document tree and writes the labels map
 to stdout as JSON: element id -> {"assignment":, "reference":}, the two
@@ -10,7 +12,7 @@ all are absent, exactly as in the expected maps.
 With --manifest it writes the label manifest instead
 (kaleidl/kaleidl-rs#85): every labeled element's full record
 (assignment, reference, hierarchical, sequence_value, position,
-labeller_id) keyed by element id in document order —
+labeller_id, anchor) keyed by element id in document order —
 `Result.manifest_json()`, the same text the core's `manifest` bin prints.
 
 With --relabel the run is the incremental relabel (kaleidl/kaleidl-rs#91):
@@ -20,6 +22,17 @@ child, its id suffixed `--added`) and only that subtree is re-labeled
 through `Engine.relabel`; the output is the edited tree's labels. The
 same edit on every runtime, so tools/fuzz.sh --relabel diffs the
 relabels against each other and against the reference's full label.
+
+With --lint-document it writes the document-lint findings array
+(kaleidl/kaleidl-rs#136) of the document — no profile is loaded:
+`[ { "code", "severity", "element", "message" } ]` in depth-first
+pre-order, per element in the fixed rule order.
+
+With --label-report it writes the error-tolerant label report
+(kaleidl/kaleidl-rs#136): `{ "labels", "anchors", "errors" }` —
+`Engine.label_report`'s partial result (`labels` and `anchors` keyed by
+element id in document order) and its ordered per-element errors
+(`{ "element", "code", "message" }`).
 
 The optional labels JSON is the host label catalog of MN 112 "Label
 catalog messages": message id -> Fluent pattern, the language selection
@@ -40,17 +53,29 @@ import sys
 
 import kaleidl
 
+USAGE = (
+    "usage: runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]\n"
+    "       runner_py.py --lint-document <tree.json>\n"
+    "       runner_py.py --label-report <profile.yaml> <tree.json> [labels.json]"
+)
+FLAGS = ("--manifest", "--relabel", "--lint-document", "--label-report")
+
 
 def build(node: dict) -> kaleidl.Element:
     return kaleidl.Element(
         type=node["type"],
-        id=node["id"],
+        id=node.get("id"),
         context=node.get("context"),
         children=[build(child) for child in node.get("children", [])],
         definition=node.get("definition"),
         number=node.get("number"),
         target=node.get("target"),
     )
+
+
+def load_json(path: str):
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 def fuzz_edit(root: dict):
@@ -79,21 +104,41 @@ def fuzz_edit(root: dict):
 def main(argv: list[str]) -> int:
     manifest = "--manifest" in argv
     relabel = "--relabel" in argv
-    args = [arg for arg in argv if arg not in ("--manifest", "--relabel")]
-    if len(args) not in (3, 4):
-        print(
-            "usage: runner_py.py [--manifest] [--relabel] <profile.yaml> <tree.json> [labels.json]",
-            file=sys.stderr,
-        )
+    lint_document = "--lint-document" in argv
+    label_report = "--label-report" in argv
+    args = [arg for arg in argv if arg not in FLAGS]
+
+    if lint_document:
+        if len(args) != 1:
+            print(USAGE, file=sys.stderr)
+            return 2
+        document = load_json(args[0])
+        findings = kaleidl.lint_document(build(document["root"]))
+        sys.stdout.write(json.dumps([finding.to_dict() for finding in findings]))
+        return 0
+
+    if len(args) not in (2, 3):
+        print(USAGE, file=sys.stderr)
         return 2
-    profile = kaleidl.load_profile(args[1])
-    with open(args[2], encoding="utf-8") as handle:
-        document = json.load(handle)
-    catalog: dict[str, str] = {}
-    if len(args) == 4:
-        with open(args[3], encoding="utf-8") as handle:
-            catalog = json.load(handle)
+    profile = kaleidl.load_profile(args[0])
+    document = load_json(args[1])
+    catalog: dict[str, str] = load_json(args[2]) if len(args) == 3 else {}
     engine = kaleidl.Engine(profile, catalog)
+    if label_report:
+        report = engine.label_report(build(document["root"]))
+        out = {
+            "labels": {
+                element_id: {
+                    "assignment": label.value,
+                    "reference": label.reference,
+                }
+                for element_id, label in report.result.labels_by_element_id().items()
+            },
+            "anchors": report.result.anchors_by_element_id(),
+            "errors": [error.to_dict() for error in report.errors],
+        }
+        sys.stdout.write(json.dumps(out))
+        return 0
     engine.label(build(document["root"]))
     if relabel:
         path, replacement = fuzz_edit(document["root"])
@@ -110,4 +155,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(main(sys.argv[1:]))
