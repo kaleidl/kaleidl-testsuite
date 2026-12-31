@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# The schema gate: validates every profile, document, expected map and
-# label manifest under vectors/ against the JSON Schema artifacts in
-# schemas/ — plus the conformance kit's result fixture against
+# The schema gate: validates every profile, document, expected map,
+# label manifest, anchors map, document-lint findings and label report
+# under vectors/ against the JSON Schema artifacts in schemas/ — plus
+# the conformance kit's result fixture against
 # schemas/conformance.schema.json (kaleidl/kaleidl-testsuite#122) — and
 # prints a per-file PASS/FAIL summary. Exits nonzero if any file fails.
 #
@@ -48,12 +49,22 @@ VECTORS_DIR = File.join(ROOT, "vectors")
 # The file classes of the suite and the schema each validates against.
 # `labels-*.json` is not a tree but the host i18n vocabulary: it
 # validates against the `vocabulary` definition of the document schema.
+# The document-lint tree comes before the document class: it is the
+# relaxed `lintDocument` definition of the same schema (the tree
+# deliberately has missing/duplicate ids to make every lint rule fire).
 CLASSES = {
   "profile" => {
     glob: File.join(VECTORS_DIR, "profiles", "*.yaml"),
     schema: "profile.schema.json",
     reader: ->(text) { YAML.safe_load(text, aliases: false) },
     what: "mn112/1 profile, YAML realization"
+  },
+  "lint_document_tree" => {
+    glob: File.join(VECTORS_DIR, "documents", "document-lint-tree.json"),
+    schema: "document.schema.json",
+    definition: "lintDocument",
+    reader: ->(text) { JSON.parse(text) },
+    what: "content tree document (relaxed lint definition)"
   },
   "document" => {
     glob: File.join(VECTORS_DIR, "documents", "**", "*-tree.json"),
@@ -79,6 +90,26 @@ CLASSES = {
     schema: "manifest.schema.json",
     reader: ->(text) { JSON.parse(text) },
     what: "expected label manifest"
+  },
+  # The anchors expected map, the document-lint findings and the label
+  # report (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123).
+  "anchors" => {
+    glob: File.join(VECTORS_DIR, "expected", "**", "*-anchors.json"),
+    schema: "anchors.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "expected anchors map"
+  },
+  "document_lint" => {
+    glob: File.join(VECTORS_DIR, "expected", "document-lint.json"),
+    schema: "document-lint.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "expected document-lint findings"
+  },
+  "label_report" => {
+    glob: File.join(VECTORS_DIR, "expected", "label-report.json"),
+    schema: "label-report.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "expected label report"
   },
   # The conformance kit's result document (kaleidl/kaleidl-testsuite#122):
   # the fixture is a `tools/conformance.py` output; the schema is published
@@ -171,20 +202,34 @@ def targets(paths)
     end.sort_by(&:first)
   end
 
+  seen = {}
   CLASSES.flat_map do |class_name, spec|
-    Dir[spec[:glob]].sort.map { |path| [File.expand_path(path), class_name] }
+    Dir[spec[:glob]].sort.filter_map do |path|
+      expanded = File.expand_path(path)
+      # A file matched by an earlier class (the document-lint tree,
+      # matched by both its specific class and the document glob)
+      # keeps the first class.
+      next if seen[expanded]
+
+      seen[expanded] = true
+      [expanded, class_name]
+    end
   end.sort_by(&:first)
 end
 
 # The file class of a path outside vectors/: a profile by extension, a
-# content tree otherwise (the `labels-*.json` vocabulary and the
-# `*-manifest.json` label manifest are the two document-shaped
-# exceptions).
+# content tree otherwise (the `labels-*.json` vocabulary, the expected
+# manifest / anchors / lint / label-report artifacts and the document
+# lint tree are the document-shaped exceptions).
 def classify(path)
   case File.basename(path)
     when /\.ya?ml\z/ then "profile"
     when /\Alabels-.*\.json\z/ then "vocabulary"
     when /-manifest\.json\z/ then "manifest"
+    when /-anchors\.json\z/ then "anchors"
+    when /\Adocument-lint-tree\.json\z/ then "lint_document_tree"
+    when /\Adocument-lint\.json\z/ then "document_lint"
+    when /\Alabel-report\.json\z/ then "label_report"
     when /\.json\z/ then "document"
     else
       warn "cannot classify #{path}: not a profile, document or expected map"
@@ -341,5 +386,6 @@ files.each do |path, class_name|
 end
 
 puts "#{files.size - failures}/#{files.size} file(s) PASS against schemas/ " \
-     "(profiles, documents, expected maps, label manifests, conformance results)"
+     "(profiles, documents, expected maps, label manifests, anchors maps, " \
+     "document-lint findings, label reports, conformance results)"
 exit(failures.zero? && schema_failures.zero? ? 0 : 1)

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Content tree document — the vector document format",
-  "description": "The content-tree documents the engine labels (`vectors/documents/*-tree.json`): a named, described document carrying one root content element. This is the host-provided content tree of MN 112 — the element tree the profile's labellers label. Expected labels are keyed by element id, so ids are unique within a document (a constraint JSON Schema cannot express; `tools/validate_schemas.rb` checks it). Versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
+  "description": "The content-tree documents the engine labels (`vectors/documents/*-tree.json`): a named, described document carrying one root content element. This is the host-provided content tree of MN 112 — the element tree the profile's labellers label. Expected labels are keyed by element id, so ids are unique within a document (a constraint JSON Schema cannot express; `tools/validate_schemas.rb` checks it). The document-lint vector (`vectors/documents/document-lint-tree.json`) intentionally violates those constraints and validates against the relaxed `lintDocument` definition instead. Versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
   "type": "object",
   "required": ["name", "description", "root"],
   "additionalProperties": false,
@@ -61,6 +61,49 @@
           "type": "array",
           "items": { "$ref": "#/$defs/element" }
         }
+      }
+    },
+    "lintElement": {
+      "description": "One content element of the document-lint vector (`vectors/documents/document-lint-tree.json`, kaleidl/kaleidl-rs#136): the tree deliberately violates the element-id constraints so every lint rule (missing/duplicate id, self/dangling target) fires, so `id` is optional and may be empty, and duplicate ids are allowed.",
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "The element type, quoted in the `missing_element_id` message.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "id": {
+          "description": "The element id: absent or empty is the `missing_element_id` finding; duplicated is `duplicate_element_id`.",
+          "type": "string"
+        },
+        "context": { "$ref": "#/$defs/nonEmptyString" },
+        "number": { "$ref": "#/$defs/nonEmptyString" },
+        "definition": { "$ref": "#/$defs/nonEmptyString" },
+        "target": {
+          "description": "The id of another element the element refers to — a self or unknown target is a lint finding.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "children": {
+          "description": "The element's children, in document order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/lintElement" }
+        }
+      }
+    },
+    "lintDocument": {
+      "description": "The relaxed content-tree document of the document-lint vector: the same `{ name, description, root }` envelope over `lintElement` (ids optional, empty or repeated).",
+      "type": "object",
+      "required": ["name", "description", "root"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "description": { "$ref": "#/$defs/nonEmptyString" },
+        "labels": {
+          "type": ["null", "object"],
+          "additionalProperties": { "$ref": "#/$defs/nonEmptyString" }
+        },
+        "root": { "$ref": "#/$defs/lintElement" }
       }
     },
     "vocabulary": {

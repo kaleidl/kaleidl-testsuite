@@ -2,12 +2,14 @@
 """tools/conformance.py — the independent-implementer conformance kit.
 
 Runs one runtime against the whole vector suite — every expected labels
-map (element id -> `assignment` / `reference`) and every expected label
-manifest (the full record per element, in document order) — prints the
-machine-readable result (`kaleidl-conformance/1`), optionally writes it
-and renders the deterministic SVG badge, and exits 0 when conformant,
-1 when not, 2 on a usage error or an unavailable runtime
-(kaleidl/kaleidl-testsuite#122).
+map (element id -> `assignment` / `reference`), every expected label
+manifest (the full record per element, in document order), every
+expected anchors map (kaleidl/kaleidl-rs#136), the document-lint
+findings and the label report — prints the machine-readable result
+(`kaleidl-conformance/1`), optionally writes it and renders the
+deterministic SVG badge, and exits 0 when conformant, 1 when not, 2 on
+a usage error or an unavailable runtime (kaleidl/kaleidl-testsuite#122,
+#123).
 
     python3 tools/conformance.py --runtime <rs|py|ts|ruby|pure|wasm> \\
         [--runtime-version X] [--json-out result.json] \\
@@ -23,11 +25,19 @@ and renders the deterministic SVG badge, and exits 0 when conformant,
 A runner is invoked in its checkout directory as
 
     <runner> [--manifest] <profile> <document> [catalog]
+    <runner> --lint-document <document>
+    <runner> --label-report <profile> <document> [catalog]
 
 with the profile as its LML realization (the SSOT), the content-tree
 document and, for the `-fr` / CLDR / i18n vector runs, the host label
 catalog; it prints one JSON object to stdout and exits 0. With
-`--manifest` it prints the label manifest of the same run instead.
+`--manifest` it prints the label manifest of the same run; with
+`--lint-document` the document-lint findings array (no profile); with
+`--label-report` the error-tolerant label report. A runner that does
+not implement a mode exits 3 with the reason on stderr: the kit records
+that vector under `skipped` (the `anchors` expected map is derived from
+the `--manifest` run's non-null `anchor` members, so no mode of its
+own).
 
 `--runtime` names the implementation: the six built-in names drive the
 per-runtime runners under `tools/runners/` (checkouts are located as
@@ -36,11 +46,15 @@ by default, or `KALEIDL_RS_DIR`, `KALEIDL_GEM_DIR`, `KALEIDL_PY_DIR`,
 `KALEIDL_TS_DIR`, `KALEIDL_RUBY_DIR`, `KALEIDL_WASM_PKG`). Any other
 name requires `--runner-command`. The vector set is the one
 `tools/contract_matrix.py` enumerates (its GOLDEN list, plus the
-collection and modules vector sets), with any further expected maps
-under `vectors/expected/` discovered by their path and name
+collection, modules and anchors vector sets), with any further expected
+maps under `vectors/expected/` discovered by their path and name
 (`vectors/expected/<dir>/<name>-labels*.json` mirrors
 `vectors/documents/<dir>/<name>-tree.json` and
-`vectors/profiles/<dir>/<name>_label_style.lml`).
+`vectors/profiles/<dir>/<name>_label_style.lml`). The anchors,
+document-lint and label-report vectors (kaleidl/kaleidl-rs#136) come
+from the matrix's ANCHORS / DOCUMENT_LINT / LABEL_REPORT tables;
+built-in runtimes whose engines predate #136 report those vectors under
+`skipped` with the reason.
 
 The result JSON is written to stdout always (and to `--json-out` when
 given); progress and skip notices go to stderr. No timestamps: the same
@@ -73,12 +87,17 @@ if str(TOOLS) not in sys.path:
 
 import badge as badge_module  # noqa: E402  (sibling module under tools/)
 import contract_matrix  # noqa: E402  (the GOLDEN vector table and SUITE root)
+import core_probe  # noqa: E402  (the label-report probe against the core)
 
 SCHEMA_ID = "kaleidl-conformance/1"
 EXIT_CONFORMANT = 0
 EXIT_NON_CONFORMANT = 1
 EXIT_USAGE = 2
+EXIT_UNSUPPORTED = 3
 LABEL_FIELDS = ("assignment", "reference")
+FINDING_FIELDS = ("code", "severity", "element", "message")
+REPORT_ERROR_FIELDS = ("element", "code", "message")
+REPORT_KEYS = ("labels", "anchors", "errors")
 MANIFEST_FIELDS = (
     "assignment",
     "reference",
@@ -96,13 +115,18 @@ RUNTIME_ALIASES = {"gem": "pure"}
 
 # The vector sets that are contract checks of their own rather than
 # entries of contract_matrix.GOLDEN: the collection cross-references
-# (kaleidl/kaleidl-rs#103) and the LML modules (kaleidl/kaleidl-rs#87).
+# (kaleidl/kaleidl-rs#103), the LML modules (kaleidl/kaleidl-rs#87) and
+# the anchors vector's labels map (kaleidl/kaleidl-rs#136).
 EXTRA_VECTORS = [
     ("collection_label_style.lml", "collection-tree.json", "collection-tree-labels.json", None),
     ("modules/child.lml", "modules-tree.json", "modules-tree-labels.json", None),
+] + [
+    (profile, document, labels, None)
+    for profile, document, labels, _manifest, _anchors in contract_matrix.ANCHORS
 ]
 
 _LABELS_NAME = re.compile(r"^(?P<base>.+)-labels(?:-(?P<lang>[A-Za-z0-9]+))?$")
+_ANCHORS_NAME = re.compile(r"^(?P<base>.+)-anchors$")
 
 MODULE_IMPORT_RE = re.compile(r'^\s*import\s+["\']')
 
@@ -133,23 +157,64 @@ class ManifestCase:
     expected: Path
 
 
+@dataclass(frozen=True)
+class AnchorsCase:
+    """One expected anchors map of the same profile x document run."""
+
+    vector: str
+    profile: Path
+    document: Path
+    catalog: Path | None
+    expected: Path
+
+
+@dataclass(frozen=True)
+class DocumentLintCase:
+    """One expected document-lint findings array: document -> expected."""
+
+    vector: str
+    document: Path
+    expected: Path
+
+
+@dataclass(frozen=True)
+class LabelReportCase:
+    """One expected label report: profile x document (x catalog) -> expected."""
+
+    vector: str
+    profile: Path
+    document: Path
+    catalog: Path | None
+    expected: Path
+
+
+Case = LabelCase | ManifestCase | AnchorsCase | DocumentLintCase | LabelReportCase
+
+
 @dataclass
 class RunResult:
-    """One runner invocation: the parsed JSON object, or the error text."""
+    """One runner invocation: the parsed JSON, the error text, or the
+    reason a runner declared the mode unsupported (exit 3)."""
 
-    data: dict | None
+    data: dict | list | None
     error: str | None
+    unsupported: str | None = None
 
 
 @dataclass
 class RuntimeAdapter:
-    """A runtime the kit can drive: availability, version, one run."""
+    """A runtime the kit can drive: availability, version, one run.
+
+    `run(mode, profile, document, catalog)` where mode is `labels`,
+    `manifest`, `document-lint` or `label-report`; `anchors` is derived
+    from the `manifest` run. `unsupported(case, mode, expected)` names
+    why a case cannot be checked by this runtime (recorded as skipped)."""
 
     name: str
     available: Callable[[], str | None]
     version: Callable[[], str]
-    run: Callable[[Path, Path, Path | None, bool], RunResult]
-    unsupported: Callable[[LabelCase | ManifestCase], str | None] | None = None
+    run: Callable[[str, Path | None, Path, Path | None], RunResult]
+    unsupported: Callable[[Case, str, object], str | None] | None = None
 
 
 # --------------------------------------------------------------------------
@@ -217,8 +282,70 @@ def _registry() -> dict[str, tuple[str, str, str | None]]:
     return registry
 
 
-def discover_cases(suite_dir: Path) -> tuple[list[LabelCase], list[ManifestCase]]:
-    """Every expected labels map and expected label manifest of the suite."""
+def _anchors_registry() -> dict[str, tuple[str, str, str | None]]:
+    """Expected anchors map -> (profile, document, catalog)."""
+    return {
+        Path(expected).as_posix(): (profile, document, None)
+        for profile, document, _labels, _manifest, expected in contract_matrix.ANCHORS
+    }
+
+
+def _document_lint_registry() -> dict[str, str]:
+    """Expected document-lint findings -> document."""
+    return {
+        Path(expected).as_posix(): document
+        for document, expected in contract_matrix.DOCUMENT_LINT
+    }
+
+
+def _label_report_registry() -> dict[str, tuple[str, str, str | None]]:
+    """Expected label report -> (profile, document, catalog)."""
+    return {
+        Path(expected).as_posix(): (profile, document, None)
+        for profile, document, expected in contract_matrix.LABEL_REPORT
+    }
+
+
+@dataclass
+class CaseSet:
+    """Every expected artifact of the suite, by vector category."""
+
+    labels: list[LabelCase]
+    manifests: list[ManifestCase]
+    anchors: list[AnchorsCase]
+    document_lint: list[DocumentLintCase]
+    label_reports: list[LabelReportCase]
+
+    def all(self) -> list[Case]:
+        return [
+            *self.labels,
+            *self.manifests,
+            *self.anchors,
+            *self.document_lint,
+            *self.label_reports,
+        ]
+
+
+def _resolve_registered(
+    suite_dir: Path,
+    registered: tuple[str, str, str | None],
+    rel_posix: str,
+) -> tuple[Path, Path, Path | None]:
+    vectors = suite_dir / "vectors"
+    profile, document, catalog = registered
+    profile_path = vectors / "profiles" / profile
+    document_path = vectors / "documents" / document
+    catalog_path = (vectors / "documents" / catalog) if catalog else None
+    _require_file(profile_path, f"profile for the {rel_posix} vector")
+    _require_file(document_path, f"document for the {rel_posix} vector")
+    if catalog_path is not None:
+        _require_file(catalog_path, f"catalog for the {rel_posix} vector")
+    return profile_path, document_path, catalog_path
+
+
+def discover_cases(suite_dir: Path) -> CaseSet:
+    """Every expected labels map, manifest, anchors map, document-lint
+    findings array and label report of the suite."""
     vectors = suite_dir / "vectors"
     if not vectors.is_dir():
         raise SuiteError(f"not a vector suite (no vectors/ under {suite_dir}): {vectors}")
@@ -232,14 +359,9 @@ def discover_cases(suite_dir: Path) -> tuple[list[LabelCase], list[ManifestCase]
             rel_posix = rel.as_posix()
             registered = registry.get(rel_posix)
             if registered is not None:
-                profile, document, catalog = registered
-                profile_path = vectors / "profiles" / profile
-                document_path = vectors / "documents" / document
-                catalog_path = (vectors / "documents" / catalog) if catalog else None
-                _require_file(profile_path, f"profile for the {rel_posix} vector")
-                _require_file(document_path, f"document for the {rel_posix} vector")
-                if catalog_path is not None:
-                    _require_file(catalog_path, f"catalog for the {rel_posix} vector")
+                profile_path, document_path, catalog_path = _resolve_registered(
+                    suite_dir, registered, rel_posix
+                )
             else:
                 match = _LABELS_NAME.match(path.stem)
                 if match is None:
@@ -296,27 +418,150 @@ def discover_cases(suite_dir: Path) -> tuple[list[LabelCase], list[ManifestCase]
                 )
             )
 
-    return labels_cases, manifest_cases
+    anchors_cases: list[AnchorsCase] = []
+    if expected_root.is_dir():
+        anchors_registry = _anchors_registry()
+        for path in sorted(expected_root.rglob("*-anchors.json")):
+            rel = path.relative_to(expected_root)
+            rel_posix = rel.as_posix()
+            registered = anchors_registry.get(rel_posix)
+            if registered is not None:
+                profile_path, document_path, catalog_path = _resolve_registered(
+                    suite_dir, registered, rel_posix
+                )
+            else:
+                match = _ANCHORS_NAME.match(path.stem)
+                if match is None:
+                    raise SuiteError(
+                        f"cannot parse the expected anchors map name vectors/expected/{rel_posix}"
+                    )
+                base = match.group("base")
+                sibling_labels = path.with_name(f"{base}-labels.json")
+                source = labels_by_expected.get(sibling_labels.resolve())
+                if source is not None:
+                    profile_path, document_path, catalog_path = (
+                        source.profile,
+                        source.document,
+                        source.catalog,
+                    )
+                else:
+                    profile_path, document_path, catalog_path = _heuristic_metadata(
+                        suite_dir, rel.parent, base, None
+                    )
+                    if profile_path is None or document_path is None:
+                        raise SuiteError(
+                            "cannot resolve a profile and document for "
+                            f"vectors/expected/{rel_posix}"
+                        )
+            anchors_cases.append(
+                AnchorsCase(
+                    vector=f"vectors/expected/{rel_posix}",
+                    profile=profile_path,
+                    document=document_path,
+                    catalog=catalog_path,
+                    expected=path,
+                )
+            )
+
+    document_lint_cases: list[DocumentLintCase] = []
+    if expected_root.is_dir():
+        lint_registry = _document_lint_registry()
+        for path in sorted(expected_root.rglob("*-lint.json")):
+            rel = path.relative_to(expected_root)
+            rel_posix = rel.as_posix()
+            registered = lint_registry.get(rel_posix)
+            if registered is not None:
+                document_path = vectors / "documents" / registered
+            else:
+                document_path = _first_existing([
+                    vectors / "documents" / f"{path.stem}-tree.json",
+                    vectors / "documents" / f"{path.stem}.json",
+                ])
+                if document_path is None:
+                    raise SuiteError(
+                        "cannot resolve a document for "
+                        f"vectors/expected/{rel_posix}"
+                    )
+            _require_file(document_path, f"document for the {rel_posix} vector")
+            document_lint_cases.append(
+                DocumentLintCase(
+                    vector=f"vectors/expected/{rel_posix}",
+                    document=document_path,
+                    expected=path,
+                )
+            )
+
+    label_report_cases: list[LabelReportCase] = []
+    if expected_root.is_dir():
+        report_registry = _label_report_registry()
+        for path in sorted(expected_root.rglob("*-report.json")):
+            rel = path.relative_to(expected_root)
+            rel_posix = rel.as_posix()
+            registered = report_registry.get(rel_posix)
+            if registered is not None:
+                profile_path, document_path, catalog_path = _resolve_registered(
+                    suite_dir, registered, rel_posix
+                )
+            else:
+                document_path = _first_existing([
+                    vectors / "documents" / f"{path.stem}-tree.json",
+                    vectors / "documents" / f"{path.stem}.json",
+                ])
+                base = path.stem[: -len("-report")] if path.stem.endswith("-report") else path.stem
+                profile_path = _first_existing([
+                    vectors / "profiles" / f"{base}_label_style.lml",
+                    vectors / "profiles" / f"{base.replace('-', '_')}_label_style.lml",
+                    vectors / "profiles" / f"{path.stem}_label_style.lml",
+                ])
+                catalog_path = None
+                if profile_path is None or document_path is None:
+                    raise SuiteError(
+                        "cannot resolve a profile and document for "
+                        f"vectors/expected/{rel_posix}"
+                    )
+            label_report_cases.append(
+                LabelReportCase(
+                    vector=f"vectors/expected/{rel_posix}",
+                    profile=profile_path,
+                    document=document_path,
+                    catalog=catalog_path,
+                    expected=path,
+                )
+            )
+
+    return CaseSet(
+        labels=labels_cases,
+        manifests=manifest_cases,
+        anchors=anchors_cases,
+        document_lint=document_lint_cases,
+        label_reports=label_report_cases,
+    )
 
 
-def load_expected(cases: list, manifests: list) -> dict[str, dict]:
+def load_expected(cases: CaseSet) -> dict[str, dict | list]:
     """Parse every expected artifact up front: a broken suite is exit 2."""
-    loaded: dict[str, dict] = {}
-    for case in [*cases, *manifests]:
+    loaded: dict[str, dict | list] = {}
+    for case in cases.all():
         try:
             parsed = json.loads(case.expected.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise SuiteError(f"cannot read expected map {case.vector}: {exc}") from exc
-        if not isinstance(parsed, dict):
+        if isinstance(case, DocumentLintCase):
+            if not isinstance(parsed, list):
+                raise SuiteError(f"expected document-lint findings {case.vector} is not a JSON array")
+        elif not isinstance(parsed, dict):
             raise SuiteError(f"expected map {case.vector} is not a JSON object")
         loaded[case.vector] = parsed
     return loaded
 
 
-def requires_module_loader(case: LabelCase | ManifestCase) -> bool:
+def requires_module_loader(case: Case) -> bool:
     """Whether the profile is an LML module (`import "..."` at top level)."""
+    profile = getattr(case, "profile", None)
+    if profile is None:
+        return False
     try:
-        text = case.profile.read_text(encoding="utf-8")
+        text = profile.read_text(encoding="utf-8")
     except OSError:
         return False
     return any(MODULE_IMPORT_RE.match(line) for line in text.splitlines())
@@ -417,6 +662,109 @@ def compare_manifest(vector: str, expected: dict, actual: dict) -> list[dict]:
     return failures
 
 
+def compare_anchors(vector: str, expected: dict, actual: dict) -> list[dict]:
+    """Every difference between an expected anchors map and a runtime's
+    anchors map (element id -> anchor string)."""
+    failures: list[dict] = []
+    if not isinstance(actual, dict):
+        return [_failure(vector, None, "anchor", expected, actual)]
+    for element_id, expected_anchor in expected.items():
+        if element_id not in actual:
+            failures.append(_failure(vector, element_id, "anchor", expected_anchor, None))
+        elif actual[element_id] != expected_anchor:
+            failures.append(
+                _failure(vector, element_id, "anchor", expected_anchor, actual[element_id])
+            )
+    for element_id in actual:
+        if element_id not in expected:
+            failures.append(_failure(vector, element_id, "anchor", None, actual[element_id]))
+    return failures
+
+
+def _compare_ordered_records(
+    vector: str,
+    expected: list,
+    actual: list,
+    fields: tuple[str, ...],
+) -> list[dict]:
+    """Compare ordered lists of records (findings, report errors) field
+    by field: a missing or extra record is a whole-entry difference;
+    a differing record names its differing fields, with `element` the
+    record's element id when it has one. Order is significant."""
+    failures: list[dict] = []
+    for index in range(max(len(expected), len(actual))):
+        if index >= len(actual):
+            failures.append(_failure(vector, None, None, expected[index], None))
+            continue
+        if index >= len(expected):
+            failures.append(_failure(vector, None, None, None, actual[index]))
+            continue
+        exp, act = expected[index], actual[index]
+        if not isinstance(exp, dict) or not isinstance(act, dict):
+            if exp != act:
+                failures.append(_failure(vector, None, None, exp, act))
+            continue
+        element = act.get("element")
+        if not isinstance(element, str):
+            element = exp.get("element") if isinstance(exp.get("element"), str) else None
+        for field_name in fields:
+            if exp.get(field_name) != act.get(field_name):
+                failures.append(
+                    _failure(vector, element, field_name, exp.get(field_name), act.get(field_name))
+                )
+        for field_name in sorted(set(exp) | set(act)):
+            if field_name not in fields and exp.get(field_name) != act.get(field_name):
+                failures.append(
+                    _failure(vector, element, field_name, exp.get(field_name), act.get(field_name))
+                )
+    return failures
+
+
+def compare_document_lint(vector: str, expected: list, actual: object) -> list[dict]:
+    """Every difference between an expected document-lint findings array
+    and a runtime's findings array (order included)."""
+    if not isinstance(actual, list):
+        return [_failure(vector, None, None, expected, actual)]
+    return _compare_ordered_records(vector, expected, actual, FINDING_FIELDS)
+
+
+def compare_label_report(vector: str, expected: dict, actual: object) -> list[dict]:
+    """Every difference between an expected label report and a runtime's
+    report: its `labels` map, its `anchors` map and its ordered `errors`."""
+    if not isinstance(actual, dict):
+        return [_failure(vector, None, None, expected, actual)]
+    failures: list[dict] = []
+    for key in REPORT_KEYS:
+        if key not in actual:
+            failures.append(_failure(vector, None, key, expected.get(key), None))
+            continue
+        exp = expected.get(key)
+        act = actual[key]
+        if key == "labels":
+            if not isinstance(act, dict):
+                failures.append(_failure(vector, None, key, exp, act))
+            else:
+                failures.extend(compare_labels(vector, exp if isinstance(exp, dict) else {}, act))
+        elif key == "anchors":
+            if not isinstance(act, dict):
+                failures.append(_failure(vector, None, key, exp, act))
+            else:
+                failures.extend(compare_anchors(vector, exp if isinstance(exp, dict) else {}, act))
+        else:
+            if not isinstance(act, list):
+                failures.append(_failure(vector, None, key, exp, act))
+            else:
+                failures.extend(
+                    _compare_ordered_records(
+                        vector, exp if isinstance(exp, list) else [], act, REPORT_ERROR_FIELDS
+                    )
+                )
+    for key in sorted(actual):
+        if key not in REPORT_KEYS:
+            failures.append(_failure(vector, None, key, None, actual[key]))
+    return failures
+
+
 # --------------------------------------------------------------------------
 # Runtime adapters
 # --------------------------------------------------------------------------
@@ -450,31 +798,54 @@ def _error_summary(proc: subprocess.CompletedProcess) -> str:
 
 
 def _parse_json_stdout(proc: subprocess.CompletedProcess) -> RunResult:
+    if proc.returncode == EXIT_UNSUPPORTED:
+        reason = (proc.stderr or proc.stdout or "").strip() or (
+            "the runner does not support this mode"
+        )
+        return RunResult(None, None, reason)
     if proc.returncode != 0:
         return RunResult(None, _error_summary(proc))
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
         return RunResult(None, f"runner output is not JSON ({exc})")
-    if not isinstance(data, dict):
-        return RunResult(None, "runner output is not a JSON object")
+    if not isinstance(data, (dict, list)):
+        return RunResult(None, "runner output is not a JSON object or array")
     return RunResult(data, None)
+
+
+# The runner mode flags; `labels` is the bare `<profile> <document>` form
+# and `anchors` is not a runner mode at all (the kit derives the anchors
+# map from the `--manifest` output's non-null `anchor` members).
+RUNNER_MODE_FLAGS = {
+    "labels": [],
+    "manifest": ["--manifest"],
+    "label-report": ["--label-report"],
+    "document-lint": ["--lint-document"],
+}
 
 
 def _stdout_runner(
     argv_builder: Callable[[], list[str]],
     cwd: Path | None,
     env_builder: Callable[[], dict | None] | None = None,
-) -> Callable[[Path, Path, Path | None, bool], RunResult]:
-    """The tools/runners/ interface: `[--manifest] <profile> <document> [catalog]` -> JSON."""
+) -> Callable[[str, Path | None, Path, Path | None], RunResult]:
+    """The tools/runners/ interface:
 
-    def run(profile: Path, document: Path, catalog: Path | None, manifest: bool) -> RunResult:
+    `<runner> [--manifest] <profile> <document> [catalog]`
+    `<runner> --lint-document <document>`
+    `<runner> --label-report <profile> <document> [catalog]`
+    """
+
+    def run(mode: str, profile: Path | None, document: Path, catalog: Path | None) -> RunResult:
         argv = list(argv_builder())
-        if manifest:
-            argv.append("--manifest")
-        argv.extend([str(profile), str(document)])
-        if catalog is not None:
-            argv.append(str(catalog))
+        argv.extend(RUNNER_MODE_FLAGS[mode])
+        if mode == "document-lint":
+            argv.append(str(document))
+        else:
+            argv.extend([str(profile), str(document)])
+            if catalog is not None:
+                argv.append(str(catalog))
         env = env_builder() if env_builder is not None else None
         return _parse_json_stdout(_run(argv, cwd=cwd, env=env))
 
@@ -504,8 +875,32 @@ def _read_toml_version(path: Path) -> str | None:
     return match.group(1) if match else None
 
 
-def _no_unsupported(case: LabelCase | ManifestCase) -> str | None:
-    return None
+def _manifest_carries_anchors(expected: object) -> bool:
+    return isinstance(expected, dict) and any(
+        isinstance(entry, dict) and entry.get("anchor") is not None
+        for entry in expected.values()
+    )
+
+
+def _without_engine_features(reason: str) -> Callable[[Case, str, object], str | None]:
+    """Skip the kaleidl/kaleidl-rs#136 vectors on a runtime that predates
+    them: its anchors, document lint and label_report do not exist yet,
+    and a manifest carrying non-null anchors cannot be reproduced."""
+
+    def unsupported(case: Case, mode: str, expected: object) -> str | None:
+        if mode in ("anchors", "document-lint", "label-report"):
+            return reason
+        if mode == "manifest" and _manifest_carries_anchors(expected):
+            return reason
+        return None
+
+    return unsupported
+
+
+ENGINE_FEATURES_PENDING = (
+    "the runtime does not expose kaleidl/kaleidl-rs#136 yet "
+    "(anchors, document lint, error-tolerant labeling)"
+)
 
 
 def _pure_runtime(suite_dir: Path) -> RuntimeAdapter:
@@ -542,6 +937,7 @@ def _pure_runtime(suite_dir: Path) -> RuntimeAdapter:
             lambda: ["bundle", "exec", "ruby", str(runner)],
             cwd=gem_dir,
         ),
+        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -598,6 +994,7 @@ def _ruby_runtime(suite_dir: Path) -> RuntimeAdapter:
             cwd=ruby_dir,
             env_builder=ruby_env,
         ),
+        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -648,6 +1045,7 @@ def _py_runtime(suite_dir: Path) -> RuntimeAdapter:
             lambda: [probe().get("python", "python3"), str(runner)],
             cwd=py_dir,
         ),
+        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
@@ -693,15 +1091,20 @@ def _ts_runtime(suite_dir: Path) -> RuntimeAdapter:
             cwd=ts_dir,
             env_builder=ts_env,
         ),
+        unsupported=_without_engine_features(ENGINE_FEATURES_PENDING),
     )
 
 
 def _rs_runtime(suite_dir: Path) -> RuntimeAdapter:
-    """The Rust core (kaleidl/kaleidl-rs): the `gen_vectors` and `manifest` bins."""
+    """The Rust core (kaleidl/kaleidl-rs): the `gen_vectors` / `manifest`
+    bins, the `kaleidl` CLI (`lint-document`) and — for the `label_report`
+    API, which has no bin at the reference revision — the core probe
+    (`tools/core_probe.py`)."""
     rs_dir = _checkout(suite_dir, "KALEIDL_RS_DIR", "kaleidl-rs")
     bins = rs_dir / "target" / "release"
     gen_vectors = bins / "gen_vectors"
     manifest_bin = bins / "manifest"
+    cli_bin = bins / "kaleidl"
     state: dict[str, str] = {}
 
     def probe() -> dict[str, str]:
@@ -721,31 +1124,54 @@ def _rs_runtime(suite_dir: Path) -> RuntimeAdapter:
             state["version"] = _read_toml_version(rs_dir / "Cargo.toml") or "unknown"
         return state
 
-    def run(profile: Path, document: Path, catalog: Path | None, manifest: bool) -> RunResult:
-        if manifest:
+    def run(mode: str, profile: Path | None, document: Path, catalog: Path | None) -> RunResult:
+        if mode == "manifest":
             argv = [str(manifest_bin), str(profile), str(document)]
             if catalog is not None:
                 argv.append(str(catalog))
             return _parse_json_stdout(_run(argv, cwd=rs_dir))
-        with tempfile.TemporaryDirectory() as scratch:
-            out = Path(scratch) / "labels.json"
-            argv = [str(gen_vectors), str(profile), str(document), str(out)]
-            if catalog is not None:
-                argv.append(str(catalog))
-            proc = _run(argv, cwd=rs_dir)
-            if proc.returncode != 0:
-                return RunResult(None, _error_summary(proc))
+        if mode == "document-lint":
+            if not os.access(cli_bin, os.X_OK):
+                return RunResult(
+                    None,
+                    f"kaleidl bin not built in {bins} (cargo build --release --bins)",
+                )
+            proc = _run(
+                [str(cli_bin), "lint-document", "--format", "json", str(document)],
+                cwd=rs_dir,
+            )
+            return _parse_json_stdout(proc)
+        if mode == "label-report":
+            if profile is None:
+                return RunResult(None, "the label-report mode needs a profile")
             try:
-                text = out.read_text(encoding="utf-8")
-            except OSError as exc:
-                return RunResult(None, f"gen_vectors wrote no output ({exc})")
-            try:
-                data = json.loads(text)
-            except json.JSONDecodeError as exc:
-                return RunResult(None, f"gen_vectors output is not JSON ({exc})")
+                data = core_probe.label_report(rs_dir, profile, document, catalog)
+            except core_probe.ProbeError as exc:
+                return RunResult(None, str(exc))
             if not isinstance(data, dict):
-                return RunResult(None, "gen_vectors output is not a JSON object")
+                return RunResult(None, "label-report probe output is not a JSON object")
             return RunResult(data, None)
+        if mode == "labels":
+            with tempfile.TemporaryDirectory() as scratch:
+                out = Path(scratch) / "labels.json"
+                argv = [str(gen_vectors), str(profile), str(document), str(out)]
+                if catalog is not None:
+                    argv.append(str(catalog))
+                proc = _run(argv, cwd=rs_dir)
+                if proc.returncode != 0:
+                    return RunResult(None, _error_summary(proc))
+                try:
+                    text = out.read_text(encoding="utf-8")
+                except OSError as exc:
+                    return RunResult(None, f"gen_vectors wrote no output ({exc})")
+                try:
+                    data = json.loads(text)
+                except json.JSONDecodeError as exc:
+                    return RunResult(None, f"gen_vectors output is not JSON ({exc})")
+                if not isinstance(data, dict):
+                    return RunResult(None, "gen_vectors output is not a JSON object")
+                return RunResult(data, None)
+        return RunResult(None, f"unsupported runner mode {mode!r}")
 
     return RuntimeAdapter(
         name="rs",
@@ -790,8 +1216,13 @@ def _wasm_runtime(suite_dir: Path) -> RuntimeAdapter:
             state["version"] = version
         return state
 
-    def unsupported(case: LabelCase | ManifestCase) -> str | None:
-        if requires_module_loader(case):
+    pre_136 = _without_engine_features(ENGINE_FEATURES_PENDING)
+
+    def unsupported(case: Case, mode: str, expected: object) -> str | None:
+        reason = pre_136(case, mode, expected)
+        if reason:
+            return reason
+        if mode in ("labels", "manifest") and requires_module_loader(case):
             return (
                 "the wasm runner takes profile text; LML module imports resolve from "
                 "the filesystem (tools/fuzz.sh skips the wasm row for --modules)"
@@ -895,39 +1326,83 @@ def evaluate(
     suite_dir: Path, adapter: RuntimeAdapter, runtime_version: str | None
 ) -> dict:
     """Run every case through the adapter and build the result object."""
-    cases, manifests = discover_cases(suite_dir)
-    expected_maps = load_expected(cases, manifests)
+    cases = discover_cases(suite_dir)
+    expected_maps = load_expected(cases)
     failures: list[dict] = []
     skipped: list[dict] = []
     profiles: set[str] = set()
     documents: set[str] = set()
     expected_count = 0
 
-    def check(case: LabelCase | ManifestCase, manifest: bool) -> None:
+    def check(case: Case, mode: str) -> None:
         nonlocal expected_count
-        reason = adapter.unsupported(case) if adapter.unsupported is not None else None
+        expected = expected_maps[case.vector]
+        reason = (
+            adapter.unsupported(case, mode, expected)
+            if adapter.unsupported is not None
+            else None
+        )
         if reason:
             skipped.append({"vector": case.vector, "reason": reason})
             return
-        expected_count += 1
-        profiles.add(case.profile.relative_to(suite_dir).as_posix())
-        documents.add(case.document.relative_to(suite_dir).as_posix())
-        result = adapter.run(case.profile, case.document, case.catalog, manifest)
-        if result.error is not None:
-            failures.append(
-                _failure(case.vector, None, None, None, result.error)
-            )
+        profile = getattr(case, "profile", None)
+        catalog = getattr(case, "catalog", None)
+        # The anchors map is not a runner mode: it is derived from the
+        # manifest output's non-null `anchor` members.
+        run_mode = "manifest" if mode == "anchors" else mode
+        result = adapter.run(run_mode, profile, case.document, catalog)
+        if result.unsupported is not None:
+            skipped.append({"vector": case.vector, "reason": result.unsupported})
             return
-        expected = expected_maps[case.vector]
-        if manifest:
-            failures.extend(compare_manifest(case.vector, expected, result.data))
-        else:
+        expected_count += 1
+        if profile is not None:
+            profiles.add(profile.relative_to(suite_dir).as_posix())
+        documents.add(case.document.relative_to(suite_dir).as_posix())
+        if result.error is not None:
+            failures.append(_failure(case.vector, None, None, None, result.error))
+            return
+        if mode == "labels":
+            if not isinstance(result.data, dict):
+                failures.append(
+                    _failure(case.vector, None, None, None, "runner output is not a JSON object")
+                )
+                return
             failures.extend(compare_labels(case.vector, expected, result.data))
+        elif mode == "manifest":
+            if not isinstance(result.data, dict):
+                failures.append(
+                    _failure(case.vector, None, None, None, "runner output is not a JSON object")
+                )
+                return
+            failures.extend(compare_manifest(case.vector, expected, result.data))
+        elif mode == "anchors":
+            manifest = result.data
+            if not isinstance(manifest, dict):
+                failures.append(
+                    _failure(case.vector, None, None, None, "manifest output is not a JSON object")
+                )
+                return
+            derived = {
+                element_id: entry.get("anchor")
+                for element_id, entry in manifest.items()
+                if isinstance(entry, dict) and entry.get("anchor") is not None
+            }
+            failures.extend(compare_anchors(case.vector, expected, derived))
+        elif mode == "document-lint":
+            failures.extend(compare_document_lint(case.vector, expected, result.data))
+        elif mode == "label-report":
+            failures.extend(compare_label_report(case.vector, expected, result.data))
 
-    for case in cases:
-        check(case, manifest=False)
-    for manifest_case in manifests:
-        check(manifest_case, manifest=True)
+    for case in cases.labels:
+        check(case, "labels")
+    for case in cases.manifests:
+        check(case, "manifest")
+    for case in cases.anchors:
+        check(case, "anchors")
+    for case in cases.document_lint:
+        check(case, "document-lint")
+    for case in cases.label_reports:
+        check(case, "label-report")
 
     version = runtime_version or adapter.version() or "unknown"
     result: dict = {

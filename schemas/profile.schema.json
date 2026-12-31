@@ -150,6 +150,10 @@
           "description": "Labeller#parent_separator: the separator written between the parent's hierarchical path and this labeller's own value, overriding the parent's hierarchical_separator. An asset labeller declares \"-\" for \"1-1\" under a clause whose subclauses stay \"1.1\".",
           "type": "string"
         },
+        "anchor": {
+          "description": "The optional anchor template (kaleidl/kaleidl-rs#136): a single inline pattern rendered with the label-template bindings (`%n`, `%pn`, `%h`, `%parent`, `%self`, `%target*`, `{key}`) into the element's document-unique anchor. Collisions take `-2`, `-3`, ... in document order; an empty render assigns no anchor; a labeller without `anchor` assigns none. The empty string is a valid pattern (it renders empty).",
+          "type": "string"
+        },
         "definition": { "$ref": "#/$defs/nonEmptyString" }
       }
     },
