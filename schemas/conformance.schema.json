@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Conformance kit result — kaleidl-conformance/1",
-  "description": "The machine-readable result of `tools/conformance.py` (kaleidl/kaleidl-testsuite#122): one runtime checked against every expected labels map and every expected label manifest of the vector suite. `conformant` is true exactly when `failures` is empty; each failure names the vector (the expected file's path under the suite root), the element id where one applies, the field that differs (the label form, the manifest field, `order` for a manifest out of document order, or null for an element-level difference), and the expected and actual values. No timestamp: the same run produces the same document. The optional `skipped` list names vectors the runtime's runner cannot load (documented limitations, e.g. the wasm runner's profile-text API for LML modules); skipped vectors are not counted in `checked`.",
+  "description": "The machine-readable result of `tools/conformance.py` (kaleidl/kaleidl-testsuite#122, #123): one runtime checked against every expected labels map, every expected label manifest, every expected anchors map, the document-lint findings and the label report of the vector suite. `conformant` is true exactly when `failures` is empty; each failure names the vector (the expected file's path under the suite root), the element id where one applies, the field that differs (the label form, the manifest field, `order` for a manifest out of document order, `anchor`, a document-lint finding field, a label-report error field, or null for an element-level difference), and the expected and actual values. No timestamp: the same run produces the same document. The optional `skipped` list names vectors the runtime's runner cannot load (documented limitations, e.g. the wasm runner's profile-text API for LML modules, or a runtime whose engine predates the anchors / document lint / label_report features and exits 3 for the mode); skipped vectors are not counted in `checked`.",
   "type": "object",
   "required": ["schema", "suite_version", "runtime", "conformant", "checked", "failures"],
   "additionalProperties": false,
@@ -30,7 +30,7 @@
       "type": "boolean"
     },
     "checked": {
-      "description": "What the run compared: the distinct profile files, the distinct document files, and the expected artifacts (expected labels maps plus expected label manifests) checked.",
+      "description": "What the run compared: the distinct profile files, the distinct document files, and the expected artifacts (expected labels maps, expected label manifests, expected anchors maps, expected document-lint findings and expected label reports) checked.",
       "type": "object",
       "required": ["profiles", "documents", "expected"],
       "additionalProperties": false,
@@ -41,7 +41,7 @@
       }
     },
     "failures": {
-      "description": "One entry per difference: a label-form mismatch, a manifest field mismatch, a missing or unexpected element, a manifest out of document order, or a runner that failed on a vector (element and field null, actual the runner's error). Empty when conformant.",
+      "description": "One entry per difference: a label-form mismatch, a manifest field or anchors-map mismatch, an anchor difference, a document-lint finding or label-report difference (field by field, order included), a missing or unexpected element or record, a manifest out of document order, or a runner that failed on a vector (element and field null, actual the runner's error). Empty when conformant.",
       "type": "array",
       "items": { "$ref": "#/$defs/failure" }
     },
@@ -79,7 +79,7 @@
           "type": ["string", "null"]
         },
         "field": {
-          "description": "The differing field: `assignment` or `reference` in a labels map; the manifest members (`assignment`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`) or `order` in a manifest; null for a missing or unexpected element.",
+          "description": "The differing field: `assignment` or `reference` in a labels map; the manifest members (`assignment`, `reference`, `hierarchical`, `sequence_value`, `position`, `labeller_id`, `anchor`) or `order` in a manifest; `anchor` in an anchors map; `code`, `severity`, `element` or `message` in a document-lint finding; `element`, `code` or `message` in a label-report error, or `labels`/`anchors`/`errors` for a report member; null for a missing or unexpected element or record.",
           "type": ["string", "null"]
         },
         "expected": {

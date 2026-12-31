@@ -40,7 +40,9 @@ are in every port (the native Ruby runtime's typed hierarchy shipped in
 pure-Ruby reference (the label manifest, the compiled-profile cache, the
 incremental relabel, the wasm `Session`) are listed under "Beyond the
 reference" below. The command lines are listed under "Command line"
-below.
+below. The anchors, document lint and error-tolerant labeling surfaces
+(kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123) are audited in
+their own section below.
 
 ## The reference surface (kaleidl, lib/)
 
@@ -60,6 +62,9 @@ below.
 | Renderer | `Runtime::Renderer.render(pattern, bindings)` — `%n` `%pn` `%h` `%parent` `%self` and the cross-reference placeholders `%target` (the target's reference form), `%target_assignment`, `%target_h` (its hierarchical path) and `%target_parent` (the target carrier's global label), resolved from the completed label map after the whole walk + `{key}` Fluent catalog (rhoella semantics: refs, selectors, CLDR plural categories via `_locale`); `Runtime::Defaults::LABEL_VOCABULARY` (English default vocabulary) | `lib/kaleidl/runtime/renderer.rb`, `lib/kaleidl/runtime/engine.rb` (`resolve_targets`), `lib/kaleidl/runtime/defaults.rb` |
 | Errors | `Error` (common base), `ParseError`, `ResolutionError`, `SequenceExhaustedError` | `lib/kaleidl/errors.rb` |
 | Profile lint | `Kaleidl.lint(profile)` / `Profile#lint` — the five checks, most severe first; `Kaleidl.lint_diagnostics(profile)` / `Kaleidl.diagnostic_for_finding(finding)` return `Precono::Diagnostic` values (an `unreachable_instance` finding carries a safe-deletion `Precono` fix) — see "Profile lint" below | `lib/kaleidl/lint.rb`, `lib/kaleidl.rb` (`lint`, `lint_diagnostics`, `diagnostic_for_finding`), `lib/kaleidl/profile.rb` (`lint`) |
+| Anchors | `Labeller` optional `anchor` property (LML/YAML, `to_lml`, compiled), `Label#anchor`, `Runtime::Result#anchors_by_element_id` (keyed like `labels_by_element_id`), manifest `anchor` — see "Anchors, document lint and error-tolerant labeling" below | `lib/kaleidl/runtime/result.rb`, `lib/kaleidl/label.rb`, `lib/kaleidl/runtime/engine.rb` |
+| Document lint | `Kaleidl.lint_document(tree)` → `Kaleidl::DocumentFinding` values; `Kaleidl.document_lint_diagnostics(findings)` / `Kaleidl.diagnostic_for_document_finding(finding)` | `lib/kaleidl.rb`, `lib/kaleidl/document_lint.rb` |
+| Error-tolerant labeling | `Runtime::Engine#label_report(root)` → `Kaleidl::Runtime::LabelReport` (`result`, `errors`, `labels_by_element_id`, `anchors_by_element_id`); `Kaleidl::Runtime::LabelError` (`element`, `code`, `message`) + `Kaleidl.diagnostic_for_label_error` | `lib/kaleidl/runtime/engine.rb`, `lib/kaleidl/runtime/label_report.rb` |
 | Diagnostics (Precono) | `Kaleidl.precono_profile` / `Kaleidl.precono_channels` (the `kaleidl` profile fragment, schema 0.3.0, nine `KALEIDL_*` codes, the `kaleidl.instance` / `kaleidl.path` extensions and the `kaleidl.profile` channel); `Kaleidl.diagnostic_for(error)` / `Kaleidl::Error#diagnostic`; per-Ractor `Kaleidl.channel_logger`, `Kaleidl.channel_handler=` / `Kaleidl.channel_handler`, `Kaleidl.log`; SARIF through `Precono.to_sarif` — see "Diagnostics (Precono)" below | `lib/kaleidl/precono.rb`, `lib/kaleidl.rb`, `lib/kaleidl/errors.rb` (`Error#diagnostic`) |
 
 ## kaleidl-py — `python/kaleidl/__init__.py` (single module)
@@ -211,6 +216,32 @@ an `unreachable_instance` diagnostic carries a Precono safe-deletion fix
 | kaleidl-py | `lint(profile)` / `Profile.lint()` (pure Python on both backends), `Finding`, `diagnostic_for_finding` / `Finding.diagnostic`, `lint_diagnostics`, `diagnostics_sarif` / `lint_sarif`; `kaleidl lint [--format text\|json\|sarif]` (`--json`, `--sarif`). |
 | kaleidl (pure) | `Kaleidl.lint(profile)` / `Profile#lint` (Array of `{code, severity, instance, message}` Hashes), `Kaleidl.lint_diagnostics(profile)` / `Kaleidl.diagnostic_for_finding(finding)` (`Precono::Diagnostic` values), SARIF through `Precono.to_sarif(Kaleidl.lint_diagnostics(profile))`; no CLI. |
 
+## Anchors, document lint and error-tolerant labeling (kaleidl/kaleidl-rs#136)
+
+The three engine features at the conformance core (kaleidl/kaleidl-rs#136;
+vectors and the runner modes: kaleidl/kaleidl-testsuite#123) are carried
+by every runtime in the wave. The contract for all three is in
+[`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md) ("Anchors", "Document
+lint", "Error-tolerant labeling").
+
+| Feature | kaleidl-rs | kaleidl-py | kaleidl-ts | kaleidl-ruby (native) | kaleidl (pure) |
+| --- | --- | --- | --- | --- | --- |
+| **Anchors**: labeller `anchor` property, `Label.anchor`, `anchors_by_element_id`, manifest `anchor` (`null` when absent), relabel recomputes | `Labeller` `anchor` property; `Label.anchor`; `Result::anchors_by_element_id() -> &HashMap<String, String>`; `Label::manifest()` / `Result::manifest()` `"anchor"`; `relabel` recomputes; `kaleidl diff` compares anchors | `Label.anchor`; `Result.anchors_by_element_id()`; `Label.manifest()` `"anchor"`; `relabel` recomputes; CLI `diff` | `Label.anchor`; `Result#anchorsByElementId()`; `labelManifest(label)` `anchor`; `Engine#relabel` recomputes; CLI `diff` | `Kaleidl::Label#anchor`; `Engine#anchors_by_element_id` (and `Session#anchors_by_element_id`); manifest CLI `--format manifest` `anchor`; `Engine#relabel` recomputes; CLI `diff` | `Kaleidl::Label#anchor`; `Runtime::Result#anchors_by_element_id`; manifest mapping `anchor`; `Engine#relabel` recomputes; no CLI |
+| **Document lint**: profile-free `lint_document` → findings (`code`, `severity`, `element`, `message`) in pre-order, fixed per-element order, Precono mapping (`KALEIDL_MISSING_ELEMENT_ID`, `KALEIDL_DUPLICATE_ELEMENT_ID`, `KALEIDL_SELF_TARGET`, `KALEIDL_DANGLING_TARGET`; `kaleidl.element` extension), SARIF | `lint_document(&Element) -> Vec<DocumentFinding>`; `DocumentFinding { code, severity, element, message }` + `to_json()`; `document_lint_diagnostics(&[DocumentFinding])`; `diagnostics_sarif`; CLI `kaleidl lint-document [--format text\|json\|sarif]` | `lint_document(tree) -> list[DocumentFinding]`; `DocumentFinding.to_dict()`; `diagnostic_for_document_finding` / `document_lint_diagnostics`; `diagnostics_sarif`; CLI `kaleidl lint-document [--format text\|json\|sarif]` | `lintDocument(element) -> DocumentFinding[]`; `diagnosticForDocumentFinding` / `documentLintDiagnostics`; `diagnosticsSarif`; CLI `kaleidl lint-document [--format text\|json\|sarif]` | `Kaleidl.lint_document(tree)` → `Kaleidl::DocumentFinding` values; `Kaleidl.document_lint_diagnostics(findings)` / `Diagnostics.document_lint_diagnostics`; SARIF through `Precono.to_sarif`; CLI `kaleidl lint-document [--format text\|json\|sarif]` | `Kaleidl.lint_document(tree)` → `Kaleidl::DocumentFinding` values; `Kaleidl.document_lint_diagnostics(findings)` / `Kaleidl.diagnostic_for_document_finding(finding)`; SARIF through `Precono.to_sarif`; no CLI |
+| **Error-tolerant labeling**: `label_report` returning `{ result, errors }` (errors in document order, failing elements omitted, clean run equals `label`) and the `LabelError` Precono mapping | `Engine::label_report(&Element) -> LabelReport`; `LabelReport { result, errors }`; `LabelError { element, code, message }` + `to_json()` / `diagnostic()`; CLI: none (library API) | `Engine.label_report(tree) -> LabelReport`; `LabelReport(result, errors)`; `LabelError` (`element`, `code`, `message`) + `to_dict()` / `diagnostic()`; `diagnostic_for_label_error`; CLI: none | `Engine#labelReport(tree) -> LabelReport` (`{ result, errors }`); `LabelError` (`element`, `code`, `message`); `labelErrorDiagnostic` / `labelErrorDiagnostics`; CLI: none | `Kaleidl::Engine#label_report(tree) -> Kaleidl::LabelReport` (`result`, `errors`, `labels_by_element_id`, `anchors_by_element_id`, `diagnostics`); `Kaleidl::LabelError`; `Kaleidl.label_error_diagnostic` / `Kaleidl.label_error_diagnostics`; `Kaleidl::Native::Engine.label_report(profile, tree, labels)`; CLI: none | `Runtime::Engine#label_report(root) -> Kaleidl::Runtime::LabelReport` (`result`, `errors`, `labels_by_element_id`, `anchors_by_element_id`); `LabelError` (`element`, `code`, `message`) + `diagnostic`; `Kaleidl.diagnostic_for_label_error`; no CLI |
+
+All five runtimes carry the optional labeller `anchor` property through
+their LML/YAML loaders, `to_lml` and compiled-profile forms (the
+`check_realization` contract treats it like any other property), and
+the four new Precono codes plus the `kaleidl.element` extension
+(string, public, on `Diagnostic`) in their `kaleidl` profile fragments.
+
+The testsuite's `anchors-tree`, `document-lint-tree` and
+`label-report-tree` vectors pin the three features; the conformance kit
+checks them for the reference `rs` and records them under `skipped` for
+a built-in runtime whose engine does not emit them yet (kaleidl/
+kaleidl-testsuite#123).
+
 ## Diagnostics (Precono) (kaleidl/kaleidl#114)
 
 The diagnostic contract follows Precono (Precono P4; schema 0.3.0 since
@@ -250,10 +281,10 @@ line over its public API:
 
 | Runtime | Entry point | Subcommands |
 | --- | --- | --- |
-| kaleidl-rs | unified `kaleidl` bin (`src/bin/kaleidl.rs`, kaleidl/kaleidl-rs#130) | `label` (json/text/manifest, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json), `manifest`, `relabel`, `version`, `help`; the standalone `lint` bin adds `--sarif` / `--format sarif` |
-| kaleidl-ts | `kaleidl` npm bin (`dist/cli.js`, `src/cli.ts` → `src/cli-core.ts`, kaleidl/kaleidl-ts#109) | `label`, `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `version`, `help` |
-| kaleidl-py | console script `kaleidl` (`kaleidl.cli:main`) and `python -m kaleidl` (kaleidl/kaleidl-py#104) | `label`, `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `version`, `help` |
-| kaleidl-ruby (native) | `exe/kaleidl` (`Kaleidl::CLI`) | `label` (json/text/manifest, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json, `--sarif`), `version`, `help` |
+| kaleidl-rs | unified `kaleidl` bin (`src/bin/kaleidl.rs`, kaleidl/kaleidl-rs#130) | `label` (json/text/manifest, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json), `manifest`, `relabel`, `diff` (text/json), `lint-document` (text/json/sarif), `version`, `help`; the standalone `lint` bin adds `--sarif` / `--format sarif` |
+| kaleidl-ts | `kaleidl` npm bin (`dist/cli.js`, `src/cli.ts` → `src/cli-core.ts`, kaleidl/kaleidl-ts#109) | `label`, `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `version`, `help` |
+| kaleidl-py | console script `kaleidl` (`kaleidl.cli:main`) and `python -m kaleidl` (kaleidl/kaleidl-py#104) | `label`, `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json/sarif, `--json`, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `version`, `help` |
+| kaleidl-ruby (native) | `exe/kaleidl` (`Kaleidl::CLI`) | `label` (json/text/manifest, `--catalog`, `--compiled`), `verify`, `compile`, `to-lml`, `validate`, `lint` (text/json, `--sarif`), `diff` (text/json), `lint-document` (text/json/sarif), `version`, `help` |
 | kaleidl (pure) | none | — (library only; the gemspec ships no executable) |
 
 The manifest is available through `label --format manifest` on each of

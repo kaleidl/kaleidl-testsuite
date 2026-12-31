@@ -48,6 +48,36 @@ outputs:
   `tools/build_conventions_json.py`, checked in CI) carries each
   convention's full LML and YAML source for the `kaleidl init` CLIs and
   the website.
+- **Engine features — anchors, document lint, error-tolerant labeling**
+  (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#123):
+  - `vectors/profiles/anchors_label_style.{lml,yaml}` declares labeller
+    `anchor` templates — a hierarchical anchor (`clause-%h`), a
+    per-clause resetting note sequence whose second clause re-renders
+    the same base anchors and takes collision suffixes (`note-1-2`,
+    `note-2-2`), an empty anchor pattern (`""`, no anchor and no error),
+    a labeller without `anchor`, and a target-derived anchor
+    (`ref-%target_h`). `vectors/documents/anchors-tree.json` pins them in
+    `vectors/expected/anchors-tree-labels.json`,
+    `anchors-tree-manifest.json` and `anchors-tree-anchors.json`
+    (`{ "<id>": "<anchor>" }`, derived from the manifest's non-null
+    `anchor` members).
+  - `vectors/documents/document-lint-tree.json` +
+    `vectors/expected/document-lint.json`: the `lint_document` findings
+    array over a tree exercising all four rules (missing/duplicate id,
+    self and dangling target) with the exact codes, severities,
+    elements, messages and per-element order.
+  - `vectors/documents/label-report-tree.json` +
+    `vectors/expected/label-report.json`: the `label_report` result
+    (`labels`, `anchors`, ordered `errors`) on a tree with a template
+    `%target` on an element with no target, a dangling target, a
+    resolving forward reference and elements that label successfully.
+  - Schemas `anchors.schema.json`, `document-lint.schema.json` and
+    `label-report.schema.json` (and the optional `anchor` labeller
+    property in `profile.schema.json`); the conformance kit and
+    `tools/contract_matrix.py` check all of them for the reference
+    core, and the kit records them under `skipped` for runtimes that
+    predate #136. See "Anchors", "Document lint" and "Error-tolerant
+    labeling" in [RUNTIME-CONTRACT.md](RUNTIME-CONTRACT.md).
 - `vectors/documents/golden-tree.json` — the MN 112 worked golden
   document: an element tree with `type`, `id`, optional `context`
   (label-context name) and `children`.
@@ -116,9 +146,12 @@ over the whole vector tree:
 | Schema | The format it pins |
 | --- | --- |
 | [`schemas/profile.schema.json`](schemas/profile.schema.json) | the `mn112/1` profile, YAML realization — `schema` + `instances`, each instance exactly `{ name, type, properties }`; the `type` and numbering `format` enums mirror `data/builtins.json` (`profile_instance_types`, `formats`), with per-type property constraints for `LabelStyle`, `LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence` and `CharacterSequence` |
-| [`schemas/document.schema.json`](schemas/document.schema.json) | the content-tree document — `{ name, description, root, labels? }`, an element being `{ type, id, context?, number?, definition?, children? }`; also carries the host i18n vocabulary definition (`documents/labels-*.json`) |
+| [`schemas/document.schema.json`](schemas/document.schema.json) | the content-tree document — `{ name, description, root, labels? }`, an element being `{ type, id, context?, number?, definition?, children? }`; also carries the host i18n vocabulary definition (`documents/labels-*.json`) and the relaxed `lintDocument` definition for the document-lint tree (`document-lint-tree.json`: ids optional, empty or repeated) |
 | [`schemas/expected.schema.json`](schemas/expected.schema.json) | the expected labels map — `{ "<element-id>": { assignment, reference } }`: the two label forms, and no others |
 | [`schemas/manifest.schema.json`](schemas/manifest.schema.json) | the label manifest — `{ "<element-id>": { assignment, reference, hierarchical, sequence_value, position, labeller_id, anchor? } }`: the full record, the nilable members null when absent, `anchor` optional (a runtime that predates anchors omits it); the gate also checks every manifest against its expected labels map (same ids, same two forms) |
+| [`schemas/anchors.schema.json`](schemas/anchors.schema.json) | the expected anchors map — `{ "<element-id>": "<anchor>" }`: the rendered non-empty anchors in document order (the manifest's non-null `anchor` projection) |
+| [`schemas/document-lint.schema.json`](schemas/document-lint.schema.json) | the expected document-lint findings — an array of `{ code, severity, element, message }` with the four rule codes, the two severities, the element id or null, and the exact message; order is significant |
+| [`schemas/label-report.schema.json`](schemas/label-report.schema.json) | the expected label report — `{ labels, anchors, errors }`: the rendered labels (two forms), their anchors, and the ordered `{ element, code, message }` errors |
 
 The constraints are derived from the vector corpus, so every existing
 profile, document and expected map validates: required keys and value
@@ -341,6 +374,27 @@ key by element id with `assignment` and `reference` forms.
   of each convention are documented in
   [docs/conventions.md](docs/conventions.md); `data/conventions.json` is
   their catalogue.
+- `anchors-tree` (`anchors_label_style`) — the **anchors** set
+  (kaleidl/kaleidl-rs#136): two clauses (`clause-1`, `clause-2`), notes
+  whose sequence resets per clause so the second clause's base anchors
+  collide and take the suffixes `note-1-2` / `note-2-2`, an example
+  with an empty anchor pattern (no anchor, no error), an anchor-less
+  subclause, and a forward reference anchored from its target's
+  hierarchical path (`ref-2`). The expected anchors map is the manifest's
+  non-null `anchor` projection; `anchors-tree-manifest.json` pins the
+  entries.
+- `document-lint-tree` — the **document-lint** set
+  (kaleidl/kaleidl-rs#136): a tree with missing and duplicate ids, a
+  self target, dangling targets (with and without an element id), a
+  forward target that resolves and a clean element, pinning the
+  `lint_document` rule order and exact messages in
+  `vectors/expected/document-lint.json`.
+- `label-report-tree` (`anchors_label_style`) — the **error-tolerant
+  labeling** set (kaleidl/kaleidl-rs#136): a `%target` template on an
+  element with no target, a dangling target, a resolving forward
+  reference, a note and two clauses; `vectors/expected/label-report.json`
+  pins the labels and anchors of the elements that rendered and the
+  ordered errors for the two that failed.
 
 ## Tools
 
@@ -367,16 +421,24 @@ Python tooling (standard library only):
 
 - `tools/contract_matrix.py --core <kaleidl-rs checkout>` — the
   contract in one run: the profile lint, the LML/YAML realization
-  equivalence, the labeller coverage, the 27 vector runs (20 golden +
-  7 convention), the label manifest and the ISA parity; `--json` writes
-  the published status (`kaleidl-conformance/1`).
+  equivalence, the labeller coverage, the 28 vector runs (20 golden +
+  anchors + 7 convention), the label manifests, the anchors map derived
+  from the manifest, the document-lint findings from the core CLI, the
+  label report through `tools/core_probe.py`, and the ISA parity;
+  `--json` writes the published status (`kaleidl-conformance/1`).
+- `tools/core_probe.py` — compiles `tools/core_probe.rs` against the
+  core checkout (offline, reusing the core's `target/` and `Cargo.lock`)
+  to emit the `label_report` JSON the core exposes as a library API
+  only; driven by `contract_matrix.py` and the conformance kit's `rs`
+  adapter.
 - `tools/build_conventions_json.py` — regenerates the convention
   catalogue `data/conventions.json` from `vectors/profiles/`;
   `--check` is the CI up-to-date gate.
 
 `tools/validate_schemas.rb` covers every profile, tree and expected map
-under `vectors/` (including `documents/conventions/` and
-`expected/conventions/`).
+under `vectors/` (including `documents/conventions/`,
+`expected/conventions/`, the anchors maps, document-lint findings and
+label reports).
 
 ## Cross-runtime benchmark
 

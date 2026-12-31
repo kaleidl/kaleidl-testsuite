@@ -1,0 +1,56 @@
+# Runner interface
+
+The scripts in this directory are the per-runtime runners that
+`tools/fuzz.sh`, `tools/parity.sh`, `tools/bench.sh` and
+`tools/conformance.py` drive. Every runner is invoked from its runtime
+checkout (the directory named by the environment variable) and prints
+JSON to stdout, exiting 0 on success.
+
+## Modes
+
+    <runner> [--manifest] <profile> <document> [catalog]
+    <runner> --relabel <profile> <document> [catalog]
+    <runner> --lint-document <document>
+    <runner> --label-report <profile> <document> [catalog]
+
+| Mode | Arguments | Output |
+| --- | --- | --- |
+| labels (default) | `<profile> <document> [catalog]` | `{ "<id>": { "assignment": ..., "reference": ... } }` — the labels map of the elements that were labeled, in document order |
+| `--manifest` | `<profile> <document> [catalog]` | `{ "<id>": { "assignment", "reference", "hierarchical", "sequence_value", "position", "labeller_id", "anchor"? } }` in document order — the label manifest the core's `manifest` bin prints; `anchor` is optional (absent compares equal to null, kaleidl/kaleidl-rs#136) |
+| `--relabel` | `<profile> <document> [catalog]` | the labels map of the fuzzer's deterministic edit after an incremental `relabel` (`tools/fuzz.sh --relabel`; not a conformance-kit mode) |
+| `--lint-document` | `<document>` | the document-lint findings array `[ { "code", "severity", "element", "message" } ]` in depth-first pre-order, per element in the fixed rule order — no profile is loaded (kaleidl/kaleidl-rs#136) |
+| `--label-report` | `<profile> <document> [catalog]` | `{ "labels": { "<id>": { "assignment", "reference" } }, "anchors": { "<id>": "<anchor>" }, "errors": [ { "element": null\|"<id>", "code": "KALEIDL_*", "message": "..." } ] }` — the error-tolerant `label_report` result (kaleidl/kaleidl-rs#136) |
+
+`<profile>` is the LML realization of the profile (the SSOT; for an LML
+module, the importing file), `<document>` a content-tree document
+(`{ "root": { "type", "id", ... } }`), and `<catalog>` the optional host
+label vocabulary JSON.
+
+### Anchors
+
+The anchors map (`vectors/expected/*-anchors.json`) has no runner mode
+of its own: the conformance kit derives it from the `--manifest`
+output's non-null `anchor` members. A runtime that reproduces the
+manifest reproduces the anchors map.
+
+### Unsupported modes
+
+A runner that does not implement a mode exits **3** with a short reason
+on stderr (one line). `tools/conformance.py` records that vector under
+`skipped` with the reason instead of failing the run. Any other nonzero
+exit is a runner failure.
+
+The bundled runners for the ports (`runner_gem.rb`, `runner_ruby.rb`,
+`runner_py.py`, `runner_ts.mts`, `runner_wasm.mjs`) implement the
+labels, `--manifest` and `--relabel` modes; the port engines predate
+kaleidl/kaleidl-rs#136, so the kit skips the engine-feature vectors for
+them before invoking the runner (recorded under `skipped`). Each runner
+gains the `--lint-document` and `--label-report` modes when its runtime
+exposes `lint_document` and `label_report`; the reference `rs` adapter
+lives in `tools/conformance.py` (core bins, the `kaleidl` CLI
+`lint-document`, and the `tools/core_probe.py` probe for
+`label_report`).
+
+The new modes and their vectors are specified in
+[`../../RUNTIME-CONTRACT.md`](../../RUNTIME-CONTRACT.md) and
+[`../../docs/conformance-kit.md`](../../docs/conformance-kit.md).

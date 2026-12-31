@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  KALEIDL_RS_REF: "8f0c630abdf71776da322d80bf34443bdf23917b"
+  KALEIDL_RS_REF: "581c994de0f25fdbf2311ffb8c9407603db039c2"
 
 jobs:
   selftest:

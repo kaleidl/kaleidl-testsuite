@@ -8,8 +8,13 @@ the live conformance status) and writes the result as JSON:
 * the LML/YAML realization equivalence over every profile pair;
 * the labeller coverage over every vector profile (no unused labeller);
 * the twenty golden vector runs, the seven convention vector runs
-  (kaleidl/kaleidl-testsuite#121), the ISA-spelling parity and the label
-  manifest — the regenerated maps must equal `vectors/expected/`.
+  (kaleidl/kaleidl-testsuite#121) and the anchors vector run, the ISA
+  spelling parity and the label manifests — the regenerated maps must
+  equal `vectors/expected/`;
+* the anchors map derived from the core's manifest (kaleidl/kaleidl-rs#136),
+  the document-lint findings from the core CLI's `lint-document`, and
+  the label report from the core's `label_report` API (through
+  `tools/core_probe.py`) — each compared against its expected file.
 
     python3 tools/contract_matrix.py --core <kaleidl-rs checkout> \
         [--json <out.json>]
@@ -33,6 +38,11 @@ from pathlib import Path
 
 SUITE = Path(__file__).resolve().parent.parent
 VECTORS = SUITE / "vectors"
+TOOLS = Path(__file__).resolve().parent
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+import core_probe  # noqa: E402  (the label-report probe against the core)
 
 # The golden vector sets: (profile.lml, document, expected map, catalog).
 GOLDEN = [
@@ -82,10 +92,41 @@ CONVENTIONS = [
      "conventions/markdown-docs-labels.json"),
 ]
 
+# Anchors (kaleidl/kaleidl-rs#136): (profile, document, expected labels
+# map, expected manifest, expected anchors map). The anchors map is the
+# non-null `anchor` projection of the core's manifest output — derived
+# from the manifest, not emitted by a bin of its own.
+ANCHORS = [
+    ("anchors_label_style.lml", "anchors-tree.json", "anchors-tree-labels.json",
+     "anchors-tree-manifest.json", "anchors-tree-anchors.json"),
+]
+
+# Every expected label manifest: (profile, document, expected manifest).
+MANIFESTS = [
+    ("iso_iec_label_style.lml", "golden-tree.json", "golden-tree-manifest.json"),
+    ("anchors_label_style.lml", "anchors-tree.json", "anchors-tree-manifest.json"),
+]
+
+# Document lint (kaleidl/kaleidl-rs#136): (document, expected findings).
+DOCUMENT_LINT = [
+    ("document-lint-tree.json", "document-lint.json"),
+]
+
+# Error-tolerant labeling (kaleidl/kaleidl-rs#136): (profile, document,
+# expected report).
+LABEL_REPORT = [
+    ("anchors_label_style.lml", "label-report-tree.json", "label-report.json"),
+]
+
 # The vector runs the matrix re-proves: the golden sets plus the
-# convention library.
-VECTOR_RUNS = GOLDEN + [(profile, document, expected, None)
-                        for profile, document, expected in CONVENTIONS]
+# convention library and the anchors vector's labels map.
+VECTOR_RUNS = (
+    GOLDEN
+    + [(profile, document, expected, None)
+       for profile, document, expected in CONVENTIONS]
+    + [(profile, document, expected, None)
+       for profile, document, expected, _manifest, _anchors in ANCHORS]
+)
 
 # The members of a label manifest entry (kaleidl/kaleidl-rs#85, #136).
 # `anchor` is optional: the reference core emits it (null when the
@@ -293,32 +334,123 @@ def main() -> int:
     report["coverage"] = coverage
     print(f"coverage: {coverage['profiles']} profiles, {coverage['status']}")
 
-    # The label manifest of the golden tree: the element order and every
-    # manifest member, compared field by field (see manifest_matches —
-    # an absent optional `anchor` equals null).
-    result = run([
-        str(bins / "manifest"),
-        str(VECTORS / "profiles" / "iso_iec_label_style.lml"),
-        str(VECTORS / "documents" / "golden-tree.json"),
-    ])
-    want = json.loads(
-        (VECTORS / "expected" / "golden-tree-manifest.json").read_text(encoding="utf-8")
-    )
+    # The label manifests: the element order and every manifest member,
+    # compared field by field (see manifest_matches — an absent optional
+    # `anchor` equals null). The golden manifest carries null anchors;
+    # the anchors manifest carries the rendered anchors.
     manifest_status = "identical"
-    if result.returncode != 0:
-        manifest_status = "differs"
-    else:
+    for profile, document, expected in MANIFESTS:
+        result = run([
+            str(bins / "manifest"),
+            str(VECTORS / "profiles" / profile),
+            str(VECTORS / "documents" / document),
+        ])
+        want = json.loads(
+            (VECTORS / "expected" / expected).read_text(encoding="utf-8")
+        )
+        if result.returncode != 0:
+            manifest_status = "differs"
+            failures.append(f"manifest {expected}: {result.stderr.strip()[:200]}")
+            continue
         try:
             actual = json.loads(result.stdout)
         except json.JSONDecodeError:
             manifest_status = "differs"
-        else:
-            if not isinstance(actual, dict) or not manifest_matches(want, actual):
-                manifest_status = "differs"
-    if manifest_status != "identical":
-        failures.append("manifest: differs")
+            failures.append(f"manifest {expected}: output is not JSON")
+            continue
+        if not isinstance(actual, dict) or not manifest_matches(want, actual):
+            manifest_status = "differs"
+            failures.append(f"manifest {expected}: differs")
     report["manifest"] = {"status": manifest_status}
     print(f"manifest: {manifest_status}")
+
+    # The anchors maps (kaleidl/kaleidl-rs#136): the non-null `anchor`
+    # members of the core manifest, in document order, equal the
+    # expected map.
+    anchors_status = "identical"
+    for profile, document, _labels, _manifest, expected in ANCHORS:
+        result = run([
+            str(bins / "manifest"),
+            str(VECTORS / "profiles" / profile),
+            str(VECTORS / "documents" / document),
+        ])
+        want = json.loads(
+            (VECTORS / "expected" / expected).read_text(encoding="utf-8")
+        )
+        if result.returncode != 0:
+            anchors_status = "differs"
+            failures.append(f"anchors {expected}: {result.stderr.strip()[:200]}")
+            continue
+        try:
+            manifest = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            anchors_status = "differs"
+            failures.append(f"anchors {expected}: manifest output is not JSON")
+            continue
+        derived = {
+            element_id: entry.get("anchor")
+            for element_id, entry in manifest.items()
+            if isinstance(entry, dict) and entry.get("anchor") is not None
+        }
+        if list(derived.items()) != list(want.items()):
+            anchors_status = "differs"
+            failures.append(f"anchors {expected}: differs from the manifest's anchors")
+    report["anchors"] = {"status": anchors_status}
+    print(f"anchors: {anchors_status}")
+
+    # The document-lint findings (kaleidl/kaleidl-rs#136): the core
+    # CLI's `lint-document --format json` output equals the expected
+    # findings array, order included.
+    lint_document_status = "identical"
+    for document, expected in DOCUMENT_LINT:
+        result = run([
+            str(bins / "kaleidl"),
+            "lint-document",
+            "--format",
+            "json",
+            str(VECTORS / "documents" / document),
+        ])
+        want = json.loads(
+            (VECTORS / "expected" / expected).read_text(encoding="utf-8")
+        )
+        if result.returncode != 0:
+            lint_document_status = "differs"
+            failures.append(f"document lint {expected}: {result.stderr.strip()[:200]}")
+            continue
+        try:
+            actual = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            lint_document_status = "differs"
+            failures.append(f"document lint {expected}: output is not JSON")
+            continue
+        if actual != want:
+            lint_document_status = "differs"
+            failures.append(f"document lint {expected}: differs")
+    report["document_lint"] = {"status": lint_document_status}
+    print(f"document lint: {lint_document_status}")
+
+    # The label report (kaleidl/kaleidl-rs#136): the core's
+    # `label_report` API through the probe equals the expected report.
+    label_report_status = "identical"
+    for profile, document, expected in LABEL_REPORT:
+        want = json.loads(
+            (VECTORS / "expected" / expected).read_text(encoding="utf-8")
+        )
+        try:
+            actual = core_probe.label_report(
+                core,
+                VECTORS / "profiles" / profile,
+                VECTORS / "documents" / document,
+            )
+        except core_probe.ProbeError as exc:
+            label_report_status = "differs"
+            failures.append(f"label report {expected}: {exc}")
+            continue
+        if actual != want:
+            label_report_status = "differs"
+            failures.append(f"label report {expected}: differs")
+    report["label_report"] = {"status": label_report_status}
+    print(f"label report: {label_report_status}")
 
     # The ISA-spelling profile: the golden tree labels identical.
     with tempfile.TemporaryDirectory() as scratch:

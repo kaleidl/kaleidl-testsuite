@@ -58,13 +58,27 @@ FR_CATALOG = {"clause": "Article"}
 
 FAKE_RUNNER = '''#!/usr/bin/env python3
 """A known-good runner for the synthetic suite: labels every element with
-its id, adding the catalog's `clause` term to the reference form."""
+its id, adding the catalog's `clause` term to the reference form; gives
+every element an `anchor-<id>` anchor; reports one document-lint finding
+and a clean label report."""
 import json
 import sys
 
 args = sys.argv[1:]
+if "--lint-document" in args:
+    document = args[args.index("--lint-document") + 1]
+    with open(document, encoding="utf-8") as handle:
+        json.load(handle)
+    print(json.dumps([{
+        "code": "missing_element_id",
+        "severity": "warning",
+        "element": None,
+        "message": "Element of type 'clause' has no id.",
+    }]))
+    sys.exit(0)
+label_report = "--label-report" in args
 manifest = "--manifest" in args
-args = [arg for arg in args if arg != "--manifest"]
+args = [arg for arg in args if arg not in ("--manifest", "--label-report")]
 profile, tree_path = args[0], args[1]
 catalog = args[2] if len(args) > 2 else None
 with open(tree_path, encoding="utf-8") as handle:
@@ -90,13 +104,23 @@ def walk(node):
             "sequence_value": element_id,
             "position": position,
             "labeller_id": "fake_labeller",
+            "anchor": f"anchor-{element_id}",
         }
     for child in node.get("children") or []:
         walk(child)
 
 
 walk(document["root"])
-if manifest:
+if label_report:
+    print(json.dumps({
+        "labels": {
+            key: {"assignment": value["assignment"], "reference": value["reference"]}
+            for key, value in out.items()
+        },
+        "anchors": {key: value["anchor"] for key, value in out.items()},
+        "errors": [],
+    }))
+elif manifest:
     print(json.dumps(out))
 else:
     print(json.dumps({
@@ -138,6 +162,7 @@ def fake_manifest(tree: dict, catalog: dict | None = None) -> dict:
                 "sequence_value": element_id,
                 "position": position,
                 "labeller_id": "fake_labeller",
+                "anchor": f"anchor-{element_id}",
             }
         for child in node.get("children") or []:
             walk(child)
@@ -146,14 +171,47 @@ def fake_manifest(tree: dict, catalog: dict | None = None) -> dict:
     return out
 
 
+def fake_anchors(tree: dict) -> dict:
+    anchors: dict = {}
+
+    def walk(node: dict) -> None:
+        element_id = node.get("id")
+        if element_id:
+            anchors[element_id] = f"anchor-{element_id}"
+        for child in node.get("children") or []:
+            walk(child)
+
+    walk(tree)
+    return anchors
+
+
+FAKE_LINT_FINDINGS = [
+    {
+        "code": "missing_element_id",
+        "severity": "warning",
+        "element": None,
+        "message": "Element of type 'clause' has no id.",
+    }
+]
+
+
+def fake_label_report(tree: dict) -> dict:
+    return {
+        "labels": fake_labels(tree),
+        "anchors": fake_anchors(tree),
+        "errors": [],
+    }
+
+
 def write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def build_mini_suite(root: Path) -> Path:
-    """A two-vector synthetic suite: a flat vector (labels, -fr, manifest)
-    and a conventions-style nested vector (heuristic discovery only)."""
+    """A two-vector synthetic suite: a flat vector (labels, -fr, manifest,
+    anchors, label report) and a conventions-style nested vector
+    (heuristic discovery only), plus a document-lint findings vector."""
     vectors = root / "vectors"
     (vectors / "profiles").mkdir(parents=True)
     (vectors / "documents" / "conventions").mkdir(parents=True)
@@ -169,11 +227,19 @@ def build_mini_suite(root: Path) -> Path:
     write_json(vectors / "documents" / "foo-tree.json", FOO_DOCUMENT)
     write_json(vectors / "documents" / "conventions" / "bar-tree.json", BAR_DOCUMENT)
     write_json(vectors / "documents" / "labels-fr.json", FR_CATALOG)
+    write_json(
+        vectors / "documents" / "foo-lint-tree.json",
+        {"name": "foo-lint-tree", "root": {"type": "clause", "id": "a"}},
+    )
+    write_json(vectors / "documents" / "foo-report-tree.json", FOO_DOCUMENT)
     write_json(vectors / "expected" / "foo-tree-labels.json", fake_labels(FOO_TREE))
     write_json(
         vectors / "expected" / "foo-tree-labels-fr.json", fake_labels(FOO_TREE, FR_CATALOG)
     )
     write_json(vectors / "expected" / "foo-tree-manifest.json", fake_manifest(FOO_TREE))
+    write_json(vectors / "expected" / "foo-tree-anchors.json", fake_anchors(FOO_TREE))
+    write_json(vectors / "expected" / "foo-lint.json", FAKE_LINT_FINDINGS)
+    write_json(vectors / "expected" / "foo-report.json", fake_label_report(FOO_TREE))
     write_json(
         vectors / "expected" / "conventions" / "bar-labels.json", fake_labels(BAR_TREE)
     )
@@ -306,7 +372,7 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertEqual(result["runtime"], {"name": "fake", "version": "unknown"})
         self.assertTrue(result["conformant"])
         self.assertEqual(
-            result["checked"], {"profiles": 2, "documents": 2, "expected": 4}
+            result["checked"], {"profiles": 2, "documents": 4, "expected": 7}
         )
         self.assertEqual(result["failures"], [])
         self.assertNotIn("skipped", result)
@@ -509,7 +575,7 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertIn("cannot resolve", proc.stderr)
 
     def test_real_suite_discovery(self) -> None:
-        cases, manifests = conformance.discover_cases(SUITE)
+        cases = conformance.discover_cases(SUITE)
         expected_root = SUITE / "vectors" / "expected"
         expected_labels = sorted(
             path.relative_to(expected_root).as_posix()
@@ -519,24 +585,59 @@ class ConformanceKitTests(unittest.TestCase):
             path.relative_to(expected_root).as_posix()
             for path in expected_root.rglob("*-manifest.json")
         )
+        expected_anchors = sorted(
+            path.relative_to(expected_root).as_posix()
+            for path in expected_root.rglob("*-anchors.json")
+        )
+        expected_lint = sorted(
+            path.relative_to(expected_root).as_posix()
+            for path in expected_root.rglob("*-lint.json")
+        )
+        expected_reports = sorted(
+            path.relative_to(expected_root).as_posix()
+            for path in expected_root.rglob("*-report.json")
+        )
         self.assertEqual(
             sorted(
                 Path(case.vector).relative_to("vectors/expected").as_posix()
-                for case in cases
+                for case in cases.labels
             ),
             expected_labels,
         )
         self.assertEqual(
             sorted(
                 Path(case.vector).relative_to("vectors/expected").as_posix()
-                for case in manifests
+                for case in cases.manifests
             ),
             expected_manifests,
         )
-        for case in [*cases, *manifests]:
-            self.assertTrue(case.profile.is_file(), case.vector)
+        self.assertEqual(
+            sorted(
+                Path(case.vector).relative_to("vectors/expected").as_posix()
+                for case in cases.anchors
+            ),
+            expected_anchors,
+        )
+        self.assertEqual(
+            sorted(
+                Path(case.vector).relative_to("vectors/expected").as_posix()
+                for case in cases.document_lint
+            ),
+            expected_lint,
+        )
+        self.assertEqual(
+            sorted(
+                Path(case.vector).relative_to("vectors/expected").as_posix()
+                for case in cases.label_reports
+            ),
+            expected_reports,
+        )
+        for case in cases.all():
             self.assertTrue(case.document.is_file(), case.vector)
             self.assertTrue(case.expected.is_file(), case.vector)
+            profile = getattr(case, "profile", None)
+            if profile is not None:
+                self.assertTrue(profile.is_file(), case.vector)
 
     def test_real_suite_with_rs_core(self) -> None:
         rs_dir = resolve_rs_dir()
@@ -561,9 +662,14 @@ class ConformanceKitTests(unittest.TestCase):
         result = json.loads(proc.stdout)
         self.assertTrue(result["conformant"])
         self.assertEqual(result["failures"], [])
+        self.assertNotIn("skipped", result)
         expected_root = SUITE / "vectors" / "expected"
-        expected_artifacts = len(list(expected_root.rglob("*-labels*.json"))) + len(
-            list(expected_root.rglob("*-manifest.json"))
+        expected_artifacts = (
+            len(list(expected_root.rglob("*-labels*.json")))
+            + len(list(expected_root.rglob("*-manifest.json")))
+            + len(list(expected_root.rglob("*-anchors.json")))
+            + len(list(expected_root.rglob("*-lint.json")))
+            + len(list(expected_root.rglob("*-report.json")))
         )
         self.assertEqual(result["checked"]["expected"], expected_artifacts)
         self.assertEqual(result["runtime"]["name"], "rs")
@@ -572,6 +678,139 @@ class ConformanceKitTests(unittest.TestCase):
         svg = badge_out.read_text(encoding="utf-8")
         ElementTree.fromstring(svg)
         self.assertIn("#4c1", svg)
+
+    def test_runner_exit_3_records_skipped_vectors(self) -> None:
+        """A runner that does not implement --lint-document / --label-report
+        exits 3 with the reason: the kit records the vectors as skipped and
+        still checks the manifest/anchors/labels it does support."""
+        suite = self.tmp / "partial"
+        shutil.copytree(self.suite, suite)
+        runner = suite / "fake_runner.py"
+        source = runner.read_text(encoding="utf-8")
+        hook = (
+            'if "--lint-document" in args:\n'
+            '    sys.stderr.write("the lint mode is not implemented\\n")\n'
+            "    sys.exit(3)\n"
+            'if "--label-report" in args:\n'
+            '    sys.stderr.write("the report mode is not implemented\\n")\n'
+            "    sys.exit(3)\n"
+        )
+        runner.write_text(source.replace("args = sys.argv[1:]\n", "args = sys.argv[1:]\n" + hook, 1), encoding="utf-8")
+        command = f"{shlex.quote(sys.executable)} {shlex.quote(str(runner))}"
+        proc = run_kit([
+            "--runtime",
+            "fake",
+            "--runner-command",
+            command,
+            "--suite-dir",
+            str(suite),
+        ])
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertTrue(result["conformant"])
+        self.assertEqual(result["checked"]["expected"], 5)
+        skipped = {item["vector"]: item["reason"] for item in result["skipped"]}
+        self.assertEqual(
+            sorted(skipped),
+            ["vectors/expected/foo-lint.json", "vectors/expected/foo-report.json"],
+        )
+        self.assertIn("not implemented", skipped["vectors/expected/foo-lint.json"])
+        validate_schema(result, self.schema)
+
+    def test_anchors_document_lint_and_label_report_comparisons(self) -> None:
+        anchors_expected = {"a": "anchor-a"}
+        self.assertEqual(conformance.compare_anchors("v", anchors_expected, {"a": "anchor-a"}), [])
+        self.assertEqual(
+            conformance.compare_anchors("v", anchors_expected, {"a": "other", "b": "x"}),
+            [
+                {
+                    "vector": "v",
+                    "element": "a",
+                    "field": "anchor",
+                    "expected": "anchor-a",
+                    "actual": "other",
+                },
+                {
+                    "vector": "v",
+                    "element": "b",
+                    "field": "anchor",
+                    "expected": None,
+                    "actual": "x",
+                },
+            ],
+        )
+        finding = {
+            "code": "self_target",
+            "severity": "error",
+            "element": "loop",
+            "message": "Element 'loop' targets itself.",
+        }
+        self.assertEqual(conformance.compare_document_lint("v", [finding], [finding]), [])
+        mismatched = dict(finding, message="WRONG")
+        self.assertEqual(
+            conformance.compare_document_lint("v", [finding], [mismatched]),
+            [
+                {
+                    "vector": "v",
+                    "element": "loop",
+                    "field": "message",
+                    "expected": "Element 'loop' targets itself.",
+                    "actual": "WRONG",
+                }
+            ],
+        )
+        report = {
+            "labels": {"a": {"assignment": "1", "reference": "Clause 1"}},
+            "anchors": {"a": "anchor-a"},
+            "errors": [{"element": "r", "code": "KALEIDL_RESOLUTION_ERROR", "message": "m"}],
+        }
+        self.assertEqual(conformance.compare_label_report("v", report, report), [])
+        broken = {
+            "labels": {"a": {"assignment": "2", "reference": "Clause 1"}},
+            "anchors": {},
+            "errors": [],
+        }
+        failures = conformance.compare_label_report("v", report, broken)
+        self.assertIn(
+            {
+                "vector": "v",
+                "element": "a",
+                "field": "assignment",
+                "expected": "1",
+                "actual": "2",
+            },
+            failures,
+        )
+        self.assertIn(
+            {"vector": "v", "element": "a", "field": "anchor", "expected": "anchor-a", "actual": None},
+            failures,
+        )
+        self.assertIn(
+            {"vector": "v", "element": None, "field": None,
+             "expected": report["errors"][0], "actual": None},
+            failures,
+        )
+
+    def test_port_adapters_skip_engine_feature_vectors(self) -> None:
+        """The built-in port adapters (pre-#136) skip the anchors / lint /
+        report vectors with the recorded reason; an unaffected manifest
+        still passes the feature gate."""
+        reason = conformance.ENGINE_FEATURES_PENDING
+        unsupported = conformance._without_engine_features(reason)
+        synthetic_case = conformance.AnchorsCase(
+            vector="v",
+            profile=SUITE / "vectors/profiles/anchors_label_style.lml",
+            document=SUITE / "vectors/documents/anchors-tree.json",
+            catalog=None,
+            expected=SUITE / "vectors/expected/anchors-tree-anchors.json",
+        )
+        self.assertEqual(unsupported(synthetic_case, "anchors", {}), reason)
+        self.assertEqual(unsupported(synthetic_case, "document-lint", []), reason)
+        self.assertEqual(unsupported(synthetic_case, "label-report", {}), reason)
+        self.assertEqual(
+            unsupported(synthetic_case, "manifest", {"a": {"anchor": "clause-1"}}), reason
+        )
+        self.assertIsNone(unsupported(synthetic_case, "manifest", {"a": {"anchor": None}}))
 
 
 def resolve_rs_dir() -> Path | None:

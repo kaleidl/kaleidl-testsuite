@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "8f0c630abdf71776da322d80bf34443bdf23917b"
+  KALEIDL_RS_REF: "581c994de0f25fdbf2311ffb8c9407603db039c2"
 
 on:
   push:
@@ -76,11 +76,12 @@ jobs:
         run: cargo build --release --bins
       # The contract in one place (kaleidl/kaleidl-testsuite#96): the
       # profile lint, the realization equivalence, the labeller coverage,
-      # the golden and convention vector runs, the ISA-spelling parity
-      # and the label manifest — tools/contract_matrix.py runs the bins
-      # and records each result, so the same run that proves the contract
-      # publishes its status.
-      - name: The contract matrix — lint, realizations, coverage, vectors, manifest, ISA parity
+      # the golden, convention and anchors vector runs, the label
+      # manifests, the anchors map, the document-lint findings, the
+      # label report, the ISA-spelling parity — tools/contract_matrix.py
+      # runs the bins and records each result, so the same run that
+      # proves the contract publishes its status.
+      - name: The contract matrix — lint, realizations, coverage, vectors, manifests, anchors, document lint, label report, ISA parity
         env:
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: |

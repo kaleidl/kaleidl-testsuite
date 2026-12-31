@@ -2,10 +2,11 @@
 
 `tools/conformance.py` checks a runtime against the whole vector suite
 in one command, prints a machine-readable result, and can write the
-deterministic SVG badge (kaleidl/kaleidl-testsuite#122). It answers one
-question — does this implementation reproduce every expected labels map
-and every expected label manifest of this snapshot exactly? — and
-nothing else.
+deterministic SVG badge (kaleidl/kaleidl-testsuite#122, #123). It
+answers one question — does this implementation reproduce every expected
+labels map, every expected label manifest, every expected anchors map,
+the document-lint findings and the label report of this snapshot
+exactly? — and nothing else.
 
 ## What conformance means
 
@@ -19,6 +20,18 @@ Conformance is **exact parity on every vector**:
   `position`, `labeller_id`, and the optional `anchor` — a runtime that
   predates anchors omits it, which compares equal to null) in document
   order;
+- every expected anchors map (`*-anchors.json`, kaleidl/kaleidl-rs#136):
+  the elements assigned a non-empty anchor, `{ "<id>": "<anchor>" }` in
+  document order — derived from the runtime's `--manifest` output's
+  non-null `anchor` members (the anchors map has no runner mode of its
+  own);
+- the expected document-lint findings (`vector-document-lint`-style
+  `*-lint.json`, kaleidl/kaleidl-rs#136): the findings array in order,
+  `code` / `severity` / `element` / `message`, from the runner's
+  `--lint-document` mode (no profile);
+- the expected label report (`*-report.json`, kaleidl/kaleidl-rs#136):
+  `labels`, `anchors` and the ordered `errors`, from the runner's
+  `--label-report` mode;
 - the profile is handed over as its **LML realization** (`*.lml`) — the
   single source of truth ([`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md))
   — with the host label catalog (`labels-fr.json`,
@@ -41,9 +54,25 @@ by its path and name — `<dir>/<name>-tree.json` (or `<name>.json`) as
 the document, `profiles/<name>_label_style.lml` (or
 `profiles/<dir>/<name>_label_style.lml`, hyphens as underscores) as the
 profile, and `documents/<name-without--tree>-labels.json` or
-`documents/labels-<lang>.json` as the catalog. A vector whose profile
-and document cannot be resolved is a suite error (exit 2), never
-silently skipped.
+`documents/labels-<lang>.json` as the catalog. The anchors / document
+lint / label report vectors (kaleidl/kaleidl-rs#136) come from the
+matrix's `ANCHORS`, `DOCUMENT_LINT` and `LABEL_REPORT` tables
+(`anchors-tree-anchors.json`, `document-lint.json`, `label-report.json`),
+with a path-and-name fallback for other suites (the anchors map resolves
+through its sibling labels map; the document-lint and label-report
+documents are `<expected-stem>-tree.json`; a label report's profile is
+the `<base>_label_style.lml`). A vector whose profile and document
+cannot be resolved is a suite error (exit 2), never silently skipped.
+
+The **engine-feature vectors** are skipped, with the reason recorded in
+`skipped`, for a built-in runtime whose engine predates
+kaleidl/kaleidl-rs#136: its manifest carries no `anchor` (so the
+anchors-tree manifest — expected anchors non-null — and the anchors map
+are skipped) and it exposes neither document lint nor `label_report`
+(so the document-lint findings and label report are skipped). The
+reference `rs` checks all of them. A custom runner can declare a mode
+unsupported at run time by exiting 3 with the reason on stderr; the kit
+then records that vector under `skipped` rather than as a failure.
 
 ## Quick start
 
@@ -77,7 +106,7 @@ or the environment variable.
 
 | `--runtime` | Implementation | Checkout (default / env) | Runner |
 | --- | --- | --- | --- |
-| `rs` | Rust core, conformance reference (kaleidl-rs) | `../kaleidl-rs` / `KALEIDL_RS_DIR` | `target/release/gen_vectors` and `target/release/manifest` bins |
+| `rs` | Rust core, conformance reference (kaleidl-rs) | `../kaleidl-rs` / `KALEIDL_RS_DIR` | `target/release/gen_vectors` and `manifest` bins; the `kaleidl` CLI for `lint-document`; the `tools/core_probe.py` probe (compiled against the core) for `label_report` |
 | `py` | Python port (kaleidl-py) | `../kaleidl-py` / `KALEIDL_PY_DIR` | `tools/runners/runner_py.py` (the `.venv` python when it imports `kaleidl`, else `python3`) |
 | `ts` | TypeScript port (kaleidl-ts) | `../kaleidl-ts` / `KALEIDL_TS_DIR` | `tools/runners/runner_ts.mts` (Node >= 22 via `tsx`) |
 | `ruby` | Native Ruby runtime (kaleidl-ruby) | `../kaleidl-ruby` / `KALEIDL_RUBY_DIR` | `tools/runners/runner_ruby.rb` (needs the compiled extension in the checkout) |
@@ -97,7 +126,13 @@ the kaleidl-rs checkout); the wasm package is built with
 plus `wasm-bindgen --target web --out-dir wasm/pkg` (its `wasm/README.md`).
 The Ruby extension is built with `bundle exec rake compile` in
 kaleidl-ruby, and the Python package is installed into the checkout's
-`.venv`. The kit never builds anything.
+`.venv`. The kit never builds a runtime or a binding. The one build it
+does perform is the tiny `rs` label-report probe (`tools/core_probe.rs`,
+compiled on first use with `cargo build --offline --release` into the
+core checkout's `target/` — reusing the core's built artifacts and
+`Cargo.lock`) because the reference core at the pinned revision exposes
+`label_report` as a library API only, with no `label-report` bin or CLI
+subcommand.
 
 The CLDR plural data the `cldr-plurals-tree` vector reads through
 `RHOELLA_CLDR_DATA` is discovered from a sibling `rhoella-cldr` checkout
@@ -116,18 +151,32 @@ An independent implementer supplies a runner command with the same
 interface the bundled runners implement:
 
     <runner> [--manifest] <profile> <document> [catalog]
+    <runner> --lint-document <document>
+    <runner> --label-report <profile> <document> [catalog]
 
-- `--manifest` selects the label manifest; without it, the labels map;
+- `--manifest` selects the label manifest; without a mode flag, the
+  labels map;
+- `--lint-document` selects the document-lint findings (no profile:
+  `<document>` is the only argument; the runner prints the findings
+  JSON array in order);
+- `--label-report` selects the error-tolerant label report (prints
+  `{ "labels": {...}, "anchors": {...}, "errors": [...] }`);
+- the anchors map (`*-anchors.json`) has no mode of its own: the kit
+  derives it from the `--manifest` output's non-null `anchor` members;
 - `<profile>` is the `.lml` realization (for a module profile, the
   importing file); `<document>` the content-tree JSON; `<catalog>` the
   host label vocabulary JSON when the vector run takes one;
-- the runner prints one JSON object to stdout and exits 0: the labels
-  map `{ "<id>": { "assignment": ..., "reference": ... } }` or, with
+- the runner prints one JSON object (or, for `--lint-document`, array)
+  to stdout and exits 0: the labels map
+  `{ "<id>": { "assignment": ..., "reference": ... } }`; with
   `--manifest`, the ordered manifest `{ "<id>": { "assignment",
   "reference", "hierarchical", "sequence_value", "position",
   "labeller_id", "anchor"? } }` (see
   [`RUNTIME-CONTRACT.md`](../RUNTIME-CONTRACT.md)); `anchor` is optional
   in the record — absent compares equal to null;
+- a runner that does not implement a mode exits **3** with the reason on
+  stderr; the kit records that vector under `skipped` (with the
+  reason) instead of failing;
 - the working directory is `--runner-dir` (default: the current
   directory).
 
@@ -181,7 +230,9 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
 - `conformant` — true exactly when `failures` is empty.
 - `checked` — what was compared: distinct profile files (`profiles`),
   distinct document files (`documents`), and expected artifacts checked
-  (`expected` — expected labels maps plus expected label manifests).
+  (`expected` — expected labels maps, expected label manifests, expected
+  anchors maps, expected document-lint findings and expected label
+  reports).
   Vectors reported under `skipped` are not counted.
 - `failures` — one entry per difference:
 
@@ -204,7 +255,11 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
     labels map; the manifest members, or `order` when a manifest's key
     order differs from document order (`element` is the first element
     whose relative position differs; `expected` and `actual` are its
-    0-based positions among the manifest's entries).
+    0-based positions among the manifest's entries); `anchor` in an
+    anchors map; `code`, `severity`, `element` or `message` in a
+    document-lint finding; `element`, `code` or `message` in a label
+    report error, or `labels` / `anchors` / `errors` for a report
+    member; null for a missing or unexpected element or record.
   - `expected` / `actual` — the values; for a runner failure `expected`
     is null and `actual` the runner's error text (its last stderr lines).
 - `skipped` — optional; present only when a vector could not be loaded
@@ -240,7 +295,12 @@ against a synthetic suite and a fake runner: conformant against the
 known-good runner, non-conformant with the exact failure entries against
 a deliberately broken expected map and a reordered manifest, the
 missing- and unknown-runtime exit codes, the schema fixture, and the
-badge (well-formed, deterministic, the color switch, escaping). When the
+badge (well-formed, deterministic, the color switch, escaping). It also
+covers the kaleidl/kaleidl-rs#136 vectors — the anchors map derived
+from the manifest, the document-lint findings, the label report, a
+runner exiting 3 for an unsupported mode (recorded under `skipped`) and
+the comparison failures of each — and the pre-#136 skip gate of the
+built-in port adapters. When the
 kaleidl-rs release bins are available (`KALEIDL_RS_DIR` or the sibling
 checkout) it also runs the real vector suite through the reference core.
 
@@ -270,6 +330,15 @@ above.
   runner; a runner must load LML, including LML modules. The LML-module
   vector is skipped for the `wasm` runner (profile text has no
   filesystem) and reported under `skipped`.
+- **Engine-feature vectors on pre-#136 runtimes.** The built-in `py`,
+  `ts`, `ruby`, `pure` and `wasm` adapters skip the anchors-tree
+  manifest (expected anchors non-null), the anchors map, the
+  document-lint findings and the label report with a recorded reason
+  until their engines expose kaleidl/kaleidl-rs#136; the `testsuite`
+  removes the skip as each runtime's runner learns the modes. The
+  reference `rs` checks all of them. A runtime's `--lint-document` and
+  `--label-report` modes (or exit 3 for unsupported) are documented in
+  [`tools/runners/README.md`](../tools/runners/README.md).
 - **No CLDR data, no `cldr-plurals-tree`.** That vector's plural
   selectors read `RHOELLA_CLDR_DATA`; without the package the runtime
   fails the vector and the kit reports it like any other failure.
