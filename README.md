@@ -835,7 +835,7 @@ asserts full parity at the pinned tag.
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
 this snapshot is `v0.1.14`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`4219582`): it builds on the v0.1.13
+reference kaleidl/kaleidl-rs (`00d4fe6`): it builds on the v0.1.13
 snapshot — the Metanorma flavor profile corpus (36 real flavor LADL
 label-style profiles from the Metanorma flavor gems, metanorma-taste
 and the metanorma/ladl-profiles staging repository, each with a probe
