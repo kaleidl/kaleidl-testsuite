@@ -35,6 +35,18 @@ name: fuzz
 # labellers. The nightly sweep runs 36 cases, so every real flavor profile
 # is fuzzed with a fresh tree every night.
 #
+# The error-tolerant label report (kaleidl/kaleidl-rs#136) is a sixth
+# pass (`--label-report`): every runner's `--label-report` output is
+# compared across the rows over the generated profile + a faulted tree
+# (tools/fuzz_faults.py faults) and over a %target case
+# (tools/fuzz_faults.py report) whose profile uses %target placeholders
+# and anchors, so labels, anchors and errors are all non-empty.
+#
+# The document lint (kaleidl/kaleidl-rs#136) is a seventh pass
+# (`--lint-document`): every runner lints the faulted tree and the
+# findings arrays — codes, severities, element ids, messages and order —
+# must be identical across the rows.
+#
 # Nightly, and on dispatch with the generator's switches. Each runtime
 # is checked out at its default branch — the fuzzer tests what the
 # fleet ships next, not a pinned snapshot (the snapshot is the vectors).
@@ -82,6 +94,14 @@ on:
         description: "Flavor-corpus seeds 1..N (--flavors --cases; default 36 sweeps every flavor)"
         type: string
         default: "36"
+      lint_document:
+        description: "also diff the document-lint findings over faulted trees (--lint-document)"
+        type: boolean
+        default: true
+      label_report:
+        description: "also diff the error-tolerant label report (--label-report)"
+        type: boolean
+        default: true
   schedule:
     - cron: "23 4 * * *"
 
@@ -305,6 +325,40 @@ jobs:
             args+=(--cases "${IN_FLAVOR_CASES:-36}")
           fi
           tools/fuzz.sh "${args[@]}" \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      # The same seeds, the document lint over faulted trees
+      # (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#142): the
+      # deterministic faults of tools/fuzz_faults.py make every lint
+      # rule's finding non-empty, and the findings arrays must be
+      # identical across the rows.
+      - name: Run the differential fuzzer (document lint)
+        if: "${{ inputs.lint_document != false }}"
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2046
+          tools/fuzz.sh $(cat /tmp/fuzz-args) --lint-document \
+            runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
+            runtimes/kaleidl-ts runtimes/kaleidl-ruby
+
+      # The same seeds, the error-tolerant label report
+      # (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#142): the
+      # faulted report and the %target report (labels, anchors and
+      # errors non-empty) diffed across the rows, the core through the
+      # core probe binary.
+      - name: Run the differential fuzzer (label report)
+        if: "${{ inputs.label_report != false }}"
+        env:
+          RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
+          KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2046
+          tools/fuzz.sh $(cat /tmp/fuzz-args) --label-report \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 

@@ -552,7 +552,8 @@ package (`tools/runners/runner_wasm.mjs`): it needs the built
 
     tools/fuzz.sh [--cases N] [--seed N] [--explicit-numbers] \
       [--amended-sequences] [--catalog-messages] [--manifest] \
-      [--relabel] [--modules] [--flavors] \
+      [--relabel] [--modules] [--flavors] [--lint-document] \
+      [--label-report] \
       ../kaleidl ../kaleidl-py ../kaleidl-rs ../kaleidl-ts ../kaleidl-ruby
 
 `--manifest` diffs the label manifests (kaleidl/kaleidl-rs#85) instead
@@ -616,10 +617,70 @@ A flavor divergence is saved under `fuzz-failures/<seed>/` with
 `--relabel`; `--amended-sequences`, `--catalog-messages` and
 `--modules` need the synthetic generator.
 
+`--lint-document` diffs the document lint (kaleidl/kaleidl-rs#136) over
+faulted generated trees (kaleidl/kaleidl-testsuite#142).
+`tools/fuzz_faults.py faults` applies deterministic document faults to
+the case's `tree.json`, writing `faulted-tree.json`: two elements share
+a non-empty id (`duplicate_element_id`), elements carry no `id` key and
+an empty id (`missing_element_id`), an element targets itself
+(`self_target`), an element targets an id no element carries
+(`dangling_target`), and an element targets an existing id (a valid
+target, which must report nothing). The injection is a pure function of
+the tree and the seed — every finding rule fires on every seed, and the
+smallest generated trees carry combined findings (a duplicate id that
+also targets itself; a missing-id element with a dangling target). Every
+runtime's runner lints the faulted tree (`--lint-document <document>`, no
+profile; the core through its `kaleidl lint-document --format json` CLI,
+the wasm row through `lint_document_json`), and the findings arrays —
+codes, severities, element ids, messages and their order — must be
+identical across all rows:
+
+    tools/fuzz.sh --lint-document --cases 3 <the five checkouts>
+    python3 tools/fuzz_faults.py faults /tmp/case/tree.json \
+      /tmp/case/faulted-tree.json --seed 7
+
+`--label-report` diffs the error-tolerant labeling report
+(kaleidl/kaleidl-rs#136, kaleidl/kaleidl-testsuite#142) through every
+runner's `--label-report` mode over two reports: the generated profile
+over the faulted tree, and the `%target` report.
+`tools/fuzz_faults.py report` writes the latter's case: `profile-target.yaml`
+is the generated profile with an anchor (`<type>-%n`) on every labeller
+plus a `reference` labeller (`%target` / `see %target`, anchor
+`ref-%target_h`) and a `target` labeller (`%n` / `Target %n`, anchor
+`target-%n`) in `DocumentContext`, and `tree-target.json` is the
+un-faulted generated tree with a target element, a forward reference
+that resolves, a reference with no target and one naming an unknown
+target id appended to the root — so the report's `labels`, `anchors`
+and `errors` are all non-empty (the fuzzer checks that invariant, and
+the lint one, on the first row's output of every seed). Both reports are
+compared as parsed JSON with keys sorted (the labels and anchors maps by
+element id, the errors array in document/plan order), the core's report
+through the `tools/core_probe.py` probe binary:
+
+    tools/fuzz.sh --label-report --cases 3 <the five checkouts>
+    python3 tools/fuzz_faults.py report /tmp/case --seed 7
+
+Both passes combine with the generator variant flags
+(`--explicit-numbers`, `--amended-sequences`, `--catalog-messages`) and
+reject `--flavors` (they need the synthetic generator), `--manifest`,
+`--relabel` and `--modules` (they compare their own output), and each
+other. A runner that answers exit 3 — the runner interface's
+unsupported-mode signal, e.g. a `kaleidl-wasm` package built before
+kaleidl/kaleidl-rs#148 — is reported once (`wasm SKIP  <mode>
+unsupported: ...`) and skipped for the rest of the pass, like a missing
+toolchain, and the report's `runtimes` omits it. A divergence is saved
+under `fuzz-failures/<seed>/` with the faulted tree, the `%target` case,
+every runtime's raw outputs and the diffs; `--report` adds
+`modes.lint_document` and `modes.label_report` to the
+`kaleidl-fuzz-status/1` JSON.
+
 A missing toolchain is SKIP with the reason and never affects the
 verdict — the discovery posture of `tools/parity.sh`. The native Ruby
 runtime needs an ALREADY compiled extension: the fuzzer builds the
-core's bins (`cargo build --release --bins`) and never a gem's.
+core's bins (`cargo build --release --bins`) and never a gem's. The rs
+row of `--label-report` builds the core probe once
+(`tools/core_probe.py`, kaleidl/kaleidl-rs#136 has no label-report bin),
+and of `--lint-document` needs the core's `kaleidl` CLI.
 
 In CI, `.github/workflows/fuzz.yml` runs the fuzzer nightly and on
 dispatch (the generator's switches are the dispatch inputs) against the
@@ -627,7 +688,10 @@ default branches of the five runtime repositories, checked out side by
 side with every toolchain installed — so no row is SKIP there. The
 nightly run includes the flavor-corpus pass (`--flavors --cases 36`,
 dispatch inputs `flavors` and `flavor_cases`) over all 36 flavor
-profiles. A failing run uploads `fuzz-failures/` as an artifact and
+profiles, and the document-lint and label-report passes (`--lint-document`
+and `--label-report`, dispatch inputs `lint_document` and
+`label_report`) over the same seeds and generator flags. A failing run
+uploads `fuzz-failures/` as an artifact and
 names the seed and the differing pair; reproduce it from that seed as
 below.
 
@@ -648,9 +712,19 @@ flavor id is in `fuzz-failures/<seed>/flavor.txt`):
     tools/fuzz.sh --flavors --seed <seed> <the five checkouts>
 
 Pass the flags of the failed run again (`--explicit-numbers`,
-`--amended-sequences`, `--catalog-messages`). A divergence
-is a contract finding, not a fuzzer bug: minimize it by hand, then pin
-it as a vector set — never weaken the generator to hide one.
+`--amended-sequences`, `--catalog-messages`). A lint or label-report
+failure (`--lint-document`, `--label-report`) also has the helper step
+of its pass — the faulted tree, and for `--label-report` the `%target`
+case — in the `DIVERGENCE.txt` reproduce block:
+
+    python3 tools/fuzz_faults.py faults /tmp/case/tree.json \
+      /tmp/case/faulted-tree.json --seed <seed>
+    python3 tools/fuzz_faults.py report /tmp/case --seed <seed>
+    tools/fuzz.sh --label-report --seed <seed> <the five checkouts>
+
+A divergence is a contract finding, not a fuzzer bug: minimize it by
+hand, then pin it as a vector set — never weaken the generator to hide
+one.
 
 `--explicit-numbers` puts an explicit `number` on roughly one clause in
 seven. Every runtime — the pure-Ruby reference included — uses the
