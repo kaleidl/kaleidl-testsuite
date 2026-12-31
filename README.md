@@ -638,14 +638,18 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.10`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`8f0c630`): it adds the LML module set
-(`vectors/profiles/modules/child.lml` importing `base.lml` with a
-whole-instance `override`, its flattened twin and the `modules` contract
-check), the collection cross-reference set (`collection-tree` and its
-`%target` placeholders, the `collection` contract check), the label
-manifest and its schema, the relabel and module fuzz passes, the
-real-standards corpus and the published conformance status. The
+this snapshot is `v0.1.11`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`581c994`): it adds the convention profile
+library (seven representative profiles with vectors and the
+`data/conventions.json` catalogue: IETF RFC, IEEE-SA, legal, patents,
+academic, book and Markdown documentation), the engine-feature vectors
+for anchors, document lint and error-tolerant labeling
+(`anchors_label_style`, `document-lint-tree`, `label-report-tree` and
+their schemas), the optional `anchor` member in the manifest contract,
+the conformance kit (`tools/conformance.py`, result schema and badge)
+with `docs/conformance-kit.md`, and the LML module set, collection
+cross-references, label manifest, real-standards corpus and fuzz passes
+of the earlier tranches. The
 full contract (layout, mn112/1 profile schema, vector formats,
 consumption rules) is specified in `RUNTIME-CONTRACT.md`. The contract
 workflow pins the conformance reference revision in `KALEIDL_RS_REF`
