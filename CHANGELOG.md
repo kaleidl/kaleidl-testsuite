@@ -3,6 +3,30 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [Unreleased]
+
+### Fixed
+
+- The nightly `fuzz` workflow now passes the full configured argument
+  list to every follow-up pass — label manifests, incremental relabel,
+  LML modules, document lint and label report — instead of only its
+  first element (kaleidl/kaleidl-testsuite#149). The workflow wrote the
+  base pass's bash array to `/tmp/fuzz-args` with `echo "$args"`, which
+  expands only `--cases`, so every follow-up pass invoked
+  `tools/fuzz.sh --cases --manifest ...`: the seed loop compared
+  `--manifest` as an integer, ran zero times and the pass printed
+  `0 identical, 0 refused by all, 0 divergent` / `overall: OK` with
+  exit 0 (only the base pass and the 36-case `--flavors` pass ran).
+  The workflow writes one argument per line with `printf '%s\n'
+  "${args[@]}"` and each follow-up step reads the file back into a bash
+  array. `tools/fuzz.sh` now rejects any `--cases` or `--seed` value
+  that is not a positive integer — including the flag-looking
+  `--cases --manifest` form and a missing value — with a usage error
+  (exit 2), fails nonzero when the seed range is empty, and refuses to
+  report `overall: OK` when no case was checked;
+  `tools/tests/test_fuzz_args.py` covers the argument validation, the
+  zero-case guard and the workflow scripts' argument round-trip.
+
 ## [0.1.13] - 2026-12-31
 
 ### Added

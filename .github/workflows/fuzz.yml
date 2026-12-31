@@ -246,7 +246,12 @@ jobs:
           if [ "${IN_EXPLICIT:-false}" = "true" ]; then args+=(--explicit-numbers); fi
           if [ "${IN_AMENDED:-false}" = "true" ]; then args+=(--amended-sequences); fi
           if [ "${IN_CATALOG:-false}" = "true" ]; then args+=(--catalog-messages); fi
-          echo "$args" > /tmp/fuzz-args
+          # One argument per line: the follow-up passes read the file
+          # back into an array and pass every element (`"${args[@]}"`).
+          # `echo "$args"` expanded only the first element (`--cases`) and
+          # left every follow-up pass with `--cases --manifest ...`, which
+          # checked zero cases and exited 0 (kaleidl/kaleidl-testsuite#149).
+          printf '%s\n' "${args[@]}" > /tmp/fuzz-args
           tools/fuzz.sh "${args[@]}" --report conformance/fuzz.json \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
@@ -267,8 +272,9 @@ jobs:
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2046
-          tools/fuzz.sh $(cat /tmp/fuzz-args) --manifest \
+          args=()
+          while IFS= read -r line; do args+=("$line"); done < /tmp/fuzz-args
+          tools/fuzz.sh "${args[@]}" --manifest \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
@@ -282,8 +288,9 @@ jobs:
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2046
-          tools/fuzz.sh $(cat /tmp/fuzz-args) --relabel --manifest \
+          args=()
+          while IFS= read -r line; do args+=("$line"); done < /tmp/fuzz-args
+          tools/fuzz.sh "${args[@]}" --relabel --manifest \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
@@ -299,8 +306,9 @@ jobs:
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2046
-          tools/fuzz.sh $(cat /tmp/fuzz-args) --modules \
+          args=()
+          while IFS= read -r line; do args+=("$line"); done < /tmp/fuzz-args
+          tools/fuzz.sh "${args[@]}" --modules \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
@@ -340,8 +348,9 @@ jobs:
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2046
-          tools/fuzz.sh $(cat /tmp/fuzz-args) --lint-document \
+          args=()
+          while IFS= read -r line; do args+=("$line"); done < /tmp/fuzz-args
+          tools/fuzz.sh "${args[@]}" --lint-document \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
@@ -357,8 +366,9 @@ jobs:
           KALEIDL_WASM_PKG: ${{ github.workspace }}/runtimes/kaleidl-rs/wasm/pkg
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2046
-          tools/fuzz.sh $(cat /tmp/fuzz-args) --label-report \
+          args=()
+          while IFS= read -r line; do args+=("$line"); done < /tmp/fuzz-args
+          tools/fuzz.sh "${args[@]}" --label-report \
             runtimes/kaleidl runtimes/kaleidl-py runtimes/kaleidl-rs \
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
 
