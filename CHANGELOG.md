@@ -21,6 +21,33 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   present, the sources byte-identical to `vectors/profiles/` and the
   provenance matching the docs/flavors.md table and each profile's
   header comment, and `--check` fails nonzero on any drift.
+- The conformance kit runs the engine-feature vectors on every port
+  runtime (kaleidl/kaleidl-testsuite#132): `runner_py.py`,
+  `runner_ts.mts`, `runner_ruby.rb` and `runner_gem.rb` implement the
+  `--lint-document` mode (`[ { code, severity, element, message } ]`,
+  no profile) and the `--label-report` mode
+  (`{ labels, anchors, errors }`) in the shapes of
+  `vectors/expected/document-lint.json` and
+  `vectors/expected/label-report.json`, and their `--manifest` mode
+  emits the `anchor` member of every labeled element (the
+  `vectors/expected/anchors-tree-manifest.json` shape); the two Ruby
+  runners share the manifest walk in `tools/runners/manifest.rb`.
+- `runner_wasm.mjs` implements `--lint-document` and `--label-report`
+  against the wasm package's `lint_document_json` and
+  `label_report_json` exports (kaleidl/kaleidl-rs#148), exiting 3 when
+  the package predates them.
+
+### Changed
+
+- `tools/conformance.py` removes the pre-#136 `ENGINE_FEATURES_PENDING`
+  skip gate from the `py`, `ts`, `ruby` and `pure` adapters: they now
+  check all 71 expected artifacts, the anchors-tree manifest and anchors
+  map, the document-lint findings and the label report included. The
+  `wasm` adapter keeps the gate on its pinned core package until the
+  core pin carries the #148 exports.
+- The conformance-kit self-tests assert the gate is wasm-only, and
+  `tools/runners/README.md`, `docs/conformance-kit.md` and
+  `RUNTIME-CONTRACT.md` document the completed runner modes.
 
 ## [0.1.12] - 2026-12-31
 

@@ -8,7 +8,9 @@
 # The manifest is the record the core's `manifest` bin prints: every
 # labeled element's full Label record keyed by element id, in document
 # order — `assignment` (the value), `reference`, `hierarchical` (the
-# ancestor-chain path), `sequence_value`, `position` and `labeller_id`.
+# ancestor-chain path), `sequence_value`, `position`, `labeller_id` and
+# `anchor` (the rendered document-unique anchor, null when the labeller
+# declares none, kaleidl/kaleidl-rs#136).
 module RunnerManifest
   module_function
 
@@ -20,6 +22,7 @@ module RunnerManifest
       "sequence_value" => label.sequence_value,
       "position" => label.position,
       "labeller_id" => label.labeller_id,
+      "anchor" => label.anchor,
     }
   end
 

@@ -64,13 +64,19 @@ documents are `<expected-stem>-tree.json`; a label report's profile is
 the `<base>_label_style.lml`). A vector whose profile and document
 cannot be resolved is a suite error (exit 2), never silently skipped.
 
-The **engine-feature vectors** are skipped, with the reason recorded in
-`skipped`, for a built-in runtime whose engine predates
-kaleidl/kaleidl-rs#136: its manifest carries no `anchor` (so the
+The five built-in runtimes `rs`, `py`, `ts`, `ruby` and `pure` check
+every engine-feature vector (kaleidl/kaleidl-rs#136): their engines
+expose anchors, document lint (`lint_document` / `lintDocument`) and
+error-tolerant labeling (`label_report` / `labelReport`), and their
+runners implement `--lint-document` and `--label-report`. The `wasm`
+adapter remains gated on the pinned core package, which predates the
+#136 wasm exports: its manifest carries no `anchor` (so the
 anchors-tree manifest — expected anchors non-null — and the anchors map
 are skipped) and it exposes neither document lint nor `label_report`
-(so the document-lint findings and label report are skipped). The
-reference `rs` checks all of them. A custom runner can declare a mode
+(so the document-lint findings and label report are skipped), each
+recorded under `skipped` with the reason until the core pin carries
+`lint_document_json` and `label_report_json`
+(kaleidl/kaleidl-rs#148). A custom runner can declare a mode
 unsupported at run time by exiting 3 with the reason on stderr; the kit
 then records that vector under `skipped` rather than as a failure.
 
@@ -299,8 +305,9 @@ badge (well-formed, deterministic, the color switch, escaping). It also
 covers the kaleidl/kaleidl-rs#136 vectors — the anchors map derived
 from the manifest, the document-lint findings, the label report, a
 runner exiting 3 for an unsupported mode (recorded under `skipped`) and
-the comparison failures of each — and the pre-#136 skip gate of the
-built-in port adapters. When the
+the comparison failures of each — and the engine-feature gate of the
+built-in adapters (the `py`, `ts`, `ruby` and `pure` adapters carry no
+skip gate; the `wasm` adapter keeps it). When the
 kaleidl-rs release bins are available (`KALEIDL_RS_DIR` or the sibling
 checkout) it also runs the real vector suite through the reference core.
 
@@ -330,14 +337,17 @@ its job.
   runner; a runner must load LML, including LML modules. The LML-module
   vector is skipped for the `wasm` runner (profile text has no
   filesystem) and reported under `skipped`.
-- **Engine-feature vectors on pre-#136 runtimes.** The built-in `py`,
-  `ts`, `ruby`, `pure` and `wasm` adapters skip the anchors-tree
-  manifest (expected anchors non-null), the anchors map, the
-  document-lint findings and the label report with a recorded reason
-  until their engines expose kaleidl/kaleidl-rs#136; the `testsuite`
-  removes the skip as each runtime's runner learns the modes. The
-  reference `rs` checks all of them. A runtime's `--lint-document` and
-  `--label-report` modes (or exit 3 for unsupported) are documented in
+- **The wasm adapter's engine-feature vectors.** The pinned kaleidl-wasm
+  package predates kaleidl/kaleidl-rs#136, so the `wasm` adapter skips
+  the anchors-tree manifest (expected anchors non-null), the anchors
+  map, the document-lint findings and the label report with a recorded
+  reason; the `rs`, `py`, `ts`, `ruby` and `pure` adapters check all of
+  them. The wasm runner already implements `--lint-document` and
+  `--label-report` against the package's `lint_document_json` and
+  `label_report_json` exports (kaleidl/kaleidl-rs#148); the skip is
+  removed when the core pin is bumped past them. A runtime's
+  `--lint-document` and `--label-report` modes (or exit 3 for
+  unsupported) are documented in
   [`tools/runners/README.md`](../tools/runners/README.md).
 - **No CLDR data, no `cldr-plurals-tree`.** That vector's plural
   selectors read `RHOELLA_CLDR_DATA`; without the package the runtime

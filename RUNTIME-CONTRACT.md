@@ -450,8 +450,8 @@ The anchors vector exercises all four behaviors on one profile:
   reproduces the manifest reproduces the anchors map.
   `tools/contract_matrix.py` derives the map from the core's manifest
   output; the conformance kit derives it from the runtime's `--manifest`
-  output (and a runtime whose manifest predates the `anchor` member
-  reports the anchors vector under `skipped`).
+  output (the wasm adapter, on the pinned package that predates the
+  `anchor` member, reports the anchors vector under `skipped`).
 - The shape is published as
   [`schemas/anchors.schema.json`](schemas/anchors.schema.json).
 
@@ -661,11 +661,16 @@ independent implementation supplies its own runner with
 `<runner> [--manifest] <profile> <document> [catalog]`,
 `<runner> --lint-document <document>`, `<runner> --label-report
 <profile> <document> [catalog]`, JSON on stdout; exit 3 declares a mode
-unsupported and records the vector under `skipped`). A built-in
-runtime whose engine predates kaleidl/kaleidl-rs#136 (no anchors,
-document lint or `label_report`) reports the anchors manifest, anchors
-map, document-lint findings and label report under `skipped` with that
-reason; the reference `rs` checks all of them. The runner interface,
+unsupported and records the vector under `skipped`). The `rs`, `py`,
+`ts`, `ruby` and `pure` runtimes check all of them — their engines
+expose anchors, document lint and `label_report`, and their runners
+implement `--lint-document` and `--label-report`. The wasm adapter's
+pinned core package predates kaleidl/kaleidl-rs#136 and reports the
+anchors manifest, anchors map, document-lint findings and label report
+under `skipped` with that reason until the core pin carries the
+`lint_document_json` and `label_report_json` exports
+(kaleidl/kaleidl-rs#148); `tools/runners/runner_wasm.mjs` already
+implements both modes against them. The runner interface,
 the result contract, the badge and the limitations (vectors are the
 contract; this page is normative) are in
 [`docs/conformance-kit.md`](docs/conformance-kit.md).

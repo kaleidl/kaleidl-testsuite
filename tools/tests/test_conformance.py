@@ -791,10 +791,11 @@ class ConformanceKitTests(unittest.TestCase):
             failures,
         )
 
-    def test_port_adapters_skip_engine_feature_vectors(self) -> None:
-        """The built-in port adapters (pre-#136) skip the anchors / lint /
-        report vectors with the recorded reason; an unaffected manifest
-        still passes the feature gate."""
+    def test_engine_feature_gate_is_wasm_only(self) -> None:
+        """The py, ts, ruby and pure engines expose kaleidl/kaleidl-rs#136
+        (anchors, document lint and label_report): their adapters carry
+        no skip gate. The wasm adapter remains gated on the pinned core
+        package, which predates those exports (kaleidl/kaleidl-rs#148)."""
         reason = conformance.ENGINE_FEATURES_PENDING
         unsupported = conformance._without_engine_features(reason)
         synthetic_case = conformance.AnchorsCase(
@@ -811,6 +812,21 @@ class ConformanceKitTests(unittest.TestCase):
             unsupported(synthetic_case, "manifest", {"a": {"anchor": "clause-1"}}), reason
         )
         self.assertIsNone(unsupported(synthetic_case, "manifest", {"a": {"anchor": None}}))
+
+        for name in ("py", "ts", "ruby", "pure"):
+            adapter = conformance.build_runtime(name, SUITE)
+            self.assertIsNone(adapter.unsupported, name)
+
+        wasm = conformance.build_runtime("wasm", SUITE)
+        self.assertIsNotNone(wasm.unsupported)
+        self.assertEqual(wasm.unsupported(synthetic_case, "anchors", {}), reason)
+        self.assertEqual(wasm.unsupported(synthetic_case, "document-lint", []), reason)
+        self.assertEqual(wasm.unsupported(synthetic_case, "label-report", {}), reason)
+        self.assertEqual(
+            wasm.unsupported(synthetic_case, "manifest", {"a": {"anchor": "clause-1"}}),
+            reason,
+        )
+        self.assertIsNone(wasm.unsupported(synthetic_case, "manifest", {"a": {"anchor": None}}))
 
 
 def resolve_rs_dir() -> Path | None:
