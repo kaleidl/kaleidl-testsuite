@@ -28,6 +28,10 @@ Versioning: `VERSION` plus `v`-prefixed tags.
   - `tools/contract_matrix.py` carries the `FLAVORS` table, includes the
     36 runs in `VECTOR_RUNS` (64 expected maps in total) and isolates
     each flavor profile's coverage to its own tree.
+- The conformance-kit workflow now runs the kit against all six runtimes
+  — `rs`, `wasm`, `pure`, `ts`, `py` and `ruby` — building the Python
+  (PyO3) and native-Ruby (magnus) extensions from their checkouts before
+  checking them against the same vector suite.
 
 ## [0.1.11] - 2026-12-31
 

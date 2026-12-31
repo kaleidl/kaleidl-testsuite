@@ -305,16 +305,16 @@ kaleidl-rs release bins are available (`KALEIDL_RS_DIR` or the sibling
 checkout) it also runs the real vector suite through the reference core.
 
 `.github/workflows/conformance-kit.yml` runs the self-test and the kit
-against the runtimes a default `ubuntu-latest` job can build reliably —
-the reference core (`rs`), its wasm package (`wasm`), the pure-Ruby
-reference (`pure`) and the TypeScript port (`ts`) — uploading each
-result JSON and badge. Each run step passes `--allow-missing-runtime`,
-so a runtime the job finds unavailable at run time (missing toolchain,
-unbuilt binary) is skipped with exit 0 and a `SKIP` line rather than
-failing the workflow; a failed build still fails its job. The Python and
-native-Ruby ports are left out of CI because they need a built extension
-on every run — run the kit locally against them with the checkout paths
-above.
+against all six runtimes — the reference core (`rs`), its wasm package
+(`wasm`), the pure-Ruby reference (`pure`), the TypeScript port (`ts`),
+the Python port (`py`) and the native Ruby port (`ruby`) — uploading
+each result JSON and badge. The `py` and `ruby` jobs build each port's
+extension from its checkout first (`pip install .`; `bundle install` +
+`bundle exec rake compile`). Each run step passes
+`--allow-missing-runtime`, so a runtime the job finds unavailable at run
+time (missing toolchain, unbuilt binary) is skipped with exit 0 and a
+`SKIP` line rather than failing the workflow; a failed build still fails
+its job.
 
 ## Limitations
 

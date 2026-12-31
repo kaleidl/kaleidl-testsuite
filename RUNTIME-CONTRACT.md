@@ -56,7 +56,7 @@ How a runtime consumes this suite, and what every file in it means.
       directives-part2-validation.md  # the ISO/IEC Directives Part 2 validation record
     .github/workflows/ci.yml          # the schema gate (validate_schemas.rb) and the catalogue check
     .github/workflows/contract.yml    # server-side re-proof of the contract
-    .github/workflows/conformance-kit.yml  # the conformance kit over the reference core, wasm, pure Ruby and TypeScript
+    .github/workflows/conformance-kit.yml  # the conformance kit over all six runtimes (rs, wasm, pure, ts, py, ruby)
     README.md, RUNTIME-CONTRACT.md, CHANGELOG.md, VERSION
 
 Runtime repos vendor the `vectors/` directory verbatim, as the
