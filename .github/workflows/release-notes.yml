@@ -1,0 +1,110 @@
+name: release-notes
+
+# Hand-written workflow (not generated — do not move into a template
+# generator): creates the GitHub Release for a snapshot tag from the
+# matching CHANGELOG.md section (kaleidl/kaleidl-testsuite#180). The
+# testsuite publishes `v`-prefixed annotated tags with `VERSION` and the
+# CHANGELOG, but no release automation created GitHub Releases for them;
+# this workflow supplies the release notes.
+#
+# Runs on every `v*` tag push and on manual dispatch (for backfills of
+# tags pushed before this workflow existed, e.g. v0.1.16).
+#
+# The release is created with the default GITHUB_TOKEN. GitHub suppresses
+# workflow runs triggered by GITHUB_TOKEN-created events, so a release
+# created here does NOT chain-trigger other workflows (e.g. `on: release`).
+# If downstream automation ever needs to react to the release, switch
+# GH_TOKEN to a PAT (or GitHub App token) instead.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish notes for (e.g. v0.1.16)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # On dispatch, read VERSION and the CHANGELOG at the tag being
+          # released; on tag push, github.ref is refs/tags/<tag> anyway.
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v[0-9]*) ;;
+            *)
+              echo "::error::tag '$TAG' must start with 'v' followed by the version (e.g. v0.1.16)"
+              exit 1
+              ;;
+          esac
+          version="${TAG#v}"
+          file_version="$(tr -d '[:space:]' < VERSION)"
+          if [ "$file_version" != "$version" ]; then
+            echo "::error::VERSION at $TAG is '$file_version', expected '$version'"
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          # Escape the dots so the version matches literally in awk's regex.
+          version_re="$(printf '%s' "$version" | sed 's/[.]/\\./g')"
+          # The section starts at a "## [<version>] - date", "## <version>"
+          # or "## <version> - date" heading and runs until the next "## "
+          # heading. Whitespace-only lines before/after the body are trimmed.
+          # Exit non-zero (fail loudly) when no section matches.
+          if ! awk -v ver="$version_re" '
+            BEGIN { found = 0; out = 0; started = 0; pending = 0 }
+            /^## / {
+              if (out) exit 0
+              if ($0 ~ "^## +\\[?" ver "\\]?([ \t]|$)") { found = 1; out = 1 }
+              next
+            }
+            out {
+              if ($0 ~ /^[ \t]*$/) { if (started) pending++; next }
+              while (pending > 0) { print ""; pending-- }
+              print
+              started = 1
+            }
+            END { if (!found) exit 1 }
+          ' CHANGELOG.md > "$notes"; then
+            echo "::error::CHANGELOG.md has no section for version $version (tag $TAG)"
+            exit 1
+          fi
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            echo "::error::CHANGELOG.md section for version $version is empty"
+            exit 1
+          fi
+          {
+            echo "TAG=$TAG"
+            echo "VERSION=$version"
+            echo "NOTES_FILE=$notes"
+          } >> "$GITHUB_ENV"
+          echo "Extracted release notes for $version:"
+          cat "$notes"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::GitHub Release for $TAG already exists; edit it instead of re-running this workflow"
+            exit 1
+          fi
+          gh release create "$TAG" \
+            --title "kaleidl-testsuite v${VERSION}" \
+            --notes-file "$NOTES_FILE" \
+            --verify-tag
