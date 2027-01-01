@@ -148,8 +148,10 @@ Version: `--runtime-version` when given; otherwise probed where cheap
 `Kaleidl::VERSION`, the Python distribution metadata, `package.json`,
 or the core's `Cargo.toml`); `unknown` otherwise.
 
-The `rs` bins are built separately (`cargo build --release --bins` in
-the kaleidl-rs checkout); the wasm package is built with
+The `rs` bins are built separately (`cargo build --release --bins
+--features tools` in the kaleidl-rs checkout — the dev bins are behind
+the core's `tools` feature, kaleidl/kaleidl-rs#182); the wasm package
+is built with
 `cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown`
 plus `wasm-bindgen --target web --out-dir wasm/pkg` (its `wasm/README.md`).
 The Ruby extension is built with `bundle exec rake compile` in
