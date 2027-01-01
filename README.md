@@ -855,8 +855,8 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.15`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`591206d`): it builds on the v0.1.13
+this snapshot is `v0.1.16`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`f946b959`): it builds on the v0.1.13
 snapshot — the Metanorma flavor profile corpus (36 real flavor LADL
 label-style profiles from the Metanorma flavor gems, metanorma-taste
 and the metanorma/ladl-profiles staging repository, each with a probe
@@ -892,7 +892,14 @@ Schemas and the machine-readable `schemas/index.json` catalogue
 `docs/schemas.md`), the repository `AGENTS.md` guide, and the
 conformance kit's `--manifest-jsonld` runner mode checking the JSON-LD
 label manifests on every built-in runtime (kaleidl/kaleidl-testsuite#163,
-#164, #165). The conformance kit checks all 75 expected
+#164, #165) — and adds the wave-8 tranche: the SMART Information Model
+2.1 crosswalk for the JSON-LD label manifest
+(`docs/smart-information-model.md`, the worked
+`docs/smart-manifest-example.jsonld` overlaid from the anchors-tree
+manifest, the `tools/fixtures/smart-im-2.1-terms.json` term subset with
+its CC BY-SA 4.0 attribution, and
+`tools/tests/test_smart_information_model.py`). The conformance kit
+checks all 75 expected
 artifacts (61 profiles, 68 documents; 65 vector runs — 21 golden runs,
 the anchors vector, seven conventions and 36 flavors — plus the two
 JSON-LD label manifests) on every built-in

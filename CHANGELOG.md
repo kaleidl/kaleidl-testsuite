@@ -3,6 +3,25 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [0.1.16] - 2027-01-01
+
+### Added
+
+- SMART Information Model 2.1 crosswalk (kaleidl/kaleidl-testsuite#171):
+  `docs/smart-information-model.md` maps the JSON-LD label manifest
+  (`kaleidl-label-manifest-jsonld/1`) member by member to the IEC & ISO
+  Information Model for SMART content 2.1 (`information-model` 2.1.0,
+  CC BY-SA 4.0): `smart:Provision`, `smart:Clause`,
+  `smart:ProvisionSupplement`, `smart:hasSectionNumber`, `skos:notation`,
+  `skosxl:Label`, `schema:identifier`, `dcterms:references`,
+  `oa:SpecificResource`, `oa:XPathSelector` and `oa:hasTarget`, with
+  exact / close / contextual strengths and what Kaleidl adds beyond the
+  IM. The worked example `docs/smart-manifest-example.jsonld` overlays
+  the anchors-tree manifest with the IM terms;
+  `tools/fixtures/smart-im-2.1-terms.json` holds the 52 IM terms used
+  (attributed) and `tools/tests/test_smart_information_model.py` checks
+  the example and the crosswalk against it.
+
 ## [0.1.15] - 2027-01-01
 
 ### Added
