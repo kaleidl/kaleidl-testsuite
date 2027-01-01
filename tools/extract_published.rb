@@ -35,14 +35,36 @@ html = File.read(html_path, encoding: "UTF-8")
 NUMBER = /(?:[A-Z]\.)?\d+(?:\.\d+)*/
 CAPTION_NUMBER = /[A-Z]\.\d+(?:\.\d+)*|\d+(?:\.\d+)*|[A-Z]/
 
+# Removes every `<...>` tag from +fragment+ — the same removal as
+# `gsub(/<[^>]*>/, "")`, everything from a `<` through the next `>` is
+# dropped and a `<` with no following `>` stays literal text. The scan is
+# explicit rather than a regex substitution, so no replacement can splice
+# a new tag together from the text around a removed one
+# (rb/incomplete-multi-character-sanitization).
+def strip_tags(fragment)
+  out = +""
+  cursor = 0
+  index = 0
+  while (index = fragment.index("<", index))
+    closing = fragment.index(">", index + 1)
+    break unless closing
+
+    out << fragment[cursor...index]
+    index = closing + 1
+    cursor = index
+  end
+  out << fragment[cursor..]
+  out
+end
+
 def text_of(fragment)
-  fragment.gsub(/<[^>]*>/, "")
-          .gsub(/&#x([0-9a-f]+);/i) { [Regexp.last_match(1).to_i(16)].pack("U") }
-          .gsub(/&#(\d+);/) { [Regexp.last_match(1).to_i].pack("U") }
-          .gsub("&nbsp;", " ").gsub("&amp;", "&").gsub("&lt;", "<").gsub("&gt;", ">")
-          .gsub(/[  ]/, " ")
-          .gsub(/\s+/, " ")
-          .strip
+  strip_tags(fragment)
+    .gsub(/&#x([0-9a-f]+);/i) { [Regexp.last_match(1).to_i(16)].pack("U") }
+    .gsub(/&#(\d+);/) { [Regexp.last_match(1).to_i].pack("U") }
+    .gsub("&nbsp;", " ").gsub("&amp;", "&").gsub("&lt;", "<").gsub("&gt;", ">")
+    .gsub(/[  ]/, " ")
+    .gsub(/\s+/, " ")
+    .strip
 end
 
 sections = html.scan(/<h[1-6]\b[^>]*>(.*?)<\/h[1-6]\s*>/m).filter_map do |(inner)|
