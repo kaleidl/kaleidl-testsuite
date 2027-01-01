@@ -149,7 +149,12 @@ Version: `--runtime-version` when given; otherwise probed where cheap
 or the core's `Cargo.toml`); `unknown` otherwise.
 
 The `rs` bins are built separately (`cargo build --release --bins` in
-the kaleidl-rs checkout); the wasm package is built with
+the kaleidl-rs checkout, adding `--features tools` when the pinned
+core's `Cargo.toml` declares the `tools` feature — the dev bins are
+behind that feature in kaleidl/kaleidl-rs#182, while an older pinned
+core has no such feature and builds with `--bins` alone); the wasm
+package
+is built with
 `cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown`
 plus `wasm-bindgen --target web --out-dir wasm/pkg` (its `wasm/README.md`).
 The Ruby extension is built with `bundle exec rake compile` in
