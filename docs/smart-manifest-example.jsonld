@@ -1,0 +1,296 @@
+{
+  "@context": {
+    "@vocab": "https://www.kaleidl.org/ns#",
+    "labels": {
+      "@container": "@list"
+    },
+    "smart": "https://w3id.org/standards/smart/ontologies/core/",
+    "oa": "http://www.w3.org/ns/oa#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "schema": "https://schema.org/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  },
+  "@graph": [
+    {
+      "@id": "https://example.org/anchors-tree",
+      "@type": "smart:PublicationDocument",
+      "dcterms:title": "anchors-tree",
+      "schema:identifier": {
+        "@type": "schema:PropertyValue",
+        "schema:propertyID": "document",
+        "rdf:value": "anchors-tree"
+      }
+    },
+    {
+      "@id": "https://example.org/anchors-tree.html#label-manifest",
+      "@type": "LabelManifest",
+      "schema": "kaleidl-label-manifest-jsonld/1",
+      "labels": [
+        {
+          "@id": "https://example.org/anchors-tree.html#clause-1",
+          "@type": [
+            "ElementLabel",
+            "smart:Clause"
+          ],
+          "element": "c1",
+          "assignment": "1",
+          "reference": "Clause 1",
+          "hierarchical": "1",
+          "sequence_value": "1",
+          "position": 1,
+          "labeller_id": "clause_labeller",
+          "anchor": "clause-1",
+          "skos:notation": "1",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "c1"
+          },
+          "dcterms:isPartOf": {
+            "@id": "https://example.org/anchors-tree"
+          },
+          "dcat:distribution": {
+            "@id": "https://example.org/anchors-tree.html#c1-representation",
+            "@type": "oa:SpecificResource",
+            "dcat:downloadURL": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSource": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSelector": {
+              "@type": "oa:XPathSelector",
+              "rdf:value": "//*[@id='c1']"
+            },
+            "smart:hasSectionNumber": "1"
+          }
+        },
+        {
+          "@type": [
+            "ElementLabel",
+            "smart:Clause"
+          ],
+          "element": "s1",
+          "assignment": "1.1",
+          "reference": "1.1",
+          "hierarchical": "1.1",
+          "sequence_value": "1",
+          "position": 1,
+          "labeller_id": "subclause_labeller",
+          "anchor": null,
+          "skos:notation": "1.1",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "s1"
+          },
+          "dcterms:isPartOf": [
+            {
+              "@id": "https://example.org/anchors-tree"
+            },
+            {
+              "@id": "https://example.org/anchors-tree.html#clause-1"
+            }
+          ],
+          "dcat:distribution": {
+            "@id": "https://example.org/anchors-tree.html#s1-representation",
+            "@type": "oa:SpecificResource",
+            "dcat:downloadURL": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSource": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSelector": {
+              "@type": "oa:XPathSelector",
+              "rdf:value": "//*[@id='s1']"
+            },
+            "smart:hasSectionNumber": "1.1"
+          }
+        },
+        {
+          "@id": "https://example.org/anchors-tree.html#note-1",
+          "@type": [
+            "ElementLabel",
+            "smart:ProvisionSupplement"
+          ],
+          "element": "n1",
+          "assignment": "NOTE",
+          "reference": "NOTE",
+          "hierarchical": "1",
+          "sequence_value": "1",
+          "position": 1,
+          "labeller_id": "note_labeller",
+          "anchor": "note-1",
+          "skos:notation": "NOTE",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "n1"
+          }
+        },
+        {
+          "@id": "https://example.org/anchors-tree.html#note-2",
+          "@type": [
+            "ElementLabel",
+            "smart:ProvisionSupplement"
+          ],
+          "element": "n2",
+          "assignment": "NOTE",
+          "reference": "NOTE",
+          "hierarchical": "2",
+          "sequence_value": "2",
+          "position": 2,
+          "labeller_id": "note_labeller",
+          "anchor": "note-2",
+          "skos:notation": "NOTE",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "n2"
+          }
+        },
+        {
+          "@type": [
+            "ElementLabel",
+            "smart:ProvisionSupplement"
+          ],
+          "element": "e1",
+          "assignment": "EXAMPLE",
+          "reference": "EXAMPLE",
+          "hierarchical": "1",
+          "sequence_value": "1",
+          "position": 1,
+          "labeller_id": "example_labeller",
+          "anchor": null,
+          "skos:notation": "EXAMPLE",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "e1"
+          }
+        },
+        {
+          "@id": "https://example.org/anchors-tree.html#ref-2",
+          "@type": [
+            "ElementLabel",
+            "oa:Annotation"
+          ],
+          "element": "r1",
+          "assignment": "see Clause 2",
+          "reference": "see Clause 2",
+          "hierarchical": "1",
+          "sequence_value": "1",
+          "position": 1,
+          "labeller_id": "reference_labeller",
+          "anchor": "ref-2",
+          "skos:notation": "see Clause 2",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "r1"
+          },
+          "dcterms:references": {
+            "@id": "https://example.org/anchors-tree.html#clause-2"
+          },
+          "oa:hasTarget": {
+            "@type": "oa:SpecificResource",
+            "oa:hasSource": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSelector": {
+              "@type": "oa:XPathSelector",
+              "rdf:value": "//*[@id='c2']"
+            }
+          }
+        },
+        {
+          "@id": "https://example.org/anchors-tree.html#clause-2",
+          "@type": [
+            "ElementLabel",
+            "smart:Clause"
+          ],
+          "element": "c2",
+          "assignment": "2",
+          "reference": "Clause 2",
+          "hierarchical": "2",
+          "sequence_value": "2",
+          "position": 2,
+          "labeller_id": "clause_labeller",
+          "anchor": "clause-2",
+          "skos:notation": "2",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "c2"
+          },
+          "dcterms:isPartOf": {
+            "@id": "https://example.org/anchors-tree"
+          },
+          "dcat:distribution": {
+            "@id": "https://example.org/anchors-tree.html#c2-representation",
+            "@type": "oa:SpecificResource",
+            "dcat:downloadURL": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSource": {
+              "@id": "https://example.org/anchors-tree.html"
+            },
+            "oa:hasSelector": {
+              "@type": "oa:XPathSelector",
+              "rdf:value": "//*[@id='c2']"
+            },
+            "smart:hasSectionNumber": "2",
+            "smart:isSuccessorOf": {
+              "@id": "https://example.org/anchors-tree.html#c1-representation"
+            }
+          }
+        },
+        {
+          "@id": "https://example.org/anchors-tree.html#note-1-2",
+          "@type": [
+            "ElementLabel",
+            "smart:ProvisionSupplement"
+          ],
+          "element": "n3",
+          "assignment": "NOTE",
+          "reference": "NOTE",
+          "hierarchical": "1",
+          "sequence_value": "1",
+          "position": 1,
+          "labeller_id": "note_labeller",
+          "anchor": "note-1-2",
+          "skos:notation": "NOTE",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "n3"
+          }
+        },
+        {
+          "@id": "https://example.org/anchors-tree.html#note-2-2",
+          "@type": [
+            "ElementLabel",
+            "smart:ProvisionSupplement"
+          ],
+          "element": "n4",
+          "assignment": "NOTE",
+          "reference": "NOTE",
+          "hierarchical": "2",
+          "sequence_value": "2",
+          "position": 2,
+          "labeller_id": "note_labeller",
+          "anchor": "note-2-2",
+          "skos:notation": "NOTE",
+          "schema:identifier": {
+            "@type": "schema:PropertyValue",
+            "schema:propertyID": "element",
+            "rdf:value": "n4"
+          }
+        }
+      ]
+    }
+  ]
+}
