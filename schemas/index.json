@@ -12,6 +12,16 @@
       ]
     },
     {
+      "name": "compiled-profile",
+      "file": "compiled-profile.schema.json",
+      "id": "https://www.kaleidl.org/schemas/compiled-profile.schema.json",
+      "title": "Compiled profile — the kaleidl-profile-compiled/1 cache envelope",
+      "description": "A compiled profile (`kaleidl-profile-compiled/1`): the JSON cache envelope every runtime writes with `profile_to_compiled` / `profileToCompiled` / `Kaleidl.profile_to_compiled` beside the `mn112/1` profile it compiles — the CLI `compile` and `--compiled` option, the wasm `compile_profile*` calls and the hosted API worker's `/compile` route. The document is a JSON object with exactly `schema` and `instances`; each instance carries exactly `name`, `type` and `properties`, held to the same `$defs` as `profile.schema.json`: the compiled form is the loader's instance data without the grammar, so it loads and labels exactly like the source profile. The bytes are compact JSON (no insignificant whitespace, no trailing newline; the CLI adds a newline when it prints to stdout). The envelope is versioned with the repository snapshot: see VERSION and the `v`-prefixed tags.",
+      "applies_to": [
+        "tools/tests/fixtures/compiled/*-compiled.json"
+      ]
+    },
+    {
       "name": "document",
       "file": "document.schema.json",
       "id": "https://www.kaleidl.org/schemas/document.schema.json",

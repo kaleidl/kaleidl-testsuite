@@ -45,6 +45,11 @@ BASE_URL = "https://www.kaleidl.org/schemas/"
 CATALOGUE = (
     ("profile", "profile.schema.json", ("vectors/profiles/*.yaml",)),
     (
+        "compiled-profile",
+        "compiled-profile.schema.json",
+        ("tools/tests/fixtures/compiled/*-compiled.json",),
+    ),
+    (
         "document",
         "document.schema.json",
         (
