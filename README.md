@@ -856,8 +856,8 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.16`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`f946b959`): it builds on the v0.1.13
+this snapshot is `v0.1.17`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`13a0c1d5`): it builds on the v0.1.13
 snapshot — the Metanorma flavor profile corpus (36 real flavor LADL
 label-style profiles from the Metanorma flavor gems, metanorma-taste
 and the metanorma/ladl-profiles staging repository, each with a probe
@@ -904,10 +904,14 @@ tranche: the compiled-profile schema
 (`schemas/compiled-profile.schema.json`, `docs/compiled-profiles.md`,
 `tools/tests/test_compiled_profile.py` and core-compiled fixtures), the
 release-notes workflow creating GitHub Releases from the matching
-CHANGELOG section (`.github/workflows/release-notes.yml`), and the
+CHANGELOG section (`.github/workflows/release-notes.yml`), the
 explicit single-pass tag scan in `tools/extract_published.rb` with its
-test (`tools/tests/test_extract_published.py`)
-(kaleidl/kaleidl-testsuite#178, #179, #180). The conformance kit
+test (`tools/tests/test_extract_published.py`), the API-parity refresh
+(`docs/api-parity.md`) and the conformance kit's `rs` job and the
+contract job building the core's developer bins with `--features tools`
+when the pinned core declares that feature
+(kaleidl/kaleidl-testsuite#178, #179, #180, #181, #183;
+kaleidl/kaleidl-rs#182). The conformance kit
 checks all 75 expected
 artifacts (61 profiles, 68 documents; 65 vector runs — 21 golden runs,
 the anchors vector, seven conventions and 36 flavors — plus the two

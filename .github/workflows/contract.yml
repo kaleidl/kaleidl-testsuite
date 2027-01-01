@@ -13,7 +13,7 @@ name: contract
 # out the sealed rhoella-cldr data package and points
 # RHOELLA_CLDR_DATA at it on every step that runs a bin.
 env:
-  KALEIDL_RS_REF: "b93663f9276337ed9e05f81cb5341c7284f0bd96"
+  KALEIDL_RS_REF: "13a0c1d5eb70121ddaf3c31117e58758318be6c2"
 
 on:
   push:
@@ -71,9 +71,17 @@ jobs:
         with:
           workspaces: kaleidl-rs -> kaleidl-rs/target
           env-vars: KALEIDL_RS_REF
+      # The core's dev bins are behind its `tools` feature
+      # (kaleidl/kaleidl-rs#182): enable it when the pinned core declares
+      # it, so the job works with both older and newer pins.
       - name: Build the reference bins
         working-directory: kaleidl-rs
-        run: cargo build --release --bins
+        run: |
+          if grep -q '^tools = ' Cargo.toml; then
+            cargo build --release --bins --features tools
+          else
+            cargo build --release --bins
+          fi
       # The contract in one place (kaleidl/kaleidl-testsuite#96): the
       # profile lint, the realization equivalence, the labeller coverage,
       # the golden, convention and anchors vector runs, the label

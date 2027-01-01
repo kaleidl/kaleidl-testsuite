@@ -3,6 +3,65 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [0.1.17] - 2027-01-02
+
+### Added
+
+- Compiled-profile schema (kaleidl/kaleidl-testsuite#178): the
+  `kaleidl-profile-compiled/1` envelope the core and every runtime write
+  is published as `schemas/compiled-profile.schema.json` (JSON Schema
+  draft 2020-12, canonical `$id`
+  `https://www.kaleidl.org/schemas/compiled-profile.schema.json`,
+  sharing `profile.schema.json`'s `$defs` verbatim) and catalogued in
+  `schemas/index.json` as the tenth schema. `docs/compiled-profiles.md`
+  describes the envelope, its validation rules and where it is
+  consumed; `tools/tests/fixtures/compiled/` carries core-compiled
+  fixtures for ten representative fixture profiles and
+  `tools/tests/test_compiled_profile.py` checks the schema and fixtures.
+  `tools/validate_schemas.rb` validates the fixtures, pairs each with
+  its fixture profile, checks the shared `$defs` and validates a
+  compiled envelope derived from all 61 fixture profiles' YAML
+  realizations.
+
+- Release-notes workflow (kaleidl/kaleidl-testsuite#180):
+  `.github/workflows/release-notes.yml` creates the GitHub Release for a
+  `v*` snapshot tag (and on `workflow_dispatch` with a `tag` input, for
+  backfills) from the matching `CHANGELOG.md` section: title
+  `kaleidl-testsuite v<version>`, notes from the CHANGELOG, the tag's
+  `VERSION` checked against the tag, `permissions: contents: write` and
+  the default `GH_TOKEN` (so the release chains no other workflow).
+
+### Changed
+
+- API-parity audit refreshed for the wave-11 fleet
+  (kaleidl/kaleidl-testsuite#181): audited revisions (kaleidl-rs and
+  kaleidl-py 0.1.34+, kaleidl-ts 0.1.35+, kaleidl-ruby 0.1.45+, the
+  pure-Ruby reference 0.1.36+, kaleidl-testsuite v0.1.16+), the current
+  dependency floors, the 68-document/61-profile/75-artifact counts and
+  v0.1.16 vendoring, the JSON-LD `--manifest-jsonld` conformance-kit
+  contradiction resolved, the compiled-profile schema, the C ABI version
+  (0.1.34) and the release-attestation, MCP and OpenAPI surfaces.
+
+- The conformance-kit `rs` job and the contract job build the core's
+  developer bins with `--features tools` when the checked-out core's
+  `Cargo.toml` declares that feature and plain `--bins` otherwise
+  (kaleidl/kaleidl-testsuite#183, kaleidl/kaleidl-rs#182);
+  `docs/conformance-kit.md` documents the conditional build. The
+  conformance reference pin `KALEIDL_RS_REF` moves to kaleidl-rs 0.1.35
+  (`13a0c1d5`) in `.github/workflows/contract.yml` and
+  `.github/workflows/conformance-kit.yml`. The vectors are unchanged
+  from v0.1.16 (68 document trees, 61 profiles, 75 expected artifacts).
+
+### Fixed
+
+- `tools/extract_published.rb` (kaleidl/kaleidl-testsuite#179): the
+  HTML tag stripping is an explicit left-to-right scan (`strip_tags`)
+  rather than a regex substitution, satisfying CodeQL
+  `rb/incomplete-multi-character-sanitization` with unchanged output;
+  `tools/tests/test_extract_published.py` pins the extractor's output
+  over headings, captions, entities, no-break spaces and nested
+  tag-like text.
+
 ## [0.1.16] - 2027-01-01
 
 ### Added
