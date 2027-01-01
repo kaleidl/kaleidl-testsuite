@@ -265,7 +265,7 @@ Published schema: [`schemas/conformance.schema.json`](../schemas/conformance.sch
 ```json
 {
   "schema": "kaleidl-conformance/1",
-  "suite_version": "0.1.16",
+  "suite_version": "0.1.17",
   "runtime": { "name": "rs", "version": "0.1.31" },
   "conformant": true,
   "checked": { "profiles": 61, "documents": 68, "expected": 75 },

@@ -793,8 +793,8 @@ runner interface, the result contract, the badge and the limitations
 
 ## Versioning
 
-- `VERSION` — the current suite version (`0.1.16` at this snapshot).
-- Tags — `v`-prefixed (`v0.1.16`), annotated, one per content tranche.
+- `VERSION` — the current suite version (`0.1.17` at this snapshot).
+- Tags — `v`-prefixed (`v0.1.17`), annotated, one per content tranche.
 - Consumers pin a tag (`TESTSUITE_REF`) and bump it deliberately with
   each adopted tranche; a tag is immutable once published.
 - Content flows from the kaleidl/kaleidl monorepo (the generating
