@@ -122,67 +122,67 @@ jobs:
   fuzz:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The core's Fluent selectors resolve CLDR cardinal plural
       # categories from the sealed data package, as in contract.yml.
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
 
       - name: Checkout the pure-Ruby reference (kaleidl/kaleidl)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl
           path: runtimes/kaleidl
           fetch-depth: 1
 
       - name: Checkout the Python port (kaleidl/kaleidl-py)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-py
           path: runtimes/kaleidl-py
           fetch-depth: 1
 
       - name: Checkout the Rust core (kaleidl/kaleidl-rs)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-rs
           path: runtimes/kaleidl-rs
           fetch-depth: 1
 
       - name: Checkout the TypeScript port (kaleidl/kaleidl-ts)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-ts
           path: runtimes/kaleidl-ts
           fetch-depth: 1
 
       - name: Checkout the native Ruby runtime (kaleidl/kaleidl-ruby)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-ruby
           path: runtimes/kaleidl-ruby
           fetch-depth: 1
 
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
           ruby-version: "4.1"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
 
       # Every runtime is rebuilt from its checkout on every run: cache
       # the cargo target directories (kaleidl/kaleidl-testsuite#91).
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: |
             runtimes/kaleidl-rs/wasm -> runtimes/kaleidl-rs/wasm/target
@@ -217,7 +217,7 @@ jobs:
         working-directory: runtimes/kaleidl-rs
         run: cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown
       - name: Cache wasm-bindgen-cli
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cargo/bin/wasm-bindgen
           key: wasm-bindgen-cli-${{ hashFiles('runtimes/kaleidl-rs/wasm/Cargo.lock') }}
@@ -263,7 +263,7 @@ jobs:
             runtimes/kaleidl-ts runtimes/kaleidl-ruby
       - name: Upload the fuzz status
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-fuzz
           path: conformance/fuzz.json
@@ -380,7 +380,7 @@ jobs:
 
       - name: Upload the diverging cases
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: fuzz-failures
           path: fuzz-failures/
@@ -397,7 +397,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: conformance-fuzz
           path: status

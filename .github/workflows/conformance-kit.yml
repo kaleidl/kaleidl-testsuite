@@ -32,25 +32,25 @@ jobs:
   selftest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Self-test the conformance kit (synthetic suite, fake runner, badge)
         run: python3 -m unittest discover -s tools/tests -v
 
   rs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
         run: |
           git clone https://github.com/kaleidl/kaleidl-rs.git kaleidl-rs
           git -C kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: kaleidl-rs -> kaleidl-rs/target
           env-vars: KALEIDL_RS_REF
@@ -70,7 +70,7 @@ jobs:
           KALEIDL_RS_DIR: ${{ github.workspace }}/kaleidl-rs
           RHOELLA_CLDR_DATA: ${{ github.workspace }}/rhoella-cldr/data
         run: python3 -m unittest discover -s tools/tests -v
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-rs
           path: conformance/
@@ -79,20 +79,20 @@ jobs:
   wasm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: wasm32-unknown-unknown
       - name: Clone the reference (kaleidl/kaleidl-rs) at $KALEIDL_RS_REF
         run: |
           git clone https://github.com/kaleidl/kaleidl-rs.git kaleidl-rs
           git -C kaleidl-rs checkout --detach "$KALEIDL_RS_REF"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: kaleidl-rs/wasm -> kaleidl-rs/wasm/target
           env-vars: KALEIDL_RS_REF
@@ -101,7 +101,7 @@ jobs:
       # The npm package: wasm-bindgen-cli must match the wasm-bindgen
       # crate version the build's lock resolved.
       - name: Cache wasm-bindgen-cli
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cargo/bin/wasm-bindgen
           key: wasm-bindgen-cli-${{ hashFiles('kaleidl-rs/wasm/Cargo.lock') }}
@@ -122,7 +122,7 @@ jobs:
           python3 tools/conformance.py --runtime wasm --allow-missing-runtime \
             --json-out conformance/wasm.json \
             --badge-out conformance/kaleidl-conformant-wasm.svg
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-wasm
           path: conformance/
@@ -131,18 +131,18 @@ jobs:
   pure:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
       - name: Checkout the pure-Ruby reference (kaleidl/kaleidl)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl
           path: kaleidl
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
           ruby-version: "3.4"
       - name: Install the reference gem's bundle
@@ -156,7 +156,7 @@ jobs:
           python3 tools/conformance.py --runtime pure --allow-missing-runtime \
             --json-out conformance/pure.json \
             --badge-out conformance/kaleidl-conformant-pure.svg
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-pure
           path: conformance/
@@ -165,18 +165,18 @@ jobs:
   ts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
       - name: Checkout the TypeScript port (kaleidl/kaleidl-ts)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-ts
           path: kaleidl-ts
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: Install the port's dependencies
@@ -190,7 +190,7 @@ jobs:
           python3 tools/conformance.py --runtime ts --allow-missing-runtime \
             --json-out conformance/ts.json \
             --badge-out conformance/kaleidl-conformant-ts.svg
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-ts
           path: conformance/
@@ -199,22 +199,22 @@ jobs:
   py:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
       - name: Checkout the Python port (kaleidl/kaleidl-py)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-py
           path: kaleidl-py
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: kaleidl-py -> kaleidl-py/target
       - name: Install the Python port (builds the PyO3 extension)
@@ -228,7 +228,7 @@ jobs:
           python3 tools/conformance.py --runtime py --allow-missing-runtime \
             --json-out conformance/py.json \
             --badge-out conformance/kaleidl-conformant-py.svg
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-py
           path: conformance/
@@ -237,24 +237,24 @@ jobs:
   ruby:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkout the CLDR data package (rhoella/rhoella-cldr)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rhoella/rhoella-cldr
           path: rhoella-cldr
       - name: Checkout the native Ruby port (kaleidl/kaleidl-ruby)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: kaleidl/kaleidl-ruby
           path: kaleidl-ruby
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: "1.100.0"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: kaleidl-ruby -> kaleidl-ruby/target
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
           ruby-version: "3.4"
       - name: Put libruby on the loader path (Linux)
@@ -275,7 +275,7 @@ jobs:
           python3 tools/conformance.py --runtime ruby --allow-missing-runtime \
             --json-out conformance/ruby.json \
             --badge-out conformance/kaleidl-conformant-ruby.svg
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: conformance-ruby
           path: conformance/
