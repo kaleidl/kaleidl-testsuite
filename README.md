@@ -134,7 +134,12 @@ outputs:
   manifest maps by `tools/build_jsonld_manifest.py` (`--check` in CI) and
   validated against `schemas/label-manifest-jsonld.schema.json`. See
   [docs/jsonld.md](docs/jsonld.md); it is a derived view with no new
-  labeling semantics. The conformance kit checks it on all six built-in
+  labeling semantics. The
+  [SMART Information Model 2.1 crosswalk](docs/smart-information-model.md)
+  maps the manifest's members to the IEC & ISO Information Model for
+  SMART content 2.1 terminology (`smart:Provision`, `smart:Clause`,
+  `oa:SpecificResource`, ...), with a worked example. The conformance kit
+  checks it on all six built-in
   runtimes through the runner mode `--manifest-jsonld` (exact JSON
   equality, key order included, kaleidl/kaleidl-testsuite#163).
 

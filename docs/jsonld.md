@@ -9,7 +9,11 @@ The JSON-LD projection wraps that same record in a JSON-LD envelope so
 standards pipelines and agents get a machine-readable addressing layer:
 each element is a typed node in the kaleidl vocabulary and `anchor`
 doubles as a stable fragment identifier (ISO/IEC SMART Information Model
-2.0 / W3C Web Annotation style targeting).
+2.0 / W3C Web Annotation style targeting). The
+[SMART Information Model 2.1 crosswalk](smart-information-model.md) maps
+the manifest's members to the IEC & ISO Information Model for SMART
+content 2.1 terminology, with a worked example
+([`docs/smart-manifest-example.jsonld`](smart-manifest-example.jsonld)).
 
 The projection is **derived only** — it adds no labeling semantics. It
 is a deterministic re-shaping of the existing manifest map. The
@@ -27,6 +31,7 @@ equality, key order included (see "Verification status" below).
 | `vectors/expected/anchors-tree-manifest-jsonld.json` | the anchors-tree manifest as JSON-LD (the rendered anchors) |
 | `tools/build_jsonld_manifest.py` | the deterministic converter and `--check` gate |
 | `tools/tests/test_jsonld_manifest.py` | the fixtures, schema and `--check` tests |
+| [`docs/smart-information-model.md`](smart-information-model.md) | the [SMART Information Model 2.1 crosswalk](smart-information-model.md) of the manifest, with the worked example [`docs/smart-manifest-example.jsonld`](smart-manifest-example.jsonld) and the term fixture `tools/fixtures/smart-im-2.1-terms.json` |
 
 The fixtures are generated from the manifest maps
 (`vectors/expected/*-manifest.json`) — never hand-written:
