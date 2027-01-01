@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-# The schema gate: validates every profile, document, expected map,
-# label manifest, JSON-LD label manifest, anchors map, document-lint
-# findings and label report under vectors/ against the JSON Schema
-# artifacts in schemas/ — plus
+# The schema gate: validates every profile, compiled profile, document,
+# expected map, label manifest, JSON-LD label manifest, anchors map,
+# document-lint findings and label report under vectors/ against the JSON
+# Schema artifacts in schemas/ — plus the committed compiled-profile
+# fixtures under tools/tests/fixtures/compiled/ and
 # the conformance kit's result fixture against
 # schemas/conformance.schema.json (kaleidl/kaleidl-testsuite#122) — and
 # prints a per-file PASS/FAIL summary. Exits nonzero if any file fails.
@@ -74,6 +75,15 @@ CLASSES = {
     schema: "profile.schema.json",
     reader: ->(text) { YAML.safe_load(text, aliases: false) },
     what: "mn112/1 profile, YAML realization"
+  },
+  # The compiled-profile cache envelope (kaleidl/kaleidl-testsuite#178): the
+  # committed fixtures are core `compile` output from fixture profiles (the
+  # LML SSOT), validated against schemas/compiled-profile.schema.json.
+  "compiled_profile" => {
+    glob: File.join(ROOT, "tools", "tests", "fixtures", "compiled", "*-compiled.json"),
+    schema: "compiled-profile.schema.json",
+    reader: ->(text) { JSON.parse(text) },
+    what: "compiled profile (kaleidl-profile-compiled/1)"
   },
   "lint_document_tree" => {
     glob: File.join(VECTORS_DIR, "documents", "document-lint-tree.json"),
@@ -153,6 +163,10 @@ STRUCTURAL = {
     instance_names = Array(data["instances"]).map { |instance| instance["name"] }
     duplicates(instance_names, "profile instance name")
   end,
+  "compiled_profile" => lambda do |data|
+    instance_names = Array(data["instances"]).map { |instance| instance["name"] }
+    duplicates(instance_names, "profile instance name")
+  end,
   "document" => lambda do |data|
     ids = []
     collect = lambda do |node|
@@ -219,6 +233,28 @@ def manifest_jsonld_pair_problems(jsonld_path)
   problems
 end
 
+# Each compiled-profile fixture (tools/tests/fixtures/compiled/<stem>-
+# compiled.json, core `compile` output from the LML SSOT) against the YAML
+# realization of the same fixture profile: the same instance names and
+# types in the same order. The properties are held to the schema (the LML
+# source omits defaults and writes single references bare, so the YAML
+# realization spells those forms out; the schema allows both).
+def compiled_profile_pair_problems(compiled_path)
+  stem = File.basename(compiled_path).delete_suffix("-compiled.json")
+  yaml_path = File.join(VECTORS_DIR, "profiles", "#{stem}.yaml")
+  return ["no fixture profile at #{relative(yaml_path)}"] unless File.exist?(yaml_path)
+
+  compiled = JSON.parse(File.read(compiled_path))
+  profile = YAML.safe_load(File.read(yaml_path), aliases: false)
+  want = Array(profile["instances"]).map { |instance| [instance["name"], instance["type"]] }
+  got = Array(compiled["instances"]).map { |instance| [instance["name"], instance["type"]] }
+  return [] if got == want
+
+  ["instance names/types differ from #{relative(yaml_path)} " \
+   "(missing #{(want - got).inspect}, extra #{(got - want).inspect}; " \
+   "same set, order differs: #{got.sort == want.sort})"]
+end
+
 def read_schema(file_name, definition = nil)
   schema = JSON.parse(File.read(File.join(SCHEMA_DIR, file_name)))
   return schema unless definition
@@ -282,6 +318,7 @@ def classify(path)
     when /\Adocument-lint-tree\.json\z/ then "lint_document_tree"
     when /\Adocument-lint\.json\z/ then "document_lint"
     when /-report\.json\z/ then "label_report"
+    when /-compiled\.json\z/ then "compiled_profile"
     when /\.json\z/ then "document"
     else
       warn "cannot classify #{path}: not a profile, document or expected map"
@@ -434,6 +471,35 @@ def validate_schemas_index(schema_files)
   problems
 end
 
+# The compiled-profile schema's instance definitions are the profile
+# schema's own `$defs`: the compiled envelope carries the same instances
+# the YAML realization does. Drift between the two schemas fails here.
+def validate_compiled_schema_defs
+  profile = JSON.parse(File.read(File.join(SCHEMA_DIR, "profile.schema.json")))
+  compiled = JSON.parse(File.read(File.join(SCHEMA_DIR, "compiled-profile.schema.json")))
+  return [] if compiled["$defs"] == profile["$defs"]
+
+  ["schemas/compiled-profile.schema.json $defs differ from " \
+   "schemas/profile.schema.json $defs"]
+end
+
+# Every fixture profile's compiled envelope — the `{schema, instances}`
+# document the core's `profile_to_compiled` writes for the same instance
+# data — validates against the compiled-profile schema. Returns the profile
+# count and the problem strings.
+def validate_fixture_compiled_envelopes(schemer)
+  paths = Dir[File.join(VECTORS_DIR, "profiles", "*.yaml")].sort
+  problems = paths.flat_map do |path|
+    profile = YAML.safe_load(File.read(path), aliases: false)
+    envelope = {
+      "schema" => "kaleidl-profile-compiled/1",
+      "instances" => profile["instances"]
+    }
+    schemer.validate(envelope).map { |error| "#{relative(path)}: #{describe(error)}" }
+  end
+  [paths.size, problems]
+end
+
 paths = ARGV.grep_v(/\A-/)
 files = targets(paths)
 schemers = CLASSES.map do |_class_name, spec|
@@ -494,6 +560,26 @@ else
   index_problems.each { |problem| puts "      #{problem}" }
 end
 
+defs_problems = validate_compiled_schema_defs
+if defs_problems.empty?
+  puts "PASS  schemas/compiled-profile.schema.json ($defs shared with profile.schema.json)"
+else
+  failures += 1
+  puts "FAIL  schemas/compiled-profile.schema.json ($defs shared with profile.schema.json)"
+  defs_problems.each { |problem| puts "      #{problem}" }
+end
+
+envelope_count, envelope_problems = validate_fixture_compiled_envelopes(
+  schemers.fetch(["compiled-profile.schema.json", nil])
+)
+if envelope_problems.empty?
+  puts "PASS  schemas/compiled-profile.schema.json (#{envelope_count} fixture profiles' compiled envelopes)"
+else
+  failures += 1
+  puts "FAIL  schemas/compiled-profile.schema.json (fixture profiles' compiled envelopes)"
+  envelope_problems.each { |problem| puts "      #{problem}" }
+end
+
 files.each do |path, class_name|
   spec = CLASSES.fetch(class_name)
   label = "#{relative(path)} (#{spec[:what]})"
@@ -512,6 +598,10 @@ files.each do |path, class_name|
   # validated by name has no sibling map to pair with.
   problems.concat(manifest_pair_problems(path)) if class_name == "manifest" && path.start_with?(VECTORS_DIR)
   problems.concat(manifest_jsonld_pair_problems(path)) if class_name == "manifest_jsonld" && path.start_with?(VECTORS_DIR)
+  if class_name == "compiled_profile" &&
+     path.start_with?(File.join(ROOT, "tools", "tests", "fixtures", "compiled"))
+    problems.concat(compiled_profile_pair_problems(path))
+  end
   if problems.empty?
     puts "PASS  #{label}"
   else
@@ -522,6 +612,7 @@ files.each do |path, class_name|
 end
 
 puts "#{files.size - failures}/#{files.size} file(s) PASS against schemas/ " \
-     "(profiles, documents, expected maps, label manifests, JSON-LD label manifests, " \
-     "anchors maps, document-lint findings, label reports, conformance results)"
+     "(profiles, compiled profiles, documents, expected maps, label manifests, " \
+     "JSON-LD label manifests, anchors maps, document-lint findings, label reports, " \
+     "conformance results)"
 exit(failures.zero? && schema_failures.zero? ? 0 : 1)

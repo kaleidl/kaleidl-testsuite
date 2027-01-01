@@ -28,9 +28,9 @@ specification, LADL). Read this file, `RUNTIME-CONTRACT.md` (normative),
 | `vectors/expected/` | Engine-generated expected maps: `*-labels.json`, `*-manifest.json`, `*-manifest-jsonld.json`, `*-anchors.json`, `document-lint.json`, `label-report.json`, `render-error-report.json` |
 | `real/` | Real-standards corpus: published documents as trees, labels and the numbering extracted from the published HTML (`*-tree.json`, `*-labels.json`, `*-published.json`) |
 | `data/` | `builtins.json` (`mn112-builtins/1` SSOT), `conventions.json` (`kaleidl-conventions/1`), `flavors.json` (`kaleidl-flavors/1`) |
-| `schemas/` | JSON Schemas for profiles, documents, expected maps, manifests, JSON-LD, anchors, document lint, label report, conformance results |
+| `schemas/` | JSON Schemas for profiles, compiled profiles, documents, expected maps, manifests, JSON-LD, anchors, document lint, label report, conformance results |
 | `tools/` | `validate_schemas.rb`, `contract_matrix.py`, `core_probe.py/.rs`, the `build_*_json.py` generators, `check_pins.sh`, `check_real_corpus.rb`, `parity.sh`, `bench.sh`, `fuzz.sh`, `conformance.py` + `runners/`, `tests/` |
-| `docs/`, `fuzz-failures/` | `api-parity.md`, `conformance-kit.md`, `conventions.md`, `directives-part2-validation.md`, `flavors.md`, `jsonld.md`, `smart-information-model.md`; archived divergent cases keyed by seed — never delete |
+| `docs/`, `fuzz-failures/` | `api-parity.md`, `compiled-profiles.md`, `conformance-kit.md`, `conventions.md`, `directives-part2-validation.md`, `flavors.md`, `jsonld.md`, `smart-information-model.md`; archived divergent cases keyed by seed — never delete |
 
 ## Build and test
 

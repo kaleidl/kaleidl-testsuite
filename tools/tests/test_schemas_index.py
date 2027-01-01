@@ -71,7 +71,7 @@ class SchemasIndexTests(unittest.TestCase):
         proc = run_tool("--check")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn(
-            "PASS  schemas/index.json is up to date (9 schemas)", proc.stdout
+            "PASS  schemas/index.json is up to date (10 schemas)", proc.stdout
         )
 
     def test_index_is_the_exact_tool_serialization(self) -> None:
@@ -93,7 +93,7 @@ class SchemasIndexTests(unittest.TestCase):
     def test_index_covers_every_schema_exactly_once(self) -> None:
         on_disk = [path.name for path in schema_paths()]
         listed = [entry["file"] for entry in self.entries]
-        self.assertEqual(len(on_disk), 9)
+        self.assertEqual(len(on_disk), 10)
         self.assertEqual(sorted(listed), on_disk)
         self.assertEqual(len(listed), len(set(listed)))
         self.assertEqual(
@@ -108,7 +108,8 @@ class SchemasIndexTests(unittest.TestCase):
             self.assertEqual(entry["name"], entry["file"].removesuffix(".schema.json"))
         self.assertEqual(
             [entry["file"] for entry in self.entries],
-            ["profile.schema.json", "document.schema.json", "expected.schema.json",
+            ["profile.schema.json", "compiled-profile.schema.json",
+             "document.schema.json", "expected.schema.json",
              "manifest.schema.json", "label-manifest-jsonld.schema.json",
              "anchors.schema.json", "document-lint.schema.json",
              "label-report.schema.json", "conformance.schema.json"],
@@ -119,7 +120,7 @@ class SchemasIndexTests(unittest.TestCase):
         )
 
     def test_every_schema_declares_its_canonical_id(self) -> None:
-        self.assertEqual(len(self.schemas), 9)
+        self.assertEqual(len(self.schemas), 10)
         for file_name, schema in self.schemas.items():
             with self.subTest(schema=file_name):
                 self.assertEqual(schema["$schema"], DRAFT_2020_12)

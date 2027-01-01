@@ -1,6 +1,6 @@
 # JSON Schemas (`https://www.kaleidl.org/schemas/`)
 
-`schemas/` holds the suite's nine JSON Schema artifacts (draft 2020-12,
+`schemas/` holds the suite's ten JSON Schema artifacts (draft 2020-12,
 `"$schema": "https://json-schema.org/draft/2020-12/schema"`). Together
 they pin the compatibility surface every runtime depends on: the
 `mn112/1` profile, the content-tree documents, the expected labels maps
@@ -27,6 +27,7 @@ versioning").
 | Schema | Canonical `$id` | What it validates | `applies_to` |
 | --- | --- | --- | --- |
 | [`profile.schema.json`](../schemas/profile.schema.json) | `https://www.kaleidl.org/schemas/profile.schema.json` | the `mn112/1` profile, YAML realization — `schema` + `instances`, each instance exactly `{ name, type, properties }`; the `type` and numbering `format` enums mirror `data/builtins.json` (`profile_instance_types`, `formats`), with per-type property constraints for `LabelStyle`, `LabelContext`, `Labeller`, `LabelTemplate`, `NumericSequence` and `CharacterSequence` | `vectors/profiles/*.yaml` |
+| [`compiled-profile.schema.json`](../schemas/compiled-profile.schema.json) | `https://www.kaleidl.org/schemas/compiled-profile.schema.json` | the compiled-profile cache envelope (`kaleidl-profile-compiled/1`) — `schema` + `instances`, the same instance list the YAML realization carries, held to `profile.schema.json`'s `$defs` (shared verbatim); the CLI `compile` / `--compiled`, wasm `compile_profile*` and Worker `/compile` wire format ([docs/compiled-profiles.md](compiled-profiles.md)) | `tools/tests/fixtures/compiled/*-compiled.json` |
 | [`document.schema.json`](../schemas/document.schema.json) | `https://www.kaleidl.org/schemas/document.schema.json` | the content-tree document — `{ name, description, root, labels? }`, an element being `{ type, id, context?, number?, definition?, children? }`; also the host i18n vocabulary definition (`documents/labels-*.json`) and the relaxed `lintDocument` definition for the document-lint tree (ids optional, empty or repeated) | `vectors/documents/**/*-tree.json`, `vectors/documents/labels-*.json` |
 | [`expected.schema.json`](../schemas/expected.schema.json) | `https://www.kaleidl.org/schemas/expected.schema.json` | the expected labels map — `{ "<element-id>": { assignment, reference } }`: the two label forms, and no others | `vectors/expected/**/*-labels*.json` |
 | [`manifest.schema.json`](../schemas/manifest.schema.json) | `https://www.kaleidl.org/schemas/manifest.schema.json` | the label manifest — `{ "<element-id>": { assignment, reference, hierarchical, sequence_value, position, labeller_id, anchor? } }`: the full provenance record, the nilable members null when absent, `anchor` optional (a runtime that predates anchors omits it) | `vectors/expected/*-manifest.json` |
@@ -42,7 +43,8 @@ classes of `tools/validate_schemas.rb`.
 ## `schemas/index.json` (`kaleidl-schemas/1`)
 
 The machine-readable catalogue covers every `schemas/*.schema.json` file
-exactly once, in a fixed order: `profile`, `document`, `expected`,
+exactly once, in a fixed order: `profile`, `compiled-profile`,
+`document`, `expected`,
 `manifest`, `label-manifest-jsonld`, `anchors`, `document-lint`,
 `label-report`, `conformance`.
 
@@ -64,7 +66,7 @@ exactly once, in a fixed order: `profile`, `document`, `expected`,
 }
 ```
 
-(Abridged: the committed file carries all nine entries with their full
+(Abridged: the committed file carries all ten entries with their full
 titles and descriptions.)
 
 | Member | Type | Meaning |
@@ -118,4 +120,10 @@ and vice versa, that names, files and ids are unique, that ids match the
 schemas' own `$id`s, that titles and descriptions agree with the schemas,
 and that every `applies_to` pattern matches at least one file.
 `tools/tests/test_schemas_index.py` repeats the catalogue assertions
-independently and covers the generator's `--check` drift detection.
+independently and covers the generator's `--check` drift detection;
+`tools/tests/test_compiled_profile.py` checks the compiled-profile schema
+and its fixtures ([docs/compiled-profiles.md](compiled-profiles.md)).
+`tools/validate_schemas.rb` also validates the committed compiled-profile
+fixtures against `compiled-profile.schema.json`, a compiled envelope
+derived from every fixture profile's YAML realization, and that the
+compiled schema's `$defs` equal `profile.schema.json`'s.

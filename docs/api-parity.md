@@ -14,14 +14,16 @@ Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]`.
 Differential fuzzing lives in `tools/fuzz.sh`.
 
-Port revisions audited: kaleidl 0.1.32+ (the pure-Ruby reference
+Port revisions audited: kaleidl 0.1.36+ (the pure-Ruby reference
 implementation, including the parity-closure tranche of
 kaleidl/kaleidl#128, the wave-5 Metanorma flavor library and
-`label-report` command and the wave-6 JSON-LD label manifest export on
-main), kaleidl-py 0.1.30+, kaleidl-rs 0.1.30+, kaleidl-ts 0.1.30+,
-kaleidl-ruby 0.1.41+, and kaleidl-testsuite v0.1.13/v0.1.14 (the v0.1.13
-snapshot tag and the v0.1.14 snapshot on main carrying the wave-6
-vectors; December 2026). The matrix is published as a page of its own at
+`label-report` command and the wave-6 JSON-LD label manifest export),
+kaleidl-py 0.1.34+, kaleidl-rs 0.1.34+, kaleidl-ts 0.1.35+,
+kaleidl-ruby 0.1.45+, and kaleidl-testsuite v0.1.16+ (the v0.1.16
+snapshot tag carrying the wave-6 JSON-LD fixtures, the wave-7 schema
+`$id` catalogue and the wave-8 SMART Information Model 2.1 crosswalk:
+68 document trees, 61 profiles, 75 expected artifacts; January 2027).
+The matrix is published as a page of its own at
 https://www.kaleidl.org/reference/. Re-audited after the parity-closure
 wave, the rhoella/CLDR tranche, the cross-reference and LML-module
 tranche (kaleidl/kaleidl-rs#103, #87), the label manifest
@@ -77,7 +79,20 @@ surfaces are audited in their own sections below; the convention and
 flavor libraries, the conformance kit, the dynamic parity tests, the
 differential fuzz modes and the distribution surfaces of the 2026-12-31
 waves are summarised under "Conventions, integrations and distribution"
-below.
+below. The wave-7 to wave-11 tranches are covered there and in "Fleet
+notes": the canonical schema `$id`s and catalogue, the `--manifest-jsonld`
+conformance mode and the SMART Information Model 2.1 crosswalk (the
+testsuite, v0.1.15/v0.1.16), the MCP 2026-07-28 dual-era protocol,
+structured output, resources, prompts, completions, MCP Apps extension,
+Server Card and remote registry entry (kaleidl/kaleidl-ts#161, #162, #163,
+#170, #171, #177), the signed release attestations
+(kaleidl/kaleidl-rs#175, kaleidl/kaleidl-ts#182,
+kaleidl/kaleidl-py#141, kaleidl/kaleidl-ruby#178), the testsuite's
+hand-written release-notes workflow creating GitHub Releases for the
+annotated `v`-prefixed snapshot tags from the matching CHANGELOG section
+(`.github/workflows/release-notes.yml`, kaleidl/kaleidl-testsuite#180)
+and its compiled-profile schema (`schemas/compiled-profile.schema.json`,
+kaleidl/kaleidl-testsuite#178).
 
 ## The reference surface (kaleidl, lib/)
 
@@ -86,7 +101,7 @@ below.
 | Profile entry | `Kaleidl.load_profile(path)` — dispatches `.lml` / `.yaml` / `.yml` on the extension; resolves an LML module's `import "path"` directives relative to the importing file's directory | `lib/kaleidl.rb` (`load_profile`), `lib/kaleidl/profile_loader.rb` (`load_file`, `load_lml_file`) |
 | LML loading | `Kaleidl::Lml::Parser.parse`, `Lml::Document` (`instances`, `imports`), `Lml::Instance` (`override`); `Lml::Loader` (`load_file`, `load_source`) for the LML modules (`import "path"` + whole-instance `override`, kaleidl/kaleidl-rs#87): `Kaleidl.load_lml_with_base(source, base_path)`, `ProfileLoader.load_lml_file(path)` / `load_lml_file_with_imports(path)` / `load_lml_with_base(source, base_path)`. `Kaleidl.load_lml(source)` / `ProfileLoader.load_lml(text)` have no base path and refuse imports and bare overrides | `lib/kaleidl.rb` (`load_lml`, `load_lml_with_base`), `lib/kaleidl/lml/` (`parser.rb`, `document.rb`, `instance.rb`, `loader.rb`), `lib/kaleidl/profile_loader.rb` |
 | LML serialization | `Kaleidl::Profile#to_lml` — the canonical LML realization, the inverse of `load_lml` — over `Kaleidl::Lml::Writer.write` / `write_instance` | `lib/kaleidl/profile.rb` (`to_lml`), `lib/kaleidl/lml/writer.rb` |
-| Compiled profile | `Kaleidl::COMPILED_PROFILE_SCHEMA` (`kaleidl-profile-compiled/1`), `Kaleidl.profile_to_compiled(profile)` / `Profile#to_compiled` → the compact JSON envelope beside the instance list, `Kaleidl.load_profile_compiled(source)` → `Profile` (the inverse, validated like the source loaders); the same bytes every runtime writes for the same profile | `lib/kaleidl/compiled_profile.rb`, `lib/kaleidl.rb`, `lib/kaleidl/profile.rb` |
+| Compiled profile | `Kaleidl::COMPILED_PROFILE_SCHEMA` (`kaleidl-profile-compiled/1`), `Kaleidl.profile_to_compiled(profile)` / `Profile#to_compiled` → the compact JSON envelope beside the instance list, `Kaleidl.load_profile_compiled(source)` → `Profile` (the inverse, validated like the source loaders); the same bytes every runtime writes for the same profile (the envelope is published as `schemas/compiled-profile.schema.json` and documented in `docs/compiled-profiles.md`, kaleidl/kaleidl-testsuite#178) | `lib/kaleidl/compiled_profile.rb`, `lib/kaleidl.rb`, `lib/kaleidl/profile.rb` |
 | Convention library | `Kaleidl::Conventions` — `SCHEMA` (`kaleidl-conventions/1`), `Convention` (`id`, `title`, `description`, `lml`, `yaml`), `all`, `ids`, `find(id)` over the embedded `lib/kaleidl/conventions.json` — see "Conventions, integrations and distribution" below | `lib/kaleidl/conventions.rb` |
 | Flavor library | `Kaleidl::Flavors` — `SCHEMA` (`kaleidl-flavors/1`), `Flavor` (`id`, `title`, `description`, `lml`, `yaml`), `all`, `ids`, `find(id)` over the embedded `lib/kaleidl/flavors.json` — see "Conventions, integrations and distribution" below | `lib/kaleidl/flavors.rb` |
 | Profile | `Kaleidl::Profile` — `style`, lookups `labeller` / `labeller_by_id` / `context` / `template` / `sequence` / `element` / `label`, listings `labeller_names` / `context_names` / `template_names` / `sequence_names`; `Profile#==` / `eql?` / `hash` compare the loader's instance data | `lib/kaleidl/profile.rb` |
@@ -188,7 +203,7 @@ below.
 
 ## kaleidl-ruby — the native runtime gem
 
-kaleidl-ruby 0.1.41+ is the magnus extension over the Rust core; its
+kaleidl-ruby 0.1.45+ is the magnus extension over the Rust core; its
 public surface is the runtime contract, not the gem's full model API:
 `Kaleidl.load_profile` / `load_yaml` / `load_lml` return a
 `Kaleidl::Profile` (`instances` of typed `Kaleidl::Instance` records —
@@ -210,7 +225,7 @@ expose the sequence registry. Every operation runs against a
 `register_sequence` / `load_profile` / `load_yaml` / `load_lml` /
 `profile_to_lml` / `sequence_value` / `engine`), and accepts `context:`.
 
-At 0.1.41+ the native runtime raises the typed `Kaleidl::Error` /
+At 0.1.45+ the native runtime raises the typed `Kaleidl::Error` /
 `ParseError` / `ResolutionError` / `SequenceExhaustedError` hierarchy
 mapped from the core's `Error` enum (0.1.28), carries
 `Kaleidl::Profile#to_lml` (with `Kaleidl::Native.profile_to_lml`) and the
@@ -380,9 +395,9 @@ exact JSON equality (key order significant); each runtime's own tests
 also pin the envelope's shape, fixed key order and content — built from
 its vendored manifest map (`golden-tree-manifest.json`,
 `anchors-tree-manifest.json`) — and the shared format pins cross-runtime
-parity. The committed `*-manifest-jsonld.json` fixtures are on the
-testsuite main line (v0.1.14) and are not yet in the ports' vendored
-vectors (pinned at v0.1.13).
+parity. The committed `*-manifest-jsonld.json` fixtures are part of the
+v0.1.16 snapshot (`kaleidl/kaleidl-testsuite v0.1.16`) and are in the
+ports' vendored vectors, whose CI pins `TESTSUITE_REF` to v0.1.16.
 
 ## Diagnostics (Precono) (kaleidl/kaleidl#114)
 
@@ -518,7 +533,8 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   #163): `tools/conformance.py` (result schema `kaleidl-conformance/1`),
   the deterministic SVG badge (`tools/badge.py`) and `docs/conformance-kit.md`;
   the kit checks the whole vector suite — all 75 expected artifacts on
-  the v0.1.14 snapshot (67 expected labels maps: the 21 golden, 7
+  the v0.1.16 snapshot (68 document trees, 61 profiles; 67 expected
+  labels maps: the 21 golden, 7
   convention and 36 flavor runs, collection, modules and anchors; plus
   the two manifests, the two JSON-LD label manifests, the anchors map,
   the document-lint findings and the two label reports) — against the
@@ -541,7 +557,7 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   `compile_profile_with_imports` export over the module directory's
   `.lml` files as an in-memory map (kaleidl/kaleidl-rs#154) — with no
   skips. An audit run of `python3 tools/conformance.py --runtime rs`
-  over the testsuite main line reports conformant: 61 profiles, 68
+  over the v0.1.16 snapshot reports conformant: 61 profiles, 68
   documents, 75 expected artifacts, 0 failures, 0 skipped. The
   conformance-kit workflow runs the self-test and all six runtimes; the
   py and ruby jobs build each port's extension first.
@@ -556,8 +572,7 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   profile, document and optional catalog with the conformance kit's
   path rules (`tools/conformance.py::_heuristic_metadata` plus the
   registered golden sets), and exercise every expected labels map of
-  the vendored snapshot — 66 at v0.1.13, and 67 on the testsuite main
-  line with `clause-prefixed-tree` (the 21 golden sets, the seven
+  the vendored v0.1.16 snapshot — all 67 (the 21 golden sets, the seven
   conventions, the 36 Metanorma flavors, collection, modules and
   anchors). A new vector tranche is exercised with no test-list edit.
 - **Flavor-corpus differential fuzzing**
@@ -656,40 +671,68 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   disables one with `false`. `tools/tests/test_fuzz_args.py` covers the
   argument validation, the zero-case guard, the workflow scripts'
   argument round-trip and all six conditions.
-- **Agent distribution** (kaleidl/kaleidl-ts#153): the Agent Skill
+- **Agent distribution** (kaleidl/kaleidl-ts#153, #163, #177, #182):
+  the Agent Skill
   `skills/kaleidl-labeling/SKILL.md` (Agent Skills `SKILL.md` frontmatter
-  `name: kaleidl-labeling`; shipped in the npm package via `files`;
+  `name: kaleidl-labeling`, `metadata.author` and `metadata.version` kept
+  at the package version; shipped in the npm package via `files`;
   `npx skills add kaleidl/kaleidl-ts`), the repository guide `AGENTS.md`,
   the MCP Registry manifest `server.json` (schema `2025-12-11`, name
-  `io.github.kaleidl/kaleidl`, npm package `kaleidl` (version `0.1.30`)
-  run as `npx -y kaleidl mcp` over stdio; `package.json` carries the
-  matching `mcpName`), `docs/agents.md` and the README "For AI agents"
-  section;
+  `io.github.kaleidl/kaleidl`, npm package `kaleidl` (version `0.1.35`)
+  run as `npx -y kaleidl mcp` over stdio, with
+  `remotes: [{ "type": "streamable-http", "url": "https://api.kaleidl.org/mcp" }]`
+  and the SEP-2127 `icons`; `package.json` carries the
+  matching `mcpName`), `docs/agents.md`, `docs/mcp.md` and the README
+  "For AI agents" section;
   `test/agents.test.ts` pins the skill frontmatter, the tool list against
   `MCP_TOOLS`, the CLI commands the skill names and the `server.json`
-  version sync with `package.json`.
-- **Hosted MCP endpoint** (kaleidl/kaleidl-ts#154): the Worker serves
-  `POST /mcp` — MCP Streamable HTTP, stateless JSON-RPC 2.0, sharing the
-  twelve-tool registry with the stdio server (`src/mcp-tools.ts` is
-  shared by `src/mcp.ts` and `worker/src/mcp.ts`; the stdio server's
-  behaviour is unchanged). `initialize` negotiates the Streamable HTTP
-  revisions `2025-11-25`, `2025-06-18` and `2025-03-26` (echoing a
-  supported requested revision and answering `2025-11-25` otherwise) and
-  returns `capabilities: { tools: { listChanged: false } }`; requests
-  answer JSON, notifications answer `202` with no body, parse/invalid
-  requests answer `400` JSON-RPC errors, method-not-found / invalid
-  params / internal errors answer `200` JSON-RPC errors and tool
-  failures are `isError: true` results; the `MCP-Protocol-Version`
-  header is validated (unsupported value `400 KALEIDL_INVALID_REQUEST`;
-  absent treated as `2025-03-26`); no `Mcp-Session-Id` is minted and no
-  SSE stream is opened, `GET`/`DELETE /mcp` answer `405` (`Allow: POST`),
-  bodies are capped at 1 MiB and `OPTIONS` answers `204`; `2024-11-05`
-  and `2026-07-28` are not served. `/mcp` is described in
-  `worker/openapi.json`; `https://api.kaleidl.org/mcp` is not live yet
-  (the Worker's `api.kaleidl.org` custom domain is owner-gated on DNS).
+  version sync with `package.json`, and the `agent-distribution` CI job
+  validates the skill with the Agent Skills reference validator
+  (`skills-ref`) and `server.json` against the pinned MCP Registry schema.
+- **Hosted MCP endpoint** (kaleidl/kaleidl-ts#154, #161, #162, #170,
+  #171, #177): the Worker serves `POST /mcp` — a dual-era, stateless
+  Streamable HTTP MCP server sharing the twelve-tool registry, the
+  resources (`kaleidl://sequences`, `kaleidl://conventions[/{id}]`,
+  `kaleidl://flavors[/{id}]` and the `ui://kaleidl/label-manifest.html`
+  MCP App view), three prompts (`label-document`, `validate-profile`,
+  `choose-profile`) and completions (`completion/complete`) with the
+  stdio server (`src/mcp-tools.ts` is shared by `src/mcp.ts` and
+  `worker/src/mcp.ts`). The legacy revisions `2025-11-25`, `2025-06-18`
+  and `2025-03-26` are negotiated by `initialize` (echoing a supported
+  requested revision and answering `2025-11-25` otherwise); the modern
+  `2026-07-28` revision is served statelessly from per-request `_meta`
+  (`server/discover`, `resultType: "complete"`, `ttlMs`/`cacheScope`
+  caching, `Mcp-Protocol-Version` / `Mcp-Method` / `Mcp-Name` header
+  validation — `400` with `HeaderMismatch` `-32020` on a mismatch, `404`
+  for an unknown modern method, `400` with
+  `UnsupportedProtocolVersionError` `-32022` for an unsupported version);
+  `2024-11-05` (the deprecated HTTP+SSE transport) is not served. Both
+  eras advertise the MCP Apps extension
+  (`capabilities.extensions["io.modelcontextprotocol/ui"]`, SEP-1724)
+  and serve the bundled view; `GET /mcp/server-card` serves the SEP-2127
+  Server Card (`application/mcp-server-card+json`, with a strong ETag and
+  `If-None-Match` → `304`). Requests answer JSON, notifications answer
+  `202` with no body, legacy parse/invalid requests answer `400` JSON-RPC
+  errors, method-not-found / invalid params / internal errors answer
+  `200` JSON-RPC errors (modern: `404` / `400`) and tool failures are
+  `isError: true` results; the legacy `MCP-Protocol-Version` header is
+  validated when present (unsupported value `400 KALEIDL_INVALID_REQUEST`;
+  absent treated as `2025-03-26`), and a `2026-07-28` request requires it
+  to match the body's `_meta["io.modelcontextprotocol/protocolVersion"]`
+  (missing or mismatched → `400` `HeaderMismatch` `-32020`); no
+  `Mcp-Session-Id` is minted and no SSE stream is opened, `GET`/`DELETE
+  /mcp` answer `405` (`Allow: POST`), bodies are capped at 1 MiB and
+  `OPTIONS` answers `204`. `/mcp` and `/mcp/server-card` are described in
+  `worker/openapi.json` (OpenAPI 3.2.1); `https://api.kaleidl.org/mcp` is
+  not live yet (the Worker's `api.kaleidl.org` custom domain is
+  owner-gated on DNS, kaleidl/kaleidl-ts#164).
 - **Integrations** (kaleidl/kaleidl-ts#124, #125, #126, #127; wave-5
   MCP tools kaleidl/kaleidl-ts#145 and worker routes
-  kaleidl/kaleidl-ts#148): the standalone `kaleidl lsp` server (also the
+  kaleidl/kaleidl-ts#148; MCP 2026-07-28 dual era, structured output,
+  resources and prompts kaleidl/kaleidl-ts#161, #162; MCP Apps view and
+  completions kaleidl/kaleidl-ts#170, #171; deploy workflow
+  kaleidl/kaleidl-ts#172; Server Card kaleidl/kaleidl-ts#177): the
+  standalone `kaleidl lsp` server (also the
   `./lsp` export and the VS Code extension's engine), the
   `editors/tree-sitter-lml` grammar, the ESM-only `kaleidl/remark`
   Markdown plugin, the composite GitHub Action `actions/verify`,
@@ -697,29 +740,49 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   read-only tools: `validate_profile`, `lint_profile`, `label_document`,
   `format_lml`, `list_sequences`, `explain_label`, `lint_document`,
   `label_report`, `list_conventions`, `get_convention`, `list_flavors`,
-  `get_flavor`; the registry lives in the edge-safe `src/mcp-tools.ts`
-  shared with the Worker's `/mcp`, kaleidl/kaleidl-ts#154), and the
-  Cloudflare Worker API source in `worker/` with `openapi.json` (not
-  deployed; hosted at the owner's discretion) — `POST /label`, `/lint`,
+  `get_flavor`, each with a `title`, a JSON Schema 2020-12
+  `outputSchema`, `readOnlyHint` / `idempotentHint` / `openWorldHint`
+  annotations and `structuredContent` results; the registry lives in the
+  edge-safe `src/mcp-tools.ts` shared with the Worker's `/mcp`,
+  kaleidl/kaleidl-ts#154), and the
+  Cloudflare Worker API source in `worker/` with `openapi.json` (OpenAPI
+  3.2.1; not deployed; hosted at the owner's discretion, with a one-click
+  deploy workflow `.github/workflows/deploy-worker.yml`,
+  kaleidl/kaleidl-ts#172) — `POST /label`, `/lint`,
   `/lint-document`, `/label-report`, `/compile`, `/validate`, `/sarif`,
-  `/mcp`, `GET /conventions`, `/conventions/<id>`, `/flavors`,
-  `/flavors/<id>`, `GET /health`, `GET /openapi.json`, with an optional
-  `files` map of relative LML module paths on every profile-bearing
-  route (`format: "yaml"` with `files` is a 400).
+  `/mcp`, `GET /mcp/server-card`, `GET /conventions`, `/conventions/<id>`,
+  `/flavors`, `/flavors/<id>`, `GET /health`, `GET /openapi.json`, with
+  an optional `files` map of relative LML module paths on every
+  profile-bearing route (`format: "yaml"` with `files` is a 400).
 - **C ABI and language bindings** (kaleidl/kaleidl-rs#138): the
   standalone `c-abi/` crate (`kaleidl_version`, `kaleidl_call`,
   `kaleidl_free`; JSON request/response envelope; ops `label`,
   `manifest`, `verify`, `lint`, `validate`, `compile`, `to_lml`,
   `sequences`, `lint_document`, `label_report`), `include/kaleidl.h`,
   Java (FFM) / Go (cgo) / .NET (P/Invoke) bindings under `bindings/`, and
-  a `wasm32-wasip1` build of the CLI.
+  a `wasm32-wasip1` build of the CLI. The crate version — the ABI version
+  string `kaleidl_version` reports — is kept in lockstep with the core at
+  release time and is 0.1.34 (bumped from 0.1.28).
+- **Release attestations and snapshot releases** (kaleidl/kaleidl-rs#175,
+  kaleidl/kaleidl-ts#182, kaleidl/kaleidl-py#141,
+  kaleidl/kaleidl-ruby#178; kaleidl/kaleidl-testsuite#180): the runtime
+  release workflows record GitHub artifact attestations — SLSA build
+  provenance and a CycloneDX SBOM (`actions/attest`) — for the published
+  crate, npm tarball, PyPI distributions and gems (`gh attestation
+  verify`), and the native Ruby gem carries RubyGems 4.1 Sigstore
+  attestations; the testsuite's `v`-prefixed annotated snapshot tags get
+  GitHub Releases titled `kaleidl-testsuite v<version>` with notes from
+  the matching `CHANGELOG.md` section through the hand-written,
+  SHA-pinned `.github/workflows/release-notes.yml` (on `v*` tag pushes
+  and `workflow_dispatch` backfills; the release is created with the
+  default `GITHUB_TOKEN`, so it chains no other workflow).
 - **Downstream example** (kaleidl/kaleidl-ruby#151):
   `examples/metanorma_style/` numbers a Metanorma-flavoured AsciiDoc
   standard through the Asciidoctor adapter.
 
 ## Beyond the reference
 
-The pure-Ruby reference (kaleidl 0.1.32+) is the baseline of the matrix
+The pure-Ruby reference (kaleidl 0.1.36+) is the baseline of the matrix
 above. With the parity closure of kaleidl/kaleidl#128, the wave-5
 Metanorma flavor library and `label-report` command (kaleidl/kaleidl#130,
 #131) and the wave-6 JSON-LD label manifest export (kaleidl/kaleidl#134)
@@ -774,7 +837,7 @@ takes profile text for a single-file profile and compiles an LML
 module from the profile directory's `.lml` files through
 `compile_profile_with_imports` (kaleidl/kaleidl-rs#154), so the
 LML-module vector runs on the wasm runtime too and the conformance kit's
-wasm adapter checks all 73 artifacts with no skips.
+wasm adapter checks all 75 artifacts with no skips.
 
 ### Language integrations and hosted API (kaleidl-ts)
 
@@ -782,15 +845,31 @@ The language integrations (the `lsp` server, the tree-sitter grammar, the
 remark plugin, the composite action and the pre-commit hooks) are listed
 under "Conventions, integrations and distribution" above; the agent
 distribution files (`skills/kaleidl-labeling/SKILL.md`, `AGENTS.md`,
-`server.json`, `docs/agents.md`) and the wave-6 hosted MCP endpoint are
+`server.json`, `docs/agents.md`, `docs/mcp.md`) and the hosted MCP
+endpoint (dual-era protocol, MCP Apps, Server Card) are
 listed there too. The server surfaces:
 
-- The stdio MCP server `kaleidl mcp` (kaleidl/kaleidl-ts#145) advertises
+- The stdio MCP server `kaleidl mcp` (kaleidl/kaleidl-ts#145, #161,
+  #162, #170, #171) advertises
   twelve read-only tools: `validate_profile`, `lint_profile`,
   `label_document`, `format_lml`, `list_sequences`, `explain_label`,
   `lint_document`, `label_report`, `list_conventions`, `get_convention`,
   `list_flavors` and `get_flavor` (an unknown catalogue id is a tool
-  error `KALEIDL_UNKNOWN_CONVENTION` / `KALEIDL_UNKNOWN_FLAVOR`). The
+  error `KALEIDL_UNKNOWN_CONVENTION` / `KALEIDL_UNKNOWN_FLAVOR`). Every
+  tool declares a `title`, a JSON Schema 2020-12 `outputSchema`,
+  `readOnlyHint` / `idempotentHint` / `openWorldHint` annotations and
+  returns `structuredContent` equal to the text content item (errors keep
+  `isError: true` and no `structuredContent`). The server serves the four
+  static resources (`kaleidl://sequences`, `kaleidl://conventions[/{id}]`,
+  `kaleidl://flavors[/{id}]` and the bundled MCP App view
+  `ui://kaleidl/label-manifest.html`, which `label_document`,
+  `explain_label`, `lint_document` and `label_report` reference through
+  `_meta.ui.resourceUri`), the three prompts (`label-document`,
+  `validate-profile`, `choose-profile`) and `completion/complete`. It is
+  dual-era — the legacy initialize revisions (`2025-11-25`, `2025-06-18`,
+  `2025-03-26`, `2024-11-05`; `2025-06-18` fallback) and the stateless
+  `2026-07-28` revision (`server/discover`, per-request `_meta`) — and
+  advertises the MCP Apps extension. The
   tool registry, input handling and JSON-RPC handler live in the
   edge-safe `src/mcp-tools.ts`, shared with the hosted `/mcp` endpoint
   (kaleidl/kaleidl-ts#154); `src/mcp.ts` keeps the stdio framing and
@@ -800,9 +879,11 @@ listed there too. The server surfaces:
   `/lint-document` (`{ document }` → `{ findings }`), `/label-report` (the
   `label-report.json` shape), `/compile` (the `kaleidl-profile-compiled/1`
   envelope), `/validate`, `/sarif`, `/mcp` (MCP Streamable HTTP,
-  kaleidl/kaleidl-ts#154 — stateless JSON-RPC 2.0 over the twelve shared
-  tools; see "Conventions, integrations and distribution" above),
-  `GET /conventions` and
+  kaleidl/kaleidl-ts#154, #161 — dual-era, stateless JSON-RPC 2.0 over
+  the twelve shared tools, resources, prompts and completions; see
+  "Conventions, integrations and distribution" above),
+  `GET /mcp/server-card` (the SEP-2127 Server Card,
+  kaleidl/kaleidl-ts#177), `GET /conventions` and
   `/conventions/<id>`, `GET /flavors` and `/flavors/<id>`, `GET /health`
   and `GET /openapi.json`. Every profile-bearing route (`/label`, `/lint`,
   `/validate`, `/sarif`, `/label-report`, `/compile`) accepts an optional
@@ -810,21 +891,32 @@ listed there too. The server surfaces:
   compiled through `compile_profile_with_imports` with base path `"."`;
   `format: "yaml"` with `files` is a 400 `KALEIDL_INVALID_REQUEST`, and
   `/lint` and `/sarif` hydrate the compiled envelope with
-  `loadProfileCompiled`. `worker/openapi.json` documents `/mcp` and its
-  `McpRequest` / `McpResponse` / `McpError` schemas; the hosted URL
-  `https://api.kaleidl.org/mcp` is not live yet (owner-gated on DNS).
+  `loadProfileCompiled`. `worker/openapi.json` (OpenAPI 3.2.1) documents
+  `/mcp`, `/mcp/server-card` and their schemas; the hosted URL
+  `https://api.kaleidl.org/mcp` is not live yet (owner-gated on DNS,
+  kaleidl/kaleidl-ts#164).
 
 ## Fleet notes
 
 - **Dependency floors (all repos):** kept at the current published
-  versions — kaleidl-rs `precono 0.1` / `rhoella 0.3.63` / `parsanol
-  1.8.20`; pure `precono ~> 0.1` / `rhoella ~> 0.3.83` / `rhoella-cldr
-  ~> 0.2.44` / `lutaml ~> 0.12.48`; kaleidl-ruby `precono ~> 0.1` /
-  `rb_sys ~> 0.9.130` / `magnus 0.9.5`; kaleidl-py `PyYAML>=6.0.5` /
-  `precono~=0.1.1` / `rhoella>=0.3.58` / `rhoella-cldr>=0.2.44`
-  (`parsanol~=1.8.19.1` is already the newest PyPI release); kaleidl-ts
-  `js-yaml ^5.6.1` / `parsanol ^1.8.200` / `precono ^0.1.1` / `rhoella
-  ^0.3.61` / `rhoella-cldr ^0.2.44`.
+  versions — kaleidl-rs `precono 0.1` / `rhoella 0.3.81` / `parsanol
+  1.8.44`; pure `precono ~> 0.1` / `rhoella ~> 0.3.107` / `rhoella-cldr
+  ~> 0.2.57` / `lutaml ~> 0.12.82`; kaleidl-ruby `precono ~> 0.1` /
+  `rb_sys ~> 0.9.130` / `magnus 0.10.0`; kaleidl-py `PyYAML>=6.0.5` /
+  `parsanol~=1.8.35.0` / `precono~=0.1.1` / `rhoella>=0.3.78` /
+  `rhoella-cldr>=0.2.57`; kaleidl-ts `js-yaml ^5.6.2` / `parsanol
+  ^1.8.430` / `precono ^0.1.1` / `rhoella ^0.3.61` / `rhoella-cldr
+  ^0.2.57`.
+- **Compiled-profile schema** (kaleidl/kaleidl-testsuite#178): the
+  `kaleidl-profile-compiled/1` envelope every runtime writes
+  (`profile_to_compiled` / `profileToCompiled` /
+  `Kaleidl.profile_to_compiled`) is published as
+  `schemas/compiled-profile.schema.json` (canonical `$id`
+  `https://www.kaleidl.org/schemas/compiled-profile.schema.json`,
+  sharing `profile.schema.json`'s `$defs` verbatim), catalogued in
+  `schemas/index.json` and documented in `docs/compiled-profiles.md`;
+  core-compiled fixtures (`tools/tests/fixtures/compiled/`) and
+  `tools/tests/test_compiled_profile.py` pin the envelope.
 - **Ractor Context split (Ruby lines):** global read-only content is
   built in the main Ractor and shared; a run's profile, resolver, engine
   and labels are per-Ractor Context. The pure-Ruby reference publishes
@@ -834,14 +926,18 @@ listed there too. The server surfaces:
   in `Kaleidl::Context` and `Kaleidl::Diagnostics`, and `Kaleidl.warm!`
   resolves the autoload tree for worker Ractors.
 - **Fleet versions:** the core crate and the runtimes move in lockstep at
-  0.1.x (audited here at 0.1.30+, with the wave-5 catalogue, manifest
-  and CLI work and the wave-6 JSON-LD manifest export, agent
-  distribution and hosted MCP endpoint on main); the pure-Ruby reference
-  continues the pure gem line (0.1.32+, with the Metanorma flavor
-  library, `label-report` and the JSON-LD export on main) and the native
+  0.1.x (audited here at rs/py 0.1.34+ and ts 0.1.35+, with the MCP
+  2026-07-28 dual-era protocol, resources/prompts/completions, MCP Apps
+  extension and Server Card, the signed release attestations and the
+  MCP Registry entry); the pure-Ruby reference
+  continues the pure gem line (0.1.36+, with the Metanorma flavor
+  library, `label-report`, the JSON-LD export and the refreshed
+  dependency floors) and the native
   kaleidl-ruby runtime continues the bare-name `kaleidl` gem record
-  (0.1.41+, with the manifest API, `label-report` and the JSON-LD export
-  on main).
+  (0.1.45+, with the manifest API, `label-report`, the JSON-LD export
+  and the magnus 0.10.0 floor). The testsuite snapshot is v0.1.16
+  (68 document trees, 61 profiles, 75 expected artifacts), vendored by
+  every port with `TESTSUITE_REF` pinned to v0.1.16.
 
 ## Contract deltas — what remains
 
@@ -955,7 +1051,9 @@ listed there too. The server surfaces:
     (`schemas/label-manifest-jsonld.schema.json`), the generator
     (`tools/build_jsonld_manifest.py`, `--check` in CI), the two
     fixtures and `docs/jsonld.md` (kaleidl/kaleidl-testsuite#151), and
-    the conformance kit checks no JSON-LD mode — the runtime tests pin
-    the envelope. The `label-report` error messages are aligned with the
+    the conformance kit checks the projection on all six built-in
+    runtimes through its `--manifest-jsonld` runner mode
+    (kaleidl/kaleidl-testsuite#163); the runtime tests also pin the
+    envelope. The `label-report` error messages are aligned with the
     core's `{:?}` quoting in Python (kaleidl/kaleidl-py#132) and pinned
     by `render-error-report.json` (kaleidl/kaleidl-testsuite#155).
