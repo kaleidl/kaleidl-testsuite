@@ -55,10 +55,17 @@ jobs:
           workspaces: kaleidl-rs -> kaleidl-rs/target
           env-vars: KALEIDL_RS_REF
       # The core's dev bins are behind its `tools` feature
-      # (kaleidl/kaleidl-rs#182): `--bins` alone builds only `kaleidl`.
+      # (kaleidl/kaleidl-rs#182): `--bins` alone builds only `kaleidl` on
+      # cores that declare the feature. A pinned core that predates it has
+      # no `tools` feature, so enable it only when Cargo.toml declares it.
       - name: Build the reference bins
         working-directory: kaleidl-rs
-        run: cargo build --release --bins --features tools
+        run: |
+          if grep -q '^tools = ' Cargo.toml; then
+            cargo build --release --bins --features tools
+          else
+            cargo build --release --bins
+          fi
       - name: Run the conformance kit against the reference core
         env:
           KALEIDL_RS_DIR: ${{ github.workspace }}/kaleidl-rs
