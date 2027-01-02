@@ -2,10 +2,12 @@ name: release-notes
 
 # Hand-written workflow (not generated — do not move into a template
 # generator): creates the GitHub Release for a snapshot tag from the
-# matching CHANGELOG.md section (kaleidl/kaleidl-testsuite#180). The
-# testsuite publishes `v`-prefixed annotated tags with `VERSION` and the
-# CHANGELOG, but no release automation created GitHub Releases for them;
-# this workflow supplies the release notes.
+# matching CHANGELOG.md section (kaleidl/kaleidl-testsuite#180) and then
+# attaches the signed snapshot assets through sign-release.yml
+# (kaleidl/kaleidl-testsuite#185). The testsuite publishes `v`-prefixed
+# annotated tags with `VERSION` and the CHANGELOG, but no release
+# automation created GitHub Releases for them; this workflow supplies the
+# release notes.
 #
 # Runs on every `v*` tag push and on manual dispatch (for backfills of
 # tags pushed before this workflow existed, e.g. v0.1.16).
@@ -14,7 +16,9 @@ name: release-notes
 # workflow runs triggered by GITHUB_TOKEN-created events, so a release
 # created here does NOT chain-trigger other workflows (e.g. `on: release`).
 # If downstream automation ever needs to react to the release, switch
-# GH_TOKEN to a PAT (or GitHub App token) instead.
+# GH_TOKEN to a PAT (or GitHub App token) instead. The `sign` job calls
+# the reusable sign-release.yml directly rather than reacting to the
+# release event.
 on:
   push:
     tags:
@@ -26,12 +30,16 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write
+# No workflow-wide token permissions (kaleidl/kaleidl-testsuite#186):
+# each job requests only what it writes.
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Create the GitHub Release with the default token.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -108,3 +116,14 @@ jobs:
             --title "kaleidl-testsuite v${VERSION}" \
             --notes-file "$NOTES_FILE" \
             --verify-tag
+
+  # Attach the snapshot archive, SHA256SUMS and keyless Sigstore bundle
+  # to the Release just created (kaleidl/kaleidl-testsuite#185).
+  sign:
+    needs: release
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/sign-release.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}

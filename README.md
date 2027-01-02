@@ -15,6 +15,36 @@ The conformance matrix across the runtimes and the way to verify a
 release are published at
 [kaleidl.org/conformance](https://www.kaleidl.org/conformance).
 
+## Verifying releases
+
+Every snapshot Release (`v*` tag) carries three assets, attached by
+`.github/workflows/sign-release.yml`:
+
+- `kaleidl-testsuite-<version>.tar.gz` — the tagged source tree;
+- `SHA256SUMS` — the archive's SHA-256 checksum;
+- `SHA256SUMS.sigstore.json` — a keyless Sigstore bundle over
+  `SHA256SUMS`, signed with the workflow's OIDC identity.
+
+Download the three assets, verify the signature against the repository's
+workflow identity, then check the archive's checksum:
+
+```sh
+gh release download v0.1.17 --repo kaleidl/kaleidl-testsuite \
+  --pattern 'kaleidl-testsuite-0.1.17.tar.gz' \
+  --pattern SHA256SUMS --pattern SHA256SUMS.sigstore.json
+cosign verify-blob \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl-testsuite/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+`cosign verify-blob` confirms `SHA256SUMS` was signed by a workflow of
+this repository (`https://github.com/kaleidl/kaleidl-testsuite/`) through
+the GitHub Actions OIDC issuer; `sha256sum -c` (on macOS,
+`shasum -a 256 -c SHA256SUMS`) confirms the archive matches it.
+
 ## Contract
 
 Every implementation, given the same inputs, must produce the same
