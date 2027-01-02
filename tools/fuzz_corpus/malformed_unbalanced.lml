@@ -1,0 +1,8 @@
+// Seed corpus input for tools/fuzz_atheris.py
+// (kaleidl/kaleidl-testsuite#187): an unterminated LabelStyle block and
+// nested definition block — the scanner must reject it with SystemExit.
+
+instance Broken < LabelStyle {
+  name = "Broken"
+  definition {
+    never closed

@@ -1,0 +1,10 @@
+// Seed corpus input for tools/fuzz_atheris.py
+// (kaleidl/kaleidl-testsuite#187): a labeller bound to an undeclared
+// context — the Profile parser must reject it with ValueError.
+
+instance ClauseLabeller < Labeller {
+  id = "clause_labeller"
+  type = "clause"
+  context = ref:(MissingContext)
+  template = ClauseTemplate
+}
