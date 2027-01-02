@@ -3,6 +3,54 @@
 All notable changes to the kaleidl-testsuite snapshot are documented here.
 Versioning: `VERSION` plus `v`-prefixed tags.
 
+## [0.1.18] - 2027-01-02
+
+### Added
+
+- Signed snapshot releases (kaleidl/kaleidl-testsuite#185): the
+  reusable `.github/workflows/sign-release.yml` checks out the tagged
+  tree, builds `kaleidl-testsuite-<version>.tar.gz` with `git archive`,
+  writes `SHA256SUMS`, signs it keyless with cosign through the
+  workflow's OIDC identity, self-verifies the bundle, and attaches the
+  archive, `SHA256SUMS` and `SHA256SUMS.sigstore.json` to the GitHub
+  Release; `release-notes.yml` calls it through a `sign` job after
+  creating the release, and it can be dispatched with a `tag` input to
+  backfill earlier releases. `README.md` documents the
+  `cosign verify-blob` and `sha256sum -c` verification. The release
+  workflows scope token permissions per job — top-level
+  `permissions: {}`, `contents: write` on the release job and
+  `contents: write` plus `id-token: write` on the sign job
+  (kaleidl/kaleidl-testsuite#186).
+
+- Atheris fuzz target for the Python LML parsers
+  (kaleidl/kaleidl-testsuite#187): `tools/fuzz_atheris.py` drives the
+  pure-stdlib Python LML text parsers — `build_flavors_json.py`'s
+  LabelStyle scanner and provenance helpers and
+  `gen_flavor_fuzz_case.py`'s profile parser — with arbitrary bytes
+  decoded as UTF-8 with replacement, rescuing only their documented
+  parse errors (SystemExit / ValueError) and checking the parse
+  post-conditions; `tools/fuzz_corpus/` seeds a valid profile and
+  malformed inputs, `tools/fuzz-requirements.txt` pins atheris 3.1.0
+  with PyPI wheel hashes, `.github/workflows/fuzz-atheris.yml` runs it
+  nightly and on dispatch, `tools/fuzz_atheris.md` documents local
+  runs, and `tools/tests/test_fuzz_atheris.py` covers the harness.
+
+### Changed
+
+- The conformance reference pin `KALEIDL_RS_REF` moves to kaleidl-rs
+  0.1.36 (`fd7cdce0`) in `.github/workflows/contract.yml` and
+  `.github/workflows/conformance-kit.yml`. The vectors are unchanged
+  from v0.1.17 (68 document trees, 61 profiles, 75 expected artifacts).
+
+- API-parity audit refreshed for the wave-13 fleet
+  (kaleidl/kaleidl-testsuite#190): audited revisions (kaleidl-rs 0.1.36+,
+  kaleidl-ts 0.1.37+, kaleidl-py 0.1.36+, kaleidl-ruby 0.1.47+, the
+  pure-Ruby reference 0.1.38+, kaleidl-testsuite v0.1.18+), the current
+  dependency floors, the wave-12 signed release manifests (SHA256SUMS
+  plus a keyless Sigstore bundle) and coverage-guided fuzzing (Atheris,
+  fast-check, ClusterFuzzLite + ruzzy), the C ABI version (0.1.36) and
+  v0.1.18 vendoring.
+
 ## [0.1.17] - 2027-01-02
 
 ### Added

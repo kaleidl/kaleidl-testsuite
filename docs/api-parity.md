@@ -14,15 +14,16 @@ Run the behavioral half of the contract with the mutual-parity runner:
 `tools/parity.sh <kaleidl-gem> <kaleidl-py> <kaleidl-rs> <kaleidl-ts> [<kaleidl-ruby>]`.
 Differential fuzzing lives in `tools/fuzz.sh`.
 
-Port revisions audited: kaleidl 0.1.36+ (the pure-Ruby reference
+Port revisions audited: kaleidl 0.1.38+ (the pure-Ruby reference
 implementation, including the parity-closure tranche of
 kaleidl/kaleidl#128, the wave-5 Metanorma flavor library and
 `label-report` command and the wave-6 JSON-LD label manifest export),
-kaleidl-py 0.1.34+, kaleidl-rs 0.1.34+, kaleidl-ts 0.1.35+,
-kaleidl-ruby 0.1.45+, and kaleidl-testsuite v0.1.16+ (the v0.1.16
-snapshot tag carrying the wave-6 JSON-LD fixtures, the wave-7 schema
-`$id` catalogue and the wave-8 SMART Information Model 2.1 crosswalk:
-68 document trees, 61 profiles, 75 expected artifacts; January 2027).
+kaleidl-py 0.1.36+, kaleidl-rs 0.1.36+, kaleidl-ts 0.1.37+,
+kaleidl-ruby 0.1.47+, and kaleidl-testsuite v0.1.18+ (the v0.1.18
+snapshot tag, whose vectors are unchanged from v0.1.16: the wave-6
+JSON-LD fixtures, the wave-7 schema `$id` catalogue and the wave-8
+SMART Information Model 2.1 crosswalk — 68 document trees, 61 profiles,
+75 expected artifacts; January 2027).
 The matrix is published as a page of its own at
 https://www.kaleidl.org/reference/. Re-audited after the parity-closure
 wave, the rhoella/CLDR tranche, the cross-reference and LML-module
@@ -79,7 +80,7 @@ surfaces are audited in their own sections below; the convention and
 flavor libraries, the conformance kit, the dynamic parity tests, the
 differential fuzz modes and the distribution surfaces of the 2026-12-31
 waves are summarised under "Conventions, integrations and distribution"
-below. The wave-7 to wave-11 tranches are covered there and in "Fleet
+below. The wave-7 to wave-13 tranches are covered there and in "Fleet
 notes": the canonical schema `$id`s and catalogue, the `--manifest-jsonld`
 conformance mode and the SMART Information Model 2.1 crosswalk (the
 testsuite, v0.1.15/v0.1.16), the MCP 2026-07-28 dual-era protocol,
@@ -92,7 +93,18 @@ hand-written release-notes workflow creating GitHub Releases for the
 annotated `v`-prefixed snapshot tags from the matching CHANGELOG section
 (`.github/workflows/release-notes.yml`, kaleidl/kaleidl-testsuite#180)
 and its compiled-profile schema (`schemas/compiled-profile.schema.json`,
-kaleidl/kaleidl-testsuite#178).
+kaleidl/kaleidl-testsuite#178). Wave 12 adds the signed release
+manifests — `SHA256SUMS` plus a keyless Sigstore
+`SHA256SUMS.sigstore.json` bundle attached to every GitHub Release, and
+the testsuite snapshot archive (kaleidl/kaleidl-rs#193,
+kaleidl/kaleidl-ts#189, kaleidl/kaleidl-py#150,
+kaleidl/kaleidl-ruby#185, kaleidl/kaleidl#151,
+kaleidl/kaleidl-testsuite#185) — with job-scoped token permissions,
+and coverage-guided fuzzing: Atheris over the Python LML parsers
+(kaleidl/kaleidl-testsuite#187, kaleidl/kaleidl-py#151), fast-check
+property tests in kaleidl-ts (kaleidl/kaleidl-ts#191) and
+ClusterFuzzLite + ruzzy in kaleidl-ruby and the pure-Ruby reference
+(kaleidl/kaleidl-ruby#187, kaleidl/kaleidl#153).
 
 ## The reference surface (kaleidl, lib/)
 
@@ -203,7 +215,7 @@ kaleidl/kaleidl-testsuite#178).
 
 ## kaleidl-ruby — the native runtime gem
 
-kaleidl-ruby 0.1.45+ is the magnus extension over the Rust core; its
+kaleidl-ruby 0.1.47+ is the magnus extension over the Rust core; its
 public surface is the runtime contract, not the gem's full model API:
 `Kaleidl.load_profile` / `load_yaml` / `load_lml` return a
 `Kaleidl::Profile` (`instances` of typed `Kaleidl::Instance` records —
@@ -225,7 +237,7 @@ expose the sequence registry. Every operation runs against a
 `register_sequence` / `load_profile` / `load_yaml` / `load_lml` /
 `profile_to_lml` / `sequence_value` / `engine`), and accepts `context:`.
 
-At 0.1.45+ the native runtime raises the typed `Kaleidl::Error` /
+At 0.1.47+ the native runtime raises the typed `Kaleidl::Error` /
 `ParseError` / `ResolutionError` / `SequenceExhaustedError` hierarchy
 mapped from the core's `Error` enum (0.1.28), carries
 `Kaleidl::Profile#to_lml` (with `Kaleidl::Native.profile_to_lml`) and the
@@ -395,9 +407,9 @@ exact JSON equality (key order significant); each runtime's own tests
 also pin the envelope's shape, fixed key order and content — built from
 its vendored manifest map (`golden-tree-manifest.json`,
 `anchors-tree-manifest.json`) — and the shared format pins cross-runtime
-parity. The committed `*-manifest-jsonld.json` fixtures are part of the
+parity. The committed `*-manifest-jsonld.json` fixtures entered in the
 v0.1.16 snapshot (`kaleidl/kaleidl-testsuite v0.1.16`) and are in the
-ports' vendored vectors, whose CI pins `TESTSUITE_REF` to v0.1.16.
+ports' vendored vectors, whose CI pins `TESTSUITE_REF` to v0.1.18.
 
 ## Diagnostics (Precono) (kaleidl/kaleidl#114)
 
@@ -533,7 +545,7 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   #163): `tools/conformance.py` (result schema `kaleidl-conformance/1`),
   the deterministic SVG badge (`tools/badge.py`) and `docs/conformance-kit.md`;
   the kit checks the whole vector suite — all 75 expected artifacts on
-  the v0.1.16 snapshot (68 document trees, 61 profiles; 67 expected
+  the v0.1.18 snapshot (68 document trees, 61 profiles; 67 expected
   labels maps: the 21 golden, 7
   convention and 36 flavor runs, collection, modules and anchors; plus
   the two manifests, the two JSON-LD label manifests, the anchors map,
@@ -557,7 +569,7 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   `compile_profile_with_imports` export over the module directory's
   `.lml` files as an in-memory map (kaleidl/kaleidl-rs#154) — with no
   skips. An audit run of `python3 tools/conformance.py --runtime rs`
-  over the v0.1.16 snapshot reports conformant: 61 profiles, 68
+  over the v0.1.18 snapshot reports conformant: 61 profiles, 68
   documents, 75 expected artifacts, 0 failures, 0 skipped. The
   conformance-kit workflow runs the self-test and all six runtimes; the
   py and ruby jobs build each port's extension first.
@@ -572,7 +584,7 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   profile, document and optional catalog with the conformance kit's
   path rules (`tools/conformance.py::_heuristic_metadata` plus the
   registered golden sets), and exercise every expected labels map of
-  the vendored v0.1.16 snapshot — all 67 (the 21 golden sets, the seven
+  the vendored v0.1.18 snapshot — all 67 (the 21 golden sets, the seven
   conventions, the 36 Metanorma flavors, collection, modules and
   anchors). A new vector tranche is exercised with no test-list edit.
 - **Flavor-corpus differential fuzzing**
@@ -678,7 +690,7 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   at the package version; shipped in the npm package via `files`;
   `npx skills add kaleidl/kaleidl-ts`), the repository guide `AGENTS.md`,
   the MCP Registry manifest `server.json` (schema `2025-12-11`, name
-  `io.github.kaleidl/kaleidl`, npm package `kaleidl` (version `0.1.35`)
+  `io.github.kaleidl/kaleidl`, npm package `kaleidl` (version `0.1.37`)
   run as `npx -y kaleidl mcp` over stdio, with
   `remotes: [{ "type": "streamable-http", "url": "https://api.kaleidl.org/mcp" }]`
   and the SEP-2127 `icons`; `package.json` carries the
@@ -762,27 +774,50 @@ kaleidl/kaleidl#128, #130) as well as rs, py, ts and native Ruby.
   Java (FFM) / Go (cgo) / .NET (P/Invoke) bindings under `bindings/`, and
   a `wasm32-wasip1` build of the CLI. The crate version — the ABI version
   string `kaleidl_version` reports — is kept in lockstep with the core at
-  release time and is 0.1.34 (bumped from 0.1.28).
+  release time and is 0.1.36 (bumped from 0.1.34).
 - **Release attestations and snapshot releases** (kaleidl/kaleidl-rs#175,
   kaleidl/kaleidl-ts#182, kaleidl/kaleidl-py#141,
-  kaleidl/kaleidl-ruby#178; kaleidl/kaleidl-testsuite#180): the runtime
-  release workflows record GitHub artifact attestations — SLSA build
-  provenance and a CycloneDX SBOM (`actions/attest`) — for the published
-  crate, npm tarball, PyPI distributions and gems (`gh attestation
-  verify`), and the native Ruby gem carries RubyGems 4.1 Sigstore
-  attestations; the testsuite's `v`-prefixed annotated snapshot tags get
-  GitHub Releases titled `kaleidl-testsuite v<version>` with notes from
-  the matching `CHANGELOG.md` section through the hand-written,
-  SHA-pinned `.github/workflows/release-notes.yml` (on `v*` tag pushes
-  and `workflow_dispatch` backfills; the release is created with the
-  default `GITHUB_TOKEN`, so it chains no other workflow).
+  kaleidl/kaleidl-ruby#178; kaleidl/kaleidl-testsuite#180,
+  #185): the runtime release workflows record GitHub artifact
+  attestations — SLSA build provenance and a CycloneDX SBOM
+  (`actions/attest`) — for the published crate, npm tarball, PyPI
+  distributions and gems (`gh attestation verify`), and the native Ruby
+  gem carries RubyGems 4.1 Sigstore attestations; the testsuite's
+  `v`-prefixed annotated snapshot tags get GitHub Releases titled
+  `kaleidl-testsuite v<version>` with notes from the matching
+  `CHANGELOG.md` section through the hand-written, SHA-pinned
+  `.github/workflows/release-notes.yml` (on `v*` tag pushes and
+  `workflow_dispatch` backfills; the release is created with the
+  default `GITHUB_TOKEN`, so it chains no other workflow). Wave 12 adds
+  signed release manifests: the runtime release workflows and the
+  testsuite's reusable SHA-pinned `.github/workflows/sign-release.yml`
+  attach `SHA256SUMS` and a keyless cosign `SHA256SUMS.sigstore.json`
+  bundle (with the snapshot archive or release tarball) to every GitHub
+  Release, self-verified before upload and backfillable through a `tag`
+  dispatch (kaleidl/kaleidl-rs#193, kaleidl/kaleidl-ts#189,
+  kaleidl/kaleidl-py#150, kaleidl/kaleidl-ruby#185,
+  kaleidl/kaleidl#151, kaleidl/kaleidl-testsuite#185), with workflow
+  token permissions scoped to jobs (kaleidl/kaleidl-ruby#186,
+  kaleidl/kaleidl#152, kaleidl/kaleidl-testsuite#186); the READMEs
+  document `cosign verify-blob` and `sha256sum -c`.
+- **Coverage-guided fuzzing** (wave 12): Atheris targets drive the
+  Python LML parsers — the testsuite's pure-stdlib loader and scanner
+  parsers (`tools/fuzz_atheris.py` with a seed corpus and hash-pinned
+  requirements, kaleidl/kaleidl-testsuite#187) and kaleidl-py's profile
+  loaders (`fuzz/fuzz_lml.py`, kaleidl/kaleidl-py#151); kaleidl-ts
+  gains seeded fast-check property tests over LML round-trips, parse
+  errors, determinism and decimal sequences (kaleidl/kaleidl-ts#191);
+  and kaleidl-ruby and the pure-Ruby reference run ClusterFuzzLite +
+  ruzzy harnesses over the LML parser (kaleidl/kaleidl-ruby#187,
+  kaleidl/kaleidl#153, whose fuzzing also turned malformed numbers and
+  body tokens into `Kaleidl::ParseError`).
 - **Downstream example** (kaleidl/kaleidl-ruby#151):
   `examples/metanorma_style/` numbers a Metanorma-flavoured AsciiDoc
   standard through the Asciidoctor adapter.
 
 ## Beyond the reference
 
-The pure-Ruby reference (kaleidl 0.1.36+) is the baseline of the matrix
+The pure-Ruby reference (kaleidl 0.1.38+) is the baseline of the matrix
 above. With the parity closure of kaleidl/kaleidl#128, the wave-5
 Metanorma flavor library and `label-report` command (kaleidl/kaleidl#130,
 #131) and the wave-6 JSON-LD label manifest export (kaleidl/kaleidl#134)
@@ -899,14 +934,14 @@ listed there too. The server surfaces:
 ## Fleet notes
 
 - **Dependency floors (all repos):** kept at the current published
-  versions — kaleidl-rs `precono 0.1` / `rhoella 0.3.81` / `parsanol
-  1.8.44`; pure `precono ~> 0.1` / `rhoella ~> 0.3.107` / `rhoella-cldr
-  ~> 0.2.57` / `lutaml ~> 0.12.82`; kaleidl-ruby `precono ~> 0.1` /
-  `rb_sys ~> 0.9.130` / `magnus 0.10.0`; kaleidl-py `PyYAML>=6.0.5` /
-  `parsanol~=1.8.35.0` / `precono~=0.1.1` / `rhoella>=0.3.78` /
-  `rhoella-cldr>=0.2.57`; kaleidl-ts `js-yaml ^5.6.2` / `parsanol
-  ^1.8.430` / `precono ^0.1.1` / `rhoella ^0.3.61` / `rhoella-cldr
-  ^0.2.57`.
+  versions — kaleidl-rs `precono 0.1` / `rhoella 0.3.83` / `parsanol
+  1.8.45` (the wasm crate keeps `rhoella 0.3.63`); pure `precono ~> 0.1`
+  / `rhoella ~> 0.3.109` / `rhoella-cldr ~> 0.2.58` / `lutaml ~>
+  0.12.85`; kaleidl-ruby `precono ~> 0.1` / `rb_sys ~> 0.9.130` /
+  `magnus 0.10.0`; kaleidl-py `PyYAML>=6.0.5` / `parsanol~=1.8.35.0` /
+  `precono~=0.1.1` / `rhoella>=0.3.80` / `rhoella-cldr>=0.2.58`;
+  kaleidl-ts `js-yaml ^5.7.0` / `parsanol ^1.8.450` / `precono ^0.1.6` /
+  `rhoella ^0.3.61` / `rhoella-cldr ^0.2.58`.
 - **Compiled-profile schema** (kaleidl/kaleidl-testsuite#178): the
   `kaleidl-profile-compiled/1` envelope every runtime writes
   (`profile_to_compiled` / `profileToCompiled` /
@@ -926,18 +961,19 @@ listed there too. The server surfaces:
   in `Kaleidl::Context` and `Kaleidl::Diagnostics`, and `Kaleidl.warm!`
   resolves the autoload tree for worker Ractors.
 - **Fleet versions:** the core crate and the runtimes move in lockstep at
-  0.1.x (audited here at rs/py 0.1.34+ and ts 0.1.35+, with the MCP
+  0.1.x (audited here at rs/py 0.1.36+ and ts 0.1.37+, with the MCP
   2026-07-28 dual-era protocol, resources/prompts/completions, MCP Apps
-  extension and Server Card, the signed release attestations and the
-  MCP Registry entry); the pure-Ruby reference
-  continues the pure gem line (0.1.36+, with the Metanorma flavor
-  library, `label-report`, the JSON-LD export and the refreshed
-  dependency floors) and the native
+  extension and Server Card, the signed release attestations and
+  manifests and the MCP Registry entry); the pure-Ruby reference
+  continues the pure gem line (0.1.38+, with the Metanorma flavor
+  library, `label-report`, the JSON-LD export, the signed release
+  manifest and the refreshed dependency floors) and the native
   kaleidl-ruby runtime continues the bare-name `kaleidl` gem record
-  (0.1.45+, with the manifest API, `label-report`, the JSON-LD export
-  and the magnus 0.10.0 floor). The testsuite snapshot is v0.1.16
-  (68 document trees, 61 profiles, 75 expected artifacts), vendored by
-  every port with `TESTSUITE_REF` pinned to v0.1.16.
+  (0.1.47+, with the manifest API, `label-report`, the JSON-LD export,
+  the signed release manifest and the magnus 0.10.0 floor). The
+  testsuite snapshot is v0.1.18 (68 document trees, 61 profiles, 75
+  expected artifacts, unchanged from v0.1.16), vendored by every port
+  with `TESTSUITE_REF` pinned to v0.1.18.
 
 ## Contract deltas — what remains
 

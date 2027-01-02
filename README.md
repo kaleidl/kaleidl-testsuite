@@ -29,8 +29,8 @@ Download the three assets, verify the signature against the repository's
 workflow identity, then check the archive's checksum:
 
 ```sh
-gh release download v0.1.17 --repo kaleidl/kaleidl-testsuite \
-  --pattern 'kaleidl-testsuite-0.1.17.tar.gz' \
+gh release download v0.1.18 --repo kaleidl/kaleidl-testsuite \
+  --pattern 'kaleidl-testsuite-0.1.18.tar.gz' \
   --pattern SHA256SUMS --pattern SHA256SUMS.sigstore.json
 cosign verify-blob \
   --bundle SHA256SUMS.sigstore.json \
@@ -896,8 +896,8 @@ asserts full parity at the pinned tag.
 
 The monorepo stays the generating reference; this repository is the
 consumable snapshot. Versioning: `VERSION` plus `v`-prefixed tags —
-this snapshot is `v0.1.17`, engine-verified against the conformance
-reference kaleidl/kaleidl-rs (`13a0c1d5`): it builds on the v0.1.13
+this snapshot is `v0.1.18`, engine-verified against the conformance
+reference kaleidl/kaleidl-rs (`fd7cdce0`): it builds on the v0.1.13
 snapshot — the Metanorma flavor profile corpus (36 real flavor LADL
 label-style profiles from the Metanorma flavor gems, metanorma-taste
 and the metanorma/ladl-profiles staging repository, each with a probe
@@ -951,7 +951,17 @@ test (`tools/tests/test_extract_published.py`), the API-parity refresh
 contract job building the core's developer bins with `--features tools`
 when the pinned core declares that feature
 (kaleidl/kaleidl-testsuite#178, #179, #180, #181, #183;
-kaleidl/kaleidl-rs#182). The conformance kit
+kaleidl/kaleidl-rs#182) — and adds the wave-12 tranche: signed snapshot
+releases (`.github/workflows/sign-release.yml` attaching the snapshot
+archive, `SHA256SUMS` and a keyless Sigstore bundle, called from
+`release-notes.yml` after job-scoped token permissions and documented
+in "Verifying releases" above), the Atheris fuzz target for the Python
+LML parsers (`tools/fuzz_atheris.py`, the `tools/fuzz_corpus/` seed
+corpus, hash-pinned `tools/fuzz-requirements.txt`,
+`.github/workflows/fuzz-atheris.yml`, `tools/fuzz_atheris.md` and
+`tools/tests/test_fuzz_atheris.py`) and the wave-13 API-parity refresh
+(`docs/api-parity.md`, kaleidl/kaleidl-testsuite#185, #186, #187,
+#190). The conformance kit
 checks all 75 expected
 artifacts (61 profiles, 68 documents; 65 vector runs — 21 golden runs,
 the anchors vector, seven conventions and 36 flavors — plus the two
