@@ -2,17 +2,21 @@ name: sign-release
 
 # Hand-written workflow (not generated — do not move into a template
 # generator): attaches the signed snapshot assets to a GitHub Release
-# (kaleidl/kaleidl-testsuite#185). Every snapshot release carries three
-# assets:
+# (kaleidl/kaleidl-testsuite#185, kaleidl/kaleidl-testsuite#193). Every
+# snapshot release carries four assets:
 #
-#   kaleidl-testsuite-<version>.tar.gz    the tagged tree (git archive)
-#   SHA256SUMS                            its SHA-256 checksum
-#   SHA256SUMS.sigstore.json              a keyless Sigstore bundle over
-#                                         SHA256SUMS (cosign sign-blob)
+#   kaleidl-testsuite-<version>.tar.gz     the tagged tree (git archive)
+#   kaleidl-testsuite-<version>.intoto.jsonl
+#                                          the build provenance bundle for
+#                                          the archive (actions/attest,
+#                                          downloaded with gh attestation)
+#   SHA256SUMS                             its SHA-256 checksum
+#   SHA256SUMS.sigstore.json               a keyless Sigstore bundle over
+#                                          SHA256SUMS (cosign sign-blob)
 #
-# The signature is produced through the workflow's OIDC identity
-# (Fulcio/Rekor, no long-lived key) and self-verified before upload, so
-# a release asset can be checked with:
+# The signature and the build attestation are produced through the
+# workflow's OIDC identity (Fulcio/Rekor, no long-lived key) and
+# self-verified before upload, so a release asset can be checked with:
 #
 #   cosign verify-blob \
 #     --bundle SHA256SUMS.sigstore.json \
@@ -20,6 +24,8 @@ name: sign-release
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
 #     SHA256SUMS
 #   sha256sum -c SHA256SUMS
+#   gh attestation verify kaleidl-testsuite-<version>.tar.gz \
+#     --repo kaleidl/kaleidl-testsuite
 #
 # release-notes.yml calls this workflow after creating the Release
 # (`sign` job). It can also be dispatched directly from main to backfill
@@ -52,10 +58,13 @@ jobs:
   sign:
     runs-on: ubuntu-latest
     # contents: write attaches the assets to the Release; id-token: write
-    # mints the OIDC token cosign exchanges for its keyless signature.
+    # mints the OIDC token cosign exchanges for its keyless signature and
+    # that actions/attest uses for the build provenance; attestations:
+    # write stores the attestation in GitHub's attestation store.
     permissions:
       contents: write
       id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -91,6 +100,11 @@ jobs:
           } >> "$GITHUB_ENV"
           cat "$dir/SHA256SUMS"
 
+      - name: Attest the snapshot archive (build provenance)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ runner.temp }}/release-assets/kaleidl-testsuite-*.tar.gz
+
       - name: Sign SHA256SUMS with Sigstore (keyless)
         run: |
           set -euo pipefail
@@ -118,3 +132,27 @@ jobs:
             "$ASSETS_DIR/kaleidl-testsuite-$VERSION.tar.gz" \
             "$ASSETS_DIR/SHA256SUMS" \
             "$ASSETS_DIR/SHA256SUMS.sigstore.json"
+
+      - name: Download the build attestation and attach it to the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/attestation"
+          mkdir -p "$dir"
+          ( cd "$dir" && gh attestation download "$ASSETS_DIR/kaleidl-testsuite-$VERSION.tar.gz" \
+              --repo "$GITHUB_REPOSITORY" )
+          bundle=("$dir"/sha256:*.jsonl)
+          if [ "${#bundle[@]}" -ne 1 ] || [ ! -s "${bundle[0]}" ]; then
+            echo "::error::gh attestation download produced no attestation bundle for kaleidl-testsuite-$VERSION.tar.gz"
+            exit 1
+          fi
+          # Byte-for-byte from gh: the release asset is the downloaded
+          # attestation bundle, named after the archive (kaleidl/kaleidl-testsuite#193).
+          cp "${bundle[0]}" "$ASSETS_DIR/kaleidl-testsuite-$VERSION.intoto.jsonl"
+          gh attestation verify "$ASSETS_DIR/kaleidl-testsuite-$VERSION.tar.gz" \
+            --repo "$GITHUB_REPOSITORY" \
+            --bundle "$ASSETS_DIR/kaleidl-testsuite-$VERSION.intoto.jsonl"
+          gh release upload "$TAG" --clobber \
+            "$ASSETS_DIR/kaleidl-testsuite-$VERSION.intoto.jsonl"
