@@ -1,0 +1,17 @@
+// Seed corpus input for tools/fuzz_atheris.py
+// (kaleidl/kaleidl-testsuite#187): two LabelStyle instances — the parser
+// requires exactly one and must reject it with SystemExit.
+
+instance First < LabelStyle {
+  name = "First"
+  definition {
+    first
+  }
+}
+
+instance Second < LabelStyle {
+  name = "Second"
+  definition {
+    second
+  }
+}

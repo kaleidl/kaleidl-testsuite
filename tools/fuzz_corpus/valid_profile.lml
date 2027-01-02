@@ -1,0 +1,35 @@
+// Vendored from metanorma/metanorma-iso@98d6bc3c (lib/metanorma/iso/label_style.lml, 2026-12-14) for the
+// Metanorma flavor profile corpus of the conformance suite.
+// See docs/flavors.md for the provenance table.
+
+// Seed corpus input for tools/fuzz_atheris.py
+// (kaleidl/kaleidl-testsuite#187): a valid profile exercising the
+// LabelStyle scanner, the provenance header and the Profile parser.
+
+instance FuzzLabelStyle < LabelStyle {
+  name = "Fuzz Label Style"
+  definition {
+    A small label style with a // comment containing a closing brace }
+    and a string containing "a quoted } brace" inside the definition.
+  }
+}
+
+instance DocumentContext < LabelContext {
+  name = "Document Context"
+}
+
+instance ClauseContext < LabelContext {
+  name = "Clause Context"
+  parent = ref:(DocumentContext)
+}
+
+instance ClauseTemplate < LabelTemplate {
+  pattern = "Clause %n"
+}
+
+instance ClauseLabeller < Labeller {
+  id = "clause_labeller"
+  type = "clause"
+  context = ref:(ClauseContext)
+  template = ClauseTemplate
+}

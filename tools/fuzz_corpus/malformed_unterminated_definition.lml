@@ -1,0 +1,8 @@
+// Seed corpus input for tools/fuzz_atheris.py
+// (kaleidl/kaleidl-testsuite#187): an unterminated quoted definition — the
+// LabelStyle parser must reject it with SystemExit.
+
+instance Unterminated < LabelStyle {
+  name = "Unterminated"
+  definition = "no closing quote
+}

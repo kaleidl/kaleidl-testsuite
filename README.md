@@ -773,6 +773,16 @@ uploads `fuzz-failures/` as an artifact and
 names the seed and the differing pair; reproduce it from that seed as
 below.
 
+The Python tooling also has a coverage-guided Atheris target,
+`tools/fuzz_atheris.py` (kaleidl/kaleidl-testsuite#187): it drives the
+LML text parsers — the LabelStyle scanner and provenance helpers of
+`tools/build_flavors_json.py` and the profile parser of
+`tools/gen_flavor_fuzz_case.py` — with arbitrary bytes over the seed
+corpus in `tools/fuzz_corpus/`, rescuing only their documented parse
+errors. `.github/workflows/fuzz-atheris.yml` runs it nightly and on
+dispatch; local usage is in
+[tools/fuzz_atheris.md](tools/fuzz_atheris.md).
+
 ### Reproducing a failure
 
 A case is a pure function of its seed — stdlib only, no clock, no
