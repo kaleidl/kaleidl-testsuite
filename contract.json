@@ -1,0 +1,747 @@
+{
+ "schema": "kaleidl-conformance/1",
+ "generated_at": "2027-01-02T11:29:57Z",
+ "suite": {
+  "version": "0.1.18",
+  "commit": "775b469c71071faa3c109867221805e32add0118"
+ },
+ "core": {
+  "rev": "fd7cdce005e20d4dfd75ae355006bbe8c5763dae"
+ },
+ "lint": {
+  "profiles": 61,
+  "status": "pass"
+ },
+ "realizations": [
+  {
+   "profile": "academic_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "anchors_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "bipm_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "book_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "bsh_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "bsi_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "cc_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "chinese_ledger_financial_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "cie_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "cldr_plurals_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "collection_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "csa_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "dsa_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "elf_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "enosema_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "evs_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "gb_2020_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "gb_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "generic_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "i18n_sota_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iala_guideline_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iala_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iala_standard_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "icc_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iec_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "ieee_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "ieee_sa_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "ietf_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "ietf_rfc_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iho_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "isa_syntax_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iso_iec_clause_prefixed_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iso_iec_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "iso_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "itu_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "jcgm_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "jis_2019_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "jis_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "legal_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "m3aawg_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "markdown_docs_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "mbxif_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "mixed_join_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "mn112-sequences",
+   "status": "equivalent"
+  },
+  {
+   "profile": "mn112a-label-style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "nist_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "numerals_2_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "ogc_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "oiml_cs_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "oiml_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "parent_separator_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "patents_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "pdfa_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "plateau_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "render_error_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "ribose_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "sequence_zoo_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "swf_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "un_label_style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "vocab-label-style",
+   "status": "equivalent"
+  },
+  {
+   "profile": "wmo_label_style",
+   "status": "equivalent"
+  }
+ ],
+ "modules": {
+  "status": "pass"
+ },
+ "collection": {
+  "status": "pass"
+ },
+ "vectors": [
+  {
+   "profile": "iso_iec_label_style",
+   "document": "golden-tree.json",
+   "expected": "golden-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iso_iec_label_style",
+   "document": "multi-annex-tree.json",
+   "expected": "multi-annex-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iso_iec_label_style",
+   "document": "list-levels-tree.json",
+   "expected": "list-levels-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iso_iec_label_style",
+   "document": "directives-rules-tree.json",
+   "expected": "directives-rules-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iso_iec_clause_prefixed_label_style",
+   "document": "clause-prefixed-tree.json",
+   "expected": "clause-prefixed-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "vocab-label-style",
+   "document": "vocab-tree.json",
+   "expected": "vocab-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "vocab-label-style",
+   "document": "vocab-tree.json",
+   "expected": "vocab-tree-labels-fr.json",
+   "catalog": "labels-fr.json",
+   "status": "identical"
+  },
+  {
+   "profile": "mn112a-label-style",
+   "document": "mn112a-tree.json",
+   "expected": "mn112a-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "mn112a-label-style",
+   "document": "mn112a-tree.json",
+   "expected": "mn112a-tree-labels-fr.json",
+   "catalog": "labels-fr.json",
+   "status": "identical"
+  },
+  {
+   "profile": "mn112-sequences",
+   "document": "sequences-tree.json",
+   "expected": "sequences-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "sequence_zoo_label_style",
+   "document": "zoo-tree.json",
+   "expected": "zoo-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "gb_2020_label_style",
+   "document": "gb-tree.json",
+   "expected": "gb-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "gb_2020_label_style",
+   "document": "gb-terms-tree.json",
+   "expected": "gb-terms-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "jis_2019_label_style",
+   "document": "jis-tree.json",
+   "expected": "jis-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iso_iec_label_style",
+   "document": "explicit-number-tree.json",
+   "expected": "explicit-number-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "numerals_2_label_style",
+   "document": "numerals-2-tree.json",
+   "expected": "numerals-2-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "chinese_ledger_financial_label_style",
+   "document": "ledger-financial-tree.json",
+   "expected": "ledger-financial-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "cldr_plurals_label_style",
+   "document": "cldr-plurals-tree.json",
+   "expected": "cldr-plurals-tree-labels.json",
+   "catalog": "cldr-plurals-labels.json",
+   "status": "identical"
+  },
+  {
+   "profile": "i18n_sota_label_style",
+   "document": "i18n-sota-tree.json",
+   "expected": "i18n-sota-tree-labels.json",
+   "catalog": "i18n-sota-labels.json",
+   "status": "identical"
+  },
+  {
+   "profile": "mixed_join_label_style",
+   "document": "mixed-join-tree.json",
+   "expected": "mixed-join-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "parent_separator_label_style",
+   "document": "parent-separator-tree.json",
+   "expected": "parent-separator-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "ietf_rfc_label_style",
+   "document": "conventions/ietf-rfc-tree.json",
+   "expected": "conventions/ietf-rfc-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "ieee_sa_label_style",
+   "document": "conventions/ieee-sa-tree.json",
+   "expected": "conventions/ieee-sa-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "legal_label_style",
+   "document": "conventions/legal-tree.json",
+   "expected": "conventions/legal-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "patents_label_style",
+   "document": "conventions/patents-tree.json",
+   "expected": "conventions/patents-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "academic_label_style",
+   "document": "conventions/academic-tree.json",
+   "expected": "conventions/academic-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "book_label_style",
+   "document": "conventions/book-tree.json",
+   "expected": "conventions/book-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "markdown_docs_label_style",
+   "document": "conventions/markdown-docs-tree.json",
+   "expected": "conventions/markdown-docs-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "bipm_label_style",
+   "document": "flavors/bipm-tree.json",
+   "expected": "flavors/bipm-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "bsh_label_style",
+   "document": "flavors/bsh-tree.json",
+   "expected": "flavors/bsh-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "bsi_label_style",
+   "document": "flavors/bsi-tree.json",
+   "expected": "flavors/bsi-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "cc_label_style",
+   "document": "flavors/cc-tree.json",
+   "expected": "flavors/cc-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "cie_label_style",
+   "document": "flavors/cie-tree.json",
+   "expected": "flavors/cie-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "csa_label_style",
+   "document": "flavors/csa-tree.json",
+   "expected": "flavors/csa-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "dsa_label_style",
+   "document": "flavors/dsa-tree.json",
+   "expected": "flavors/dsa-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "elf_label_style",
+   "document": "flavors/elf-tree.json",
+   "expected": "flavors/elf-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "enosema_label_style",
+   "document": "flavors/enosema-tree.json",
+   "expected": "flavors/enosema-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "evs_label_style",
+   "document": "flavors/evs-tree.json",
+   "expected": "flavors/evs-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "gb_label_style",
+   "document": "flavors/gb-tree.json",
+   "expected": "flavors/gb-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "generic_label_style",
+   "document": "flavors/generic-tree.json",
+   "expected": "flavors/generic-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iala_label_style",
+   "document": "flavors/iala-tree.json",
+   "expected": "flavors/iala-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iala_guideline_label_style",
+   "document": "flavors/iala-guideline-tree.json",
+   "expected": "flavors/iala-guideline-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iala_standard_label_style",
+   "document": "flavors/iala-standard-tree.json",
+   "expected": "flavors/iala-standard-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "icc_label_style",
+   "document": "flavors/icc-tree.json",
+   "expected": "flavors/icc-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iec_label_style",
+   "document": "flavors/iec-tree.json",
+   "expected": "flavors/iec-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "ieee_label_style",
+   "document": "flavors/ieee-tree.json",
+   "expected": "flavors/ieee-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "ietf_label_style",
+   "document": "flavors/ietf-tree.json",
+   "expected": "flavors/ietf-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iho_label_style",
+   "document": "flavors/iho-tree.json",
+   "expected": "flavors/iho-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "iso_label_style",
+   "document": "flavors/iso-tree.json",
+   "expected": "flavors/iso-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "itu_label_style",
+   "document": "flavors/itu-tree.json",
+   "expected": "flavors/itu-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "jcgm_label_style",
+   "document": "flavors/jcgm-tree.json",
+   "expected": "flavors/jcgm-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "jis_label_style",
+   "document": "flavors/jis-tree.json",
+   "expected": "flavors/jis-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "m3aawg_label_style",
+   "document": "flavors/m3aawg-tree.json",
+   "expected": "flavors/m3aawg-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "mbxif_label_style",
+   "document": "flavors/mbxif-tree.json",
+   "expected": "flavors/mbxif-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "nist_label_style",
+   "document": "flavors/nist-tree.json",
+   "expected": "flavors/nist-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "ogc_label_style",
+   "document": "flavors/ogc-tree.json",
+   "expected": "flavors/ogc-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "oiml_label_style",
+   "document": "flavors/oiml-tree.json",
+   "expected": "flavors/oiml-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "oiml_cs_label_style",
+   "document": "flavors/oiml-cs-tree.json",
+   "expected": "flavors/oiml-cs-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "pdfa_label_style",
+   "document": "flavors/pdfa-tree.json",
+   "expected": "flavors/pdfa-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "plateau_label_style",
+   "document": "flavors/plateau-tree.json",
+   "expected": "flavors/plateau-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "ribose_label_style",
+   "document": "flavors/ribose-tree.json",
+   "expected": "flavors/ribose-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "swf_label_style",
+   "document": "flavors/swf-tree.json",
+   "expected": "flavors/swf-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "un_label_style",
+   "document": "flavors/un-tree.json",
+   "expected": "flavors/un-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "wmo_label_style",
+   "document": "flavors/wmo-tree.json",
+   "expected": "flavors/wmo-labels.json",
+   "catalog": null,
+   "status": "identical"
+  },
+  {
+   "profile": "anchors_label_style",
+   "document": "anchors-tree.json",
+   "expected": "anchors-tree-labels.json",
+   "catalog": null,
+   "status": "identical"
+  }
+ ],
+ "coverage": {
+  "profiles": 61,
+  "status": "pass"
+ },
+ "manifest": {
+  "status": "identical"
+ },
+ "jsonld": {
+  "status": "identical"
+ },
+ "anchors": {
+  "status": "identical"
+ },
+ "document_lint": {
+  "status": "identical"
+ },
+ "label_report": {
+  "status": "identical"
+ },
+ "isa_parity": {
+  "status": "identical"
+ },
+ "overall": "pass"
+}
