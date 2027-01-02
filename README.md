@@ -17,21 +17,29 @@ release are published at
 
 ## Verifying releases
 
-Every snapshot Release (`v*` tag) carries three assets, attached by
+Every snapshot Release (`v*` tag) carries four assets, attached by
 `.github/workflows/sign-release.yml`:
 
 - `kaleidl-testsuite-<version>.tar.gz` — the tagged source tree;
+- `kaleidl-testsuite-<version>.intoto.jsonl` — the build provenance
+  attestation bundle for the archive, produced by `actions/attest` and
+  downloaded from GitHub's attestation store (`gh attestation download`);
 - `SHA256SUMS` — the archive's SHA-256 checksum;
 - `SHA256SUMS.sigstore.json` — a keyless Sigstore bundle over
   `SHA256SUMS`, signed with the workflow's OIDC identity.
 
-Download the three assets, verify the signature against the repository's
-workflow identity, then check the archive's checksum:
+Download the four assets, verify the build attestation, verify the
+signature against the repository's workflow identity, then check the
+archive's checksum:
 
 ```sh
 gh release download v0.1.18 --repo kaleidl/kaleidl-testsuite \
   --pattern 'kaleidl-testsuite-0.1.18.tar.gz' \
+  --pattern 'kaleidl-testsuite-0.1.18.intoto.jsonl' \
   --pattern SHA256SUMS --pattern SHA256SUMS.sigstore.json
+gh attestation verify kaleidl-testsuite-0.1.18.tar.gz \
+  --repo kaleidl/kaleidl-testsuite \
+  --bundle kaleidl-testsuite-0.1.18.intoto.jsonl
 cosign verify-blob \
   --bundle SHA256SUMS.sigstore.json \
   --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl-testsuite/' \
@@ -40,9 +48,14 @@ cosign verify-blob \
 sha256sum -c SHA256SUMS
 ```
 
-`cosign verify-blob` confirms `SHA256SUMS` was signed by a workflow of
-this repository (`https://github.com/kaleidl/kaleidl-testsuite/`) through
-the GitHub Actions OIDC issuer; `sha256sum -c` (on macOS,
+`gh attestation verify` confirms the archive's build provenance
+attestation was produced by a workflow of this repository
+(`https://github.com/kaleidl/kaleidl-testsuite/`) for this exact
+archive; omitting `--bundle` fetches the attestation from GitHub
+instead of using the downloaded `.intoto.jsonl`. `cosign verify-blob`
+confirms `SHA256SUMS` was signed by a workflow of this repository
+(`https://github.com/kaleidl/kaleidl-testsuite/`) through the GitHub
+Actions OIDC issuer; `sha256sum -c` (on macOS,
 `shasum -a 256 -c SHA256SUMS`) confirms the archive matches it.
 
 ## Contract
