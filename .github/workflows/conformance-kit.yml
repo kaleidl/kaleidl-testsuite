@@ -153,7 +153,7 @@ jobs:
           path: kaleidl
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - name: Install the reference gem's bundle
         working-directory: kaleidl
         run: bundle install --jobs 4 --retry 3
@@ -269,7 +269,7 @@ jobs:
           workspaces: kaleidl-ruby -> kaleidl-ruby/target
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - name: Put libruby on the loader path (Linux)
         run: echo "LD_LIBRARY_PATH=$(ruby -e 'puts RbConfig::CONFIG["libdir"]')${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
       - name: Install the gem dependencies
