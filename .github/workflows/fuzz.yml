@@ -203,9 +203,11 @@ jobs:
       - name: Install the Python port (native extension)
         working-directory: runtimes/kaleidl-py
         run: |
+          set -euo pipefail
           python -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/pip install . pytest
+          .venv/bin/python -m pip install --require-hashes -r "$GITHUB_WORKSPACE/tools/requirements-ci.txt"
+          .venv/bin/python -m pip wheel --no-deps --no-build-isolation -w dist .
+          .venv/bin/python -m pip install --no-deps dist/*.whl
 
       - name: Install the TypeScript port's runner (tsx)
         working-directory: runtimes/kaleidl-ts
